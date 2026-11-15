@@ -54,7 +54,8 @@ class IcebergGlyph:
     (low -> high); a band's WIDTH is this count. ``band_lo`` / ``band_hi`` give
     the OBSERVED value range inside each band (absolute units, NaN when the band
     is empty) and drive the band's drawn HEIGHT. ``topping`` / ``bottoming`` are
-    the counts beyond the +/-3 MADN envelope.
+    the counts beyond the MADN envelope. When MADN is zero, they count values
+    strictly above and below the median, respectively.
     """
 
     mode: str                       # "normal" | "collapsed"
@@ -148,7 +149,9 @@ def build_iceberg(
             z_min=float(z_min), z_max=float(z_max),
             population=np.array([], dtype=np.uint32), edges=np.array([], dtype=np.float64),
             band_lo=np.array([], dtype=np.float64), band_hi=np.array([], dtype=np.float64),
-            lower=median, upper=median, value=median,
+            lower=median, upper=median,
+            topping=int(np.count_nonzero(arr > median)),
+            bottoming=int(np.count_nonzero(arr < median)), value=median,
         )
 
     z = (arr - median) / madn

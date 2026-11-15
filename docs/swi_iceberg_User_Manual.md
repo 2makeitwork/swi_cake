@@ -47,7 +47,7 @@ Returns an immutable `IcebergGlyph`:
 | `edges` | band edges in MADN units (len = bands + 1) |
 | `band_lo`, `band_hi` | observed value range inside each band (**height** encoding); NaN when a band is empty |
 | `lower`, `upper` | absolute ±3 MADN envelope |
-| `topping`, `bottoming` | retained counts beyond +3 (topping) / −3 (seat pad) MADN |
+| `topping`, `bottoming` | counts above / below the envelope; when MADN is zero, counts strictly above / below the median |
 | `mode`, `value` | `"collapsed"` and the median when MADN = 0 |
 | `.normalized` | `population / n` |
 
@@ -65,7 +65,8 @@ array([  43,  291,  666,  675,  280,   42], dtype=uint32)
 ## 3. Rendering helpers
 
 - `to_ascii(glyph, width=40)` — dependency-free text rendering (bands high → low,
-  run length ∝ population, observed range printed per band).
+  run length ∝ population, observed range printed per band). In collapsed mode it
+  draws the median line without displaying the tail counts.
 - `to_json(glyph, data_min=..., data_max=...)` — the canonical handoff payload
   (statistics only, no pixels). Supply the observed raw extremes when the display
   needs roof and basement breach markers; omitted extremes serialize to `null`:
@@ -266,8 +267,9 @@ renderer, so an export is the same drawing code as the browser view.
 
 ## 8. Tests
 
-The test suite is local tooling and is not part of this repository; it runs with
-`python -m pytest <tests-directory> -q` from the repository root.
+The zero-MAD regression tests are in `tests/`; run them with
+`PYTHONPATH=src python -m pytest tests -q` from the repository root. The broader
+test suite is local tooling and is not part of this repository.
 
 Covers the statistical invariants (median/MADN, six bands, count conservation,
 observed-range-within-envelope, zero-MAD collapse, <100 rejection), the streaming

@@ -85,15 +85,15 @@ Fields at v1.1:
 | `population` | per-band counts, low → high — the **width** encoding |
 | `normalized` | `population / n` |
 | `band_lo`, `band_hi` | observed value range inside each band, `null` when empty — the **height** encoding |
-| `topping`, `bottoming` | retained counts beyond `+z_max` / below `z_min` |
+| `topping`, `bottoming` | retained counts beyond the upper / lower envelope; when MADN is zero, counts strictly above / below the median |
 | `value` | collapsed-mode single value (equals `median`) |
 | **`min`, `max`** | **NEW v1.1** — the object's raw sample extremes, retained so the renderer can detect a shoot-through the pooled summary cannot express (§9) |
 | `spec_version` | the **handoff-contract (schema)** edition the payload conforms to (`"1.1"`) — bumps only when a data field changes |
 | `display_version` | the **display-model** edition the payload is tagged for (`"1.2.2"`) — bumps when a rendering rule changes; a renderer pins the edition it implements |
 
 > **`mode: "normal"` is not the Gaussian normal distribution.** "Normal" here means only
-> the general case — a spread with a non-zero MADN — as opposed to `"collapsed"` (every
-> sample identical, zero MADN). Nothing in the swi_iceberg math assumes any distribution:
+> the general case — a spread with a non-zero MADN — as opposed to `"collapsed"` (zero
+> MADN, even when some samples differ from the median). Nothing in the swi_iceberg math assumes any distribution:
 > the center is the median and the scale is MADN (the normalized median absolute deviation).
 > The `±1`, `±2`, `±3` band edges are **MADN units, not Gaussian standard deviations and not
 > probability intervals**. MADN is *compared* to a Gaussian only because a reader already
@@ -425,7 +425,9 @@ A conforming renderer satisfies:
 
 1. Band height equals the observed range from the contract; empty bands are gaps.
 2. Widths use one shared scale, normalized by each object's own `n`.
-3. Populations are conserved and shown honestly: `Σ population + topping + bottoming == n`.
+3. In normal mode, `Σ population + topping + bottoming == n`. In collapsed mode,
+   `population` is empty and `n - topping - bottoming` is the number of samples at
+   the median; the reference fleet viewer draws the line without displaying tail counts.
 4. The unzoomed numeric axis equals the v1.2 pooled basement/roof clip at both ends, with
    no value-domain padding. Both sides respond to the same `clipMultiple`, including when
    the pooled minimum is negative.

@@ -333,6 +333,11 @@ lost from the population accounting — they move into bottoming or topping. Thi
 the key property that distinguishes display clipping from data removal, and it is
 the primary implementation invariant (§14).
 
+When MADN is zero, there are no body bands: samples strictly above or below the
+median are counted in topping or bottoming, and the remaining samples equal the
+median. Their count is `n - topping - bottoming`; it is represented by the median
+line rather than a population band.
+
 ---
 
 ## 13. Interpretation guide
@@ -413,7 +418,7 @@ These are the invariants of the **statistical model**; the invariants a conformi
 |---|---|
 | \(N_i = 0\) (empty category) | Draw nothing or a placeholder; never divide by zero. |
 | \(N_i < 100\) | Below the canonical minimum: no swi_iceberg, prompt the user (MADN is unstable for small \(n\)). |
-| \(\hat{\sigma}_i = 0\) (over half the samples identical) | Collapse to a single line at the median; do not inject an artificial epsilon. |
+| \(\hat{\sigma}_i = 0\) | Collapse to a single line at the median; count samples strictly above and below it in topping and bottoming. Do not inject an artificial epsilon. |
 | Empty body band | \(p=0\), width \(0\), not drawn (optionally a gap marker). |
 | All mass in one tail | e.g. \(p_{\text{top}}=1\): a wide topping at the roof anchor, the rest of the building absent — correctly signaling an entirely out-of-envelope category. |
 | Strongly multimodal data | A band stores population and occupied range but not internal gaps; two clusters at opposite ends of a band read the same as continuous fill there. The swi_iceberg is a robust summary, not a full density estimate. |

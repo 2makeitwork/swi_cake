@@ -133,9 +133,9 @@ g.topping, g.bottoming    # topping / seat pad: samples retained beyond +3 / -3 
 to_json(g, data_min=float(values.min()), data_max=float(values.max()))
 ```
 
-Fewer than 100 samples raises `InsufficientDataError`; if over half the samples are
-identical (MADN = 0) the swi_iceberg collapses to a single line at the median instead of
-inventing spread.
+Fewer than 100 samples raises `InsufficientDataError`. When MADN is zero, the
+swi_iceberg collapses to a single line at the median. `topping` and `bottoming`
+still count samples strictly above and below the median, respectively.
 
 ## What's in this repository
 
