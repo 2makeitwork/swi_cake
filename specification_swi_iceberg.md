@@ -92,22 +92,29 @@ column beside the objects.
 
 ## 2. Motivation and problem space
 
-When comparing categorical distributions (for example, response-latency
-distributions across a fleet of devices), an analyst needs to answer several
-questions at once. The table below notes where common marks fall short.
+The original use case was comparing the response times of real-time controllers
+for gigawatt-scale hybrid renewable power plants. A plant controller coordinates
+hundreds of power converters, typically rated at about 3 MW each. Controller
+tests simulate the devices on a real-time system. At operating plants, engineers
+read command and acknowledgement timestamps from packet captures. In either
+setting, one response time is the elapsed time from a command to its matching
+acknowledgement. Hundreds or thousands of pairs per device provide the samples
+for comparing devices across the fleet.
 
-| Question | Why existing marks struggle |
-|---|---|
-| Where does the center lie? | The mean is distorted by outliers; the median needs an explicit mark. |
-| How wide is the robust core? | The standard deviation is inflated by tails; box plots use the interquartile range but hide multi-modality. |
-| Is there heavy-tail mass? | Box-plot whiskers stretch to extremes and destroy the vertical scale; violin plots show density but obscure tail *mass*. |
-| Do categories have different counts? | Variable-width swi_icebergs can conflate width-as-sampling-noise with width-as-uncertainty. |
-| What is the global reference? | Backgrounds often differ visually from foregrounds, forcing a second legend. |
+In controller selection, the engineering goal is to find the lowest-cost
+implementation that meets the plant's timing requirements. A project deadline
+and a device's upper band boundary answer different questions. For a deadline,
+compare each paired response time with the specified limit to report the
+percentage of paired commands acknowledged in time and the largest observed overrun. The device's
+upper-tail count measures how many responses exceed its own median plus three
+MADN at the default settings.
 
-The median and MADN determine each object's band boundaries. Within these boundaries
-the renderer shows both occupied value range and sample share. Separate tail counts
-retain samples beyond the envelope. Applying the same calculation to the pooled
-sample provides the fleet reference.
+In plant diagnostics, comparing device medians with the pooled median identifies
+devices whose typical response is slow relative to the fleet. Comparing tail
+shares shows how often responses are unusually long for each device. Engineers
+can then inspect individual measurements, for example to investigate a device
+that repeatedly takes about ten times its own median to acknowledge a command.
+The same comparisons apply to other measured quantities on a shared axis.
 
 ---
 
@@ -276,10 +283,13 @@ in the region. [Visual specification, §4](specification_swi_iceberg_visual.md)
 
 ## 10. Global (pooled) reference statistics
 
-The fleet has one pooled sample and one pooled center/scale:
+The fleet reference uses all observations from all devices, retaining every
+occurrence of a measured value. A device with 2,000 responses contributes twice
+as many observations as one with 1,000. Concatenating the samples gives
 
 \[
-X_G = \bigcup_{i=1}^{K} X_i, \qquad N_G = |X_G|,
+X_G = X_1 \mathbin{\Vert} X_2 \mathbin{\Vert} \cdots \mathbin{\Vert} X_K,
+\qquad N_G = \sum_{i=1}^{K} N_i,
 \]
 \[
 M = \operatorname{median}(X_G), \qquad
@@ -330,25 +340,33 @@ line rather than a population band.
 
 ## 13. Interpretation guide
 
-To read the default **Population by width** profile, inspect one object and then the fleet.
+Read across the fleet first. Compare the solid device medians with the dashed
+pooled median on the shared value axis. Then compare where each device's samples
+concentrate above and below its median. In **Population by width**, wider bands
+indicate larger shares. In **Population by colour**, darker bands indicate larger
+shares on the common percentage scale. In both profiles the top and bottom of
+each occupied body band give the largest and smallest observed values in it.
 
-1. **Level** — where the solid median sits on the absolute axis, and relative to
-   the dashed global median (a category centered inside the red global bands is
-   high for the iceberg fleet).
-2. **Silhouette** — is the building taller above or below the median? (skew)
-3. **Band widths** — are the inner bands wider than the outer ones (mass near the
-   median)? Is the topping disproportionately thick (heavy upper tail)? The
-   bottoming (many unexpectedly fast samples)?
-4. **Band heights** — a band stretched over a wide value range signals high
-   conditional variance in that MADN floor; a gap between two fat bands signals
-   multi-modality.
-5. **Neighbors** — compare the lineup: does category A show a thin lower band and a
-   fat topping where category B is symmetric?
+### 13.1 Six simulated devices
 
-In **Population by colour**, read the same shares from the legend. For example,
-if the two bands beside the median have similar shades across a group of objects,
-those objects have similar shares immediately below and above their medians.
-The labelled pooled column gives the comparison for the entire fleet.
+![Six device distributions on the same response-time axis. The right-skew and left-skew devices have maxima above the fleet display limit and medians on opposite sides of the dashed pooled median.](docs/figures/swi_iceberg_example.svg)
+
+The six devices contribute 10,200 simulated responses. The pooled median is
+102.10 ms. The table shows the two devices with maxima above the fleet's
+306.29 ms display limit. Each contributed 1,500 responses.
+
+| Device | Median | Maximum | Device median + 3 MADN | Responses above that device boundary |
+|---|---:|---:|---:|---:|
+| `right-skew` | 77.44 ms | 1,253.00 ms | 239.65 ms | 106 (7.07%) |
+| `left-skew` | 251.04 ms | 314.10 ms | 404.46 ms | 0 (0%) |
+
+`right-skew` recorded the fleet's longest response even though its median was
+below the pooled median. Its neighbour `left-skew` had the highest median in the
+fleet. Its maximum crossed the **fleet display limit**, so the value is labelled
+above the plot. It fell inside the **device's own upper boundary**, so that
+device has an upper-tail count of zero. For the `wide` device,
+seven responses crossed its own upper boundary, and its maximum of 250.29 ms
+fits on the shared axis. [Example data](docs/fleet/devices.json) · [Histograms of the same responses](docs/figures/swi_iceberg_vs_distribution.svg)
 
 ---
 
@@ -428,8 +446,10 @@ The comparisons below describe the original **Population by width** profile.
 - **Violin and density plots** use continuously varying width (a kernel-density
   estimate); this swi_iceberg uses a small number of discrete robust zones and direct
   population fractions.
-- **Candlestick charts** may resemble the silhouette but encode open/high/low/close;
-  this swi_iceberg does not.
+- **The K-line (candlestick chart)** was Sven Pauline's starting point for the
+  design. Each candlestick gives the opening, closing, high and low prices in one
+  trading interval. Each horizontal position in the iceberg fleet identifies a
+  device, and the mark there summarizes that device's distribution of measurements.
 - **Statistical process-control zone charts** share the deviation-region idea but
   draw horizontal reference lines on a run chart; this swi_iceberg uses robust MADN
   scale, per-category population-width bands, observed-range heights, explicit tail

@@ -1,10 +1,8 @@
 """swi_iceberg rendering layer.
 
 Pure functions that turn a :class:`~swi_iceberg.core.IcebergGlyph` into a display
-form. Population is rendered as horizontal width; each band's drawn height is its
-observed value range; the glyph body spans the six MADN bands within +/-3, with
-Topping/Bottoming as the retained out-of-envelope counts. Nothing here mutates the
-statistical result.
+form. The rendering helpers encode population by width (default) or shade.
+The JSON handoff carries statistics for either profile.
 
 Code is licensed under the Apache License, Version 2.0 (see LICENSE-CODE).
 """
@@ -12,7 +10,7 @@ Code is licensed under the Apache License, Version 2.0 (see LICENSE-CODE).
 from __future__ import annotations
 
 import math
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Literal, Optional
 
 import numpy as np
 
@@ -33,7 +31,24 @@ __all__ = ["to_ascii", "to_json", "to_raster", "SPEC_VERSION", "DISPLAY_VERSION"
 #                     for a different one, so a display-rule change cannot be silently
 #                     rendered by a stale interpretation.
 SPEC_VERSION = "1.1"
-DISPLAY_VERSION = "1.2.2"
+DISPLAY_VERSION = "1.3"
+
+DisplayProfile = Literal["width", "colour"]
+_SHADES = np.array([(215, 230, 235), (153, 191, 208), (81, 126, 156),
+                    (35, 80, 107), (10, 37, 62)])
+
+
+def _share_colour(share: float) -> np.ndarray:
+    """Interpolate the fleet's sequential palette on the square-root percentage scale."""
+    position = math.sqrt(share) * (len(_SHADES) - 1)
+    index = min(int(position), len(_SHADES) - 2)
+    return np.floor(_SHADES[index] + (position - index) *
+                    (_SHADES[index + 1] - _SHADES[index]) + 0.5).astype(np.uint8)
+
+
+def _check_profile(profile: DisplayProfile) -> None:
+    if profile not in ("width", "colour"):
+        raise ValueError("profile must be 'width' or 'colour'")
 
 
 def _json_float(x: float) -> Any:
@@ -41,8 +56,9 @@ def _json_float(x: float) -> Any:
     return None if x is None or (isinstance(x, float) and math.isnan(x)) else float(x)
 
 
-def to_ascii(glyph: IcebergGlyph, width: int = 40) -> str:
+def to_ascii(glyph: IcebergGlyph, width: int = 40, *, profile: DisplayProfile = "width") -> str:
     """Dependency-free textual rendering, for tests and quick eyeballs."""
+    _check_profile(profile)
     lines = [
         f"swi_iceberg  mode={glyph.mode}  N={glyph.n}  median={glyph.median:g}  "
         f"madn={glyph.madn:g}  res={glyph.resolution:g}",
@@ -54,22 +70,57 @@ def to_ascii(glyph: IcebergGlyph, width: int = 40) -> str:
 
     max_pop = int(glyph.population.max()) if glyph.population.size else 0
     scale = width / max_pop if max_pop > 0 else 0
-    lines.append(f"  TOPPING    {glyph.topping}")
+    def shaded_region(count: int) -> str:
+        share = count / glyph.n
+        shades = "░▒▓█"
+        shade = shades[min(len(shades) - 1, int(math.sqrt(share) * len(shades)))]
+        return f"{(shade if count else ' ') * width} ({count}, {100 * share:.3g}%)"
+
+    if profile == "colour":
+        lines.append("  Share of object's samples: lighter to darker, 0–100%")
+    lines.append(f"  TOPPING    {shaded_region(glyph.topping) if profile == 'colour' else glyph.topping}")
     for idx in range(len(glyph.population) - 1, -1, -1):  # high MADN at top
         count = int(glyph.population[idx])
         run = int(round(count * scale))
         lo, hi = glyph.edges[idx], glyph.edges[idx + 1]
         olo, ohi = glyph.band_lo[idx], glyph.band_hi[idx]
         obs = "-" if math.isnan(olo) else f"{olo:g}..{ohi:g}"
-        lines.append(f"  [{lo:+g},{hi:+g}) |{'█' * run} ({count}) obs={obs}")
-    lines.append(f"  BOTTOMING  {glyph.bottoming}")
+        bar = shaded_region(count) if profile == "colour" else f"{'█' * run} ({count})"
+        lines.append(f"  [{lo:+g},{hi:+g}) |{bar} obs={obs}")
+    lines.append(f"  BOTTOMING  {shaded_region(glyph.bottoming) if profile == 'colour' else glyph.bottoming}")
     return "\n".join(lines)
 
 
-def to_raster(glyph: IcebergGlyph, height_px: int, width_px: int, min_visible_px: int = 1) -> np.ndarray:
-    """Constant-height-band bitmap from the population vector (a render artifact)."""
+def to_raster(glyph: IcebergGlyph, height_px: int, width_px: int, min_visible_px: int = 1,
+              *, profile: DisplayProfile = "width") -> np.ndarray:
+    """Return the original 2D width bitmap or an RGB observed-range colour glyph."""
+    _check_profile(profile)
     if height_px <= 0 or width_px <= 0:
         raise ValueError("height_px and width_px must be positive")
+    if profile == "colour":
+        raster = np.full((height_px, width_px, 3), 255, dtype=np.uint8)
+        median_colour = (15, 23, 42)
+        if glyph.mode == "collapsed":
+            raster[height_px // 2] = median_colour
+            return raster
+        # Reserve a symbolic cap outside each end of the body's value axis.
+        cap = min(4, height_px // 8)
+        body_span = height_px - 2 * cap - 1
+
+        def row(value: float) -> int:
+            fraction = (glyph.upper - value) / (glyph.upper - glyph.lower)
+            return cap + round(min(1.0, max(0.0, fraction)) * body_span)
+
+        for i, share in enumerate(glyph.normalized):
+            if share:
+                raster[row(glyph.band_hi[i]):row(glyph.band_lo[i]) + 1] = _share_colour(share)
+        if cap and glyph.topping:
+            raster[:cap] = _share_colour(glyph.topping / glyph.n)
+        if cap and glyph.bottoming:
+            raster[-cap:] = _share_colour(glyph.bottoming / glyph.n)
+        raster[row(glyph.median)] = median_colour
+        return raster
+
     raster = np.zeros((height_px, width_px), dtype=np.uint8)
     if glyph.mode == "collapsed":
         raster[:] = 255

@@ -584,18 +584,18 @@ defines the saved profile selection. Both profiles use JSON schema `1.1`.
 
 ## 17. Reference-implementation mapping
 
-The v1.3 display specification defines both profiles. The Python package and
-reference fleet viewer described below implement the earlier v1.2.2 display rules.
+The reference fleet viewer implements both display profiles. The Python rendering
+helpers provide text and bitmap representations of a single object.
 
 - **Statistics:** `src/swi_iceberg/core.py` → `build_iceberg`, `IcebergGlyph` (frozen).
 - **Handoff and the two version axes:** `src/swi_iceberg/render.py` → `to_json` (gains
   `min`, `max` at v1.1; gains `display_version` at v1.1.1), `SPEC_VERSION = "1.1"`,
-  `DISPLAY_VERSION = "1.2.2"`. `src/swi_iceberg/__init__.py` re-exports both constants
-  and sets `__version__ = "1.2.2"`.
+  `DISPLAY_VERSION = "1.3"`. `src/swi_iceberg/__init__.py` re-exports both constants
+  and sets `__version__ = "1.3.0"`.
 - **Fleet renderer (reference):** `private/verify/src/devices-svg.ts` → `layoutOf`,
   `fullDomain`, `renderDevices`, `RenderOptions` (paired clip, roof and basement carpets,
   numeric raw-extreme labels, open-ended overlay curves with median annotations and
-  silent max/min curves). Exports `DISPLAY_VERSION = "1.2.2"`; `main.ts` reads the payload's
+  silent max/min curves). Exports `DISPLAY_VERSION = "1.3"`; `main.ts` reads the payload's
   `display_version` and shows an amber banner on mismatch.
 - **Live fleet view:** `SCADA/components/swi_view/iceberg-fleet.tsx` and
   `SCADA/services/swi_view/analysis_queries.py` (pins both `PINNED_SPEC_VERSION` and

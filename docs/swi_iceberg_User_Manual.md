@@ -1,6 +1,6 @@
 # swi_iceberg — User Manual
 
-**Software package usage · library version 1.2.2 (handoff schema 1.1)**
+**Software package usage · library version 1.3.0 (display 1.3, JSON schema 1.1)**
 
 **Package:** `swi_iceberg` (Python 3.10+, NumPy; no other runtime dependency)
 **Code license:** Apache-2.0 ([LICENSE-CODE](../LICENSE-CODE))
@@ -43,7 +43,7 @@ Returns an immutable `IcebergGlyph`:
 |---|---|
 | `n` | sample count |
 | `median`, `madn` | robust center and scale (MADN = 1.4826 · MAD) |
-| `population` | uint32 counts per band, low → high (**width** encoding) |
+| `population` | uint32 counts per band, low → high |
 | `edges` | band edges in MADN units (len = bands + 1) |
 | `band_lo`, `band_hi` | observed value range inside each band (**height** encoding); NaN when a band is empty |
 | `lower`, `upper` | absolute ±3 MADN envelope |
@@ -64,9 +64,11 @@ array([  43,  291,  666,  675,  280,   42], dtype=uint32)
 
 ## 3. Rendering helpers
 
-- `to_ascii(glyph, width=40)` — dependency-free text rendering (bands high → low,
+- `to_ascii(glyph, width=40, profile="width")` — dependency-free text rendering (bands high → low,
   run length ∝ population, observed range printed per band). In collapsed mode it
-  draws the median line without displaying the tail counts.
+  draws the median line without displaying the tail counts. For an equal-width
+  text rendering, use `profile="colour"`. Character shade represents the share,
+  and each body band and tail is labelled with its count and percentage.
 - `to_json(glyph, data_min=..., data_max=...)` — the canonical handoff payload
   (statistics only, no pixels). Supply the observed raw extremes when the display
   needs roof and basement breach markers; omitted extremes serialize to `null`:
@@ -78,7 +80,12 @@ array([  43,  291,  666,  675,  280,   42], dtype=uint32)
   (which fields exist), `display_version` guards the drawing rules the renderer
   implements (visual spec §2). The package exports both as `SPEC_VERSION` and
   `DISPLAY_VERSION` constants from `swi_iceberg`.
-- `to_raster(glyph, height_px, width_px)` — optional 2D bitmap (a render artifact).
+- `to_raster(glyph, height_px, width_px)` returns the original 2D uint8 width
+  bitmap. With `profile="colour"` it returns an RGB uint8 array of shape
+  `(height_px, width_px, 3)` on a white background. Occupied bands span their
+  observed values vertically, higher values at the top. Tail caps use the same
+  square-root percentage scale as the fleet viewer. Use the text rendering
+  alongside a colour bitmap for the sample counts and percentages.
 
 ---
 
@@ -192,7 +199,16 @@ objects whose raw samples pass that bound.
 
 ### 7.2 Tooltips
 
-Hovering any object column shows object · zone (σ̂) · sample count · percentage of
+The **Display profile** selector offers **Population by width** (default) and
+**Population by colour**. In the colour profile each occupied band has the same
+width. Use the percentage legend below the chart and compare the devices with
+the adjacent **Pooled** column. Hover or tab to a coloured band, cap or
+continuation to read its region, count and percentage. Profile selection is
+saved for each dataset. Switching profiles preserves the current axis window,
+horizontal position, filters, curves and measuring line. Links can select a
+profile explicitly with `profile=width` or `profile=colour`.
+
+In the width profile, hovering an object column shows object · zone (σ̂) · sample count · percentage of
 that object's total (topping / seat pad beyond ±3 σ̂). Hit-tested per column, so it
 works at any density.
 
@@ -253,11 +269,11 @@ continuation cap.
 
 ```bash
 node <figure-script> <payload>.json out.svg \
-     [--median-curve] [--collapse-hidden] [--vzoom=<f>] [--compare]
+     [--profile=colour] [--median-curve] [--collapse-hidden] [--vzoom=<f>] [--compare]
 ```
 
 The standalone figure script reads the same payload the page reads and calls the same
-renderer, so an export is the same drawing code as the browser view.
+renderer. Omit the profile flag for the default width encoding.
 
 `--compare` produces the histogram-vs-swi_iceberg comparison grid used in the README:
 
@@ -267,11 +283,13 @@ renderer, so an export is the same drawing code as the browser view.
 
 ## 8. Tests
 
-The zero-MAD regression tests are in `tests/`; run them with
-`PYTHONPATH=src python -m pytest tests -q` from the repository root. The broader
-test suite is local tooling and is not part of this repository.
+From the repository root, run `PYTHONPATH=src python -m pytest tests -q` to check
+the zero-MAD case, JSON versions and both single-object rendering profiles.
+Run `node --test tests/fleet-profiles.mjs` to check the built viewer, including
+profile selection, saved view settings and switching datasets. The browser test
+uses Chrome. Set `CHROME_BIN` to use another Chromium executable.
 
-Covers the statistical invariants (median/MADN, six bands, count conservation,
+The broader local test suite covers the statistical invariants (median/MADN, six bands, count conservation,
 observed-range-within-envelope, zero-MAD collapse, <100 rejection), the streaming
 feed (streamed == batch), and the pipeline (1..N batches, wait-out flush,
 incremental equality, reset).

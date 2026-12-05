@@ -4,14 +4,10 @@ Implements the swi_iceberg glyph (see specification_swi_iceberg.md): a median-ce
 MADN-scaled distribution. MADN = 1.4826 * median(|x - median|) is the normalized
 median absolute deviation (the robust scale, historically also called "SWI sigma").
 
-Population is stored per MADN band (default six equal 1-MADN bands over +/-3 MADN)
-and rendered horizontally: a band's WIDTH is its population. Each band's drawn
-HEIGHT is the OBSERVED value range of the samples inside that band (clipped to the
-band by construction), so the vertical silhouette carries the occupied range, not
-just the fixed theoretical band. The glyph body is bounded to the +/-3 MADN
-envelope; observations beyond it are retained as topping (above, the high tail) and
-the seat pad (below, the low tail; the field is ``bottoming``), never discarded. This
-module owns statistics only; presentation lives in
+Population is stored per MADN band (by default six bands over +/-3 MADN).
+Band widths or shades encode the shares of samples. Each band's observed range
+determines its drawn height. The counts beyond the envelope are retained in
+``topping`` (upper tail) and ``bottoming`` (lower tail). Presentation lives in
 swi_iceberg.render.
 
 Code is licensed under the Apache License, Version 2.0 (see LICENSE-CODE); the
@@ -51,7 +47,7 @@ class IcebergGlyph:
     """Immutable canonical result for one swi_iceberg glyph.
 
     ``population`` is the 1D natural-number vector over vertical MADN bands
-    (low -> high); a band's WIDTH is this count. ``band_lo`` / ``band_hi`` give
+    (low to high). Divide each count by ``n`` for its share. ``band_lo`` / ``band_hi`` give
     the OBSERVED value range inside each band (absolute units, NaN when the band
     is empty) and drive the band's drawn HEIGHT. ``topping`` / ``bottoming`` are
     the counts beyond the MADN envelope. When MADN is zero, they count values
