@@ -209,7 +209,12 @@
         </blockquote>
         <p>The design uses robust statistical coordinates based on the median and MADN, while preserving the observed distribution through separate visual encodings for population and occupied value range.</p>
         <h2>How to read the picture</h2>
-        <h3>(Using response latency and signed timing deviations — any measured quantity works)</h3>
+        <p>The pictures and interactive viewer above use <strong>Population by width</strong>, the default.
+        Display specification 1.3 also defines <strong>Population by colour</strong> for comparing
+        many narrow columns. Every occupied band has the same horizontal width and its
+        shade indicates the percentage of that object's samples in the band.
+        <a href="figures/swi_iceberg_display_profiles.png">Compare both profiles on the same 120 devices</a>
+        (<a href="figures/swi_iceberg_display_profiles.csv">counts and percentages</a>).</p>
         <table>
         <thead>
         <tr>
@@ -372,7 +377,8 @@
         associated with Sheer Will Industry (SWI). Used under CC BY 4.0.</em></li>
         <li>Cite the statistical design as: Pauline, Sven (2026). <em>swi_iceberg: A Robust
         Six-Band MADN Visualization for the Iceberg Fleet</em>, v1.1 — see
-        <a href="https://github.com/2makeitwork/swi_cake/blob/main/CITATION.cff">CITATION.cff</a>. The visual specification and Python library are v1.2.2.</li>
+        <a href="https://github.com/2makeitwork/swi_cake/blob/main/CITATION.cff">CITATION.cff</a>. The visual specification is v1.3. The Python library
+        is v1.2.2 and emits JSON schema v1.1.</li>
         </ul>
         <p>Three documents, deliberately separate: the
         <a href="https://github.com/2makeitwork/swi_cake/blob/main/specification_swi_iceberg.md">statistical specification</a> defines the numbers and

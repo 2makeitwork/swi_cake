@@ -62,7 +62,11 @@ The design uses robust statistical coordinates based on the median and MADN, whi
 
 ## How to read the picture
 
-### (Using response latency and signed timing deviations — any measured quantity works)
+The pictures and interactive viewer above use **Population by width**, the default.
+Display specification 1.3 also defines **Population by colour** for comparing
+many narrow columns. Every occupied band has the same horizontal width and its
+shade indicates the percentage of that object's samples in the band.
+[Compare both profiles on the same 120 devices](specification_swi_iceberg_visual.md#02-display-profiles)
 
 | What you see | What it means |
 |---|---|
@@ -163,7 +167,8 @@ page they build is published, under [`docs/fleet/`](docs/fleet/).
   associated with Sheer Will Industry (SWI). Used under CC BY 4.0.*
 - Cite the statistical design as: Pauline, Sven (2026). *swi_iceberg: A Robust
   Six-Band MADN Visualization for the Iceberg Fleet*, v1.1 — see
-  [CITATION.cff](CITATION.cff). The visual specification and Python library are v1.2.2.
+  [CITATION.cff](CITATION.cff). The visual specification is v1.3. The Python library
+  is v1.2.2 and emits JSON schema v1.1.
 
 Three documents, deliberately separate: the
 [statistical specification](specification_swi_iceberg.md) defines the numbers and

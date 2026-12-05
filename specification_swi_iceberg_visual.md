@@ -2,7 +2,7 @@
 
 ## A Normative Rendering and Interaction Contract for the Iceberg Fleet
 
-**Design specification — version 1.2.2 (display model)**
+**Design specification — version 1.3 (display model)**
 
 **Introduced by:** Sven Pauline
 **Year:** 2026
@@ -43,10 +43,34 @@ they share.
 
 ### 0.1 Normative language
 
-The words **SHALL**, **SHOULD**, and **MAY** carry their usual meaning. A **conforming
-renderer** is one that satisfies every unqualified **SHALL** below. Rendering choices
-marked **MAY** are optional affordances; the reference harness (`devices-svg.ts`)
-implements all **SHALL** items and most **MAY** items.
+The words **SHALL**, **SHOULD**, and **MAY** carry their usual meaning. A v1.3
+renderer SHALL support both display profiles and apply the rules for the selected
+profile together with the rules common to both. Section 17 identifies the display
+edition implemented by the reference software.
+
+### 0.2 Display profiles
+
+| | Population by width (default) | Population by colour |
+|---|---|---|
+| How to read an occupied band | A wider band contains a larger share of this object's samples. Colour identifies its signed MADN interval. | All bands have the same horizontal width at a given zoom. A darker shade means a larger share of this object's samples. |
+| When to use it | Inspect one object's silhouette or compare it with an expected distribution. | Scan for repeated or changing distributions when each object has only a few pixels of horizontal space. |
+| Pooled reference | Faint distribution across the plot. | Separate column labelled **Pooled**, using the same percentage legend as the objects. |
+
+Both profiles place each band at its observed values on the fleet's shared axis.
+Use **Population by width** when no profile has been selected. The number of
+objects and the pixels available per object SHALL NOT override the reader's choice.
+Applications define their own acceptance limits for the measured quantity.
+
+![Two views of the same 120 devices. The colour profile shows similar concentrations on either side of the median in the Gaussian group, a darker band below the median in the right-skewed group, and separated concentrations in the last group.](docs/figures/swi_iceberg_display_profiles.png)
+
+The two panels show the body bands and medians for the same 120 simulated devices
+in the same order, with 1,000 measurements per device. At this spacing every
+occupied band in the upper panel reaches the renderer's one-pixel minimum.
+Consider the first device in the right-skewed group (41st from the left).
+Its band just below the median contains 433 samples (43.3%) and the band just
+above contains 285 (28.5%). Both have the same width in the upper panel. In the
+lower panel the band below the median is darker. The legend uses square-root
+spacing to give small percentages more room. [Counts and percentages for all 120 devices](docs/figures/swi_iceberg_display_profiles.csv)
 
 ---
 
@@ -82,14 +106,14 @@ Fields at v1.1:
 | `resolution`, `z_min`, `z_max` | band width and envelope in MADN units |
 | `lower`, `upper` | absolute ±envelope (`median + z_min·madn`, `median + z_max·madn`) |
 | `edges` | band edges in MADN units, length = bands + 1 |
-| `population` | per-band counts, low → high — the **width** encoding |
+| `population` | per-band counts, low → high |
 | `normalized` | `population / n` |
 | `band_lo`, `band_hi` | observed value range inside each band, `null` when empty — the **height** encoding |
 | `topping`, `bottoming` | retained counts beyond the upper / lower envelope; when MADN is zero, counts strictly above / below the median |
 | `value` | collapsed-mode single value (equals `median`) |
 | **`min`, `max`** | **NEW v1.1** — the object's raw sample extremes, retained so the renderer can detect a shoot-through the pooled summary cannot express (§9) |
 | `spec_version` | the **handoff-contract (schema)** edition the payload conforms to (`"1.1"`) — bumps only when a data field changes |
-| `display_version` | the **display-model** edition the payload is tagged for (`"1.2.2"`) — bumps when a rendering rule changes; a renderer pins the edition it implements |
+| `display_version` | edition of the drawing rules for the payload (`"1.3"` for this edition) |
 
 > **`mode: "normal"` is not the Gaussian normal distribution.** "Normal" here means only
 > the general case — a spread with a non-zero MADN — as opposed to `"collapsed"` (zero
@@ -116,24 +140,26 @@ the data was produced for. They move independently: a display-rule change bumps
 `display_version` and leaves `spec_version` (and the frozen statistics) untouched. A
 conforming renderer pins **both** and refuses — or visibly warns on — a payload whose
 `display_version` differs from the edition it implements, so a rendering change can never
-be silently drawn by a stale interpretation. This is why the display model is patched
-(1.1 → 1.1.1) here with no contract or data change.
+be silently drawn by a stale interpretation. Both v1.3 profiles read the same schema
+1.1 fields. The selected profile is a view setting (§12.2).
 
 ---
 
 ## 3. Band geometry (relocated from statistical §5–§6)
 
-Each object is a vertical stack of equal-width MADN bands (default six over ±3).
+Each object's envelope is divided into equal intervals in MADN units (default six over ±3).
 
-- **Width** of a band SHALL be its normalized population `population[k] / n`, drawn
-  centered on the object's x-coordinate so width changes never shift the visual center.
+- **Horizontal width.** Centre each band on its object's x-coordinate. In **Population
+  by width**, width SHALL be proportional to `normalized[k]` on one shared width scale,
+  subject to the renderer's minimum visible width for an occupied band.
+  In **Population by colour**, every occupied band of every object SHALL use the same
+  horizontal width at the current horizontal zoom, regardless of sample count.
 - **Height** of a band SHALL span the **observed value range** of the samples inside it:
   from `band_lo[k]` to `band_hi[k]`, mapped through the shared y-scale. The band is *not*
   a fixed theoretical block.
 - An **empty band** (`population[k] == 0`, `band_lo`/`band_hi` null) SHALL NOT be drawn.
-  This is the sole intended source of a vertical **gap** between two adjacent bands: a gap
-  means no sample's value falls in that range. A renderer MAY render an explicit gap
-  marker instead of blank space, but blank is conforming.
+  Two occupied bands can also have space between their observed ranges. A renderer MAY
+  draw an explicit gap marker.
 - Fallback: if a band is non-empty but its observed range is unavailable, a renderer MAY
   fall back to the theoretical edges `median + edges[k]·madn` … `median + edges[k+1]·madn`.
   Under the reference statistics this never triggers (a non-empty band always has a real
@@ -146,6 +172,8 @@ NOT invent fill across an empty band to make a column look solid.
 ---
 
 ## 4. Colour (relocated from statistical §9)
+
+### 4.1 Population by width
 
 A diverging green → amber → orange → red ramp keyed to band position, low (fast) to high
 (slow). The reference palette, bottom-to-top:
@@ -161,11 +189,25 @@ Tail caps use dedicated deep tones: `#14532d` (seat pad), `#7f1d1d` (topping).
 zone — where a colour starts and ends, how many steps there are, and the exact values — is a
 branding and accessibility decision, not part of the statistics. Any conforming renderer MAY
 retune the ramp and the tail-cap tones to its own palette, provided the bottom-to-top
-ordering still reads as low-to-high and the redundancy invariant below holds.
+ordering still reads as low-to-high and the bands remain distinguishable by position.
 
-**Redundancy invariant:** colour SHALL never be the sole carrier of meaning — a band's
-vertical position encodes the same deviation, so the mark stays readable in grayscale and
-to a colour-blind reader.
+### 4.2 Population by colour
+
+The renderer SHALL map `100 × normalized[k]` to a sequential light-to-dark
+scale. Larger shares SHALL be darker. The legend SHALL identify the denominator
+(**Share of each object's samples**) and label percentages on the scale. A linear
+or nonlinear scale MAY be used. For example, the figure in §0.2 places 25% halfway
+along its ramp using `sqrt(0.25) = 0.5`. Legend positions SHALL match the mapping.
+
+One mapping SHALL cover 0–100% for all objects, tail caps, continuations and the
+pooled column. A 15% band SHALL have the same shade after filtering, hiding bands,
+panning or zooming. An empty band SHALL be a gap. The lightest occupied shade SHALL
+be distinguishable from the plot background.
+
+Readers SHALL be able to obtain each displayed region's count and percentage
+without judging its shade. Interactive views SHALL expose both by pointer and
+keyboard, identifying the object (or pooled sample) and region. Static figures
+SHALL provide equivalent text, for example an accompanying data table.
 
 ---
 
@@ -175,6 +217,10 @@ to a colour-blind reader.
   its width encodes no population.
 - **Global (pooled) median**: a **dashed** horizontal line spanning the plot, with its
   numeric reading attached to the matching axis tick.
+
+When `mode` is `"collapsed"`, both profiles show the object median as a line.
+There are no body bands. The counts above and below the median retain their
+meaning under §2.
 
 ---
 
@@ -194,23 +240,18 @@ below the basement when the raw minimum passes its pooled clip (§9).
   boundary — the seat pad at the −3 boundary (below the body), the topping at the +3
   boundary (above the body). The reference uses a 4-pixel cap just outside the envelope.
   Its vertical thickness is a rendering parameter and encodes nothing.
-- **Width is the one shared encoding for every population region.** Topping, seat pad and
-  both carpets use exactly the same width scale as the six body bands (`count / n` on the
-  shared reference width). The ONLY difference between a body band and a tail / carpet region
-  is **height**: a body band's height is the observed value range of its samples, while a
-  tail / carpet region's height is fixed and symbolic. A wide topping or seat pad therefore
-  means "a large fraction of this object's samples sit far above / below the centre" without
-  any single extreme value destroying the vertical scale.
-- A tail region with zero population MAY be omitted.
+- The upper cap represents `topping / n`, the lower cap `bottoming / n`. In
+  **Population by width**, both SHALL use the body bands' width scale and their
+  dedicated tail colours (§4.1). In **Population by colour**, both SHALL use the
+  common band width and the percentage scale (§4.2). A zero-count tail has no fill.
 
-This is **display clipping**, not deletion and not winsorization: the samples are neither
-removed nor replaced by boundary values; they move into a width-encoded cap.
+All tail samples contribute to the object's total `n`.
 
 ---
 
 ## 7. The roof/basement clip (v1.2)
 
-The **pooled** background and the unzoomed **visible value axis** use a paired roof and
+The **pooled reference** and the unzoomed **visible value axis** use a paired roof and
 basement. Both sides use the same positive pooled reference magnitude `S` and the same
 `clipMultiple`; a negative sample does not disable either clip:
 
@@ -286,20 +327,20 @@ show. The renderer SHALL mark it, and — new at v1.1 — **quantify** it.
   1. A **numeric label** of the object's raw `max` above the roof, so the reader learns
      *how far* past the clip it goes, not merely *that* it does.
   2. A **roof carpet** — a fixed-height cap protruding a few pixels above the roof. It is
-     the same population-encoded region as topping / seat pad (§6), just drawn above the
-     roof: its **width** is the share of samples in the region it represents (topping when
-     present, else the topmost occupied band) on the shared width scale, and its colour is
-     that region's colour. Only its height is fixed. A column cut flat at the roof reads as
-     "data ends here"; the roof carpet says "this column continues past the visible ceiling."
+     drawn with the width and colour of the topping when present, otherwise of the
+     highest occupied body band. Its percentage is the share in that source region.
+     The existing payload does not give the count of samples beyond the pooled roof.
 
 The roof breach test SHALL be `max > roof + ε`, evaluated against the current
 `clipMultiple`-derived roof and answered from the contract's `max` field (§2).
 
 The **basement is the exact mirror**: when `min < basement − ε`, draw a downward caret
 (or a 2-pixel tick in a narrow slot), a numeric label of that object's raw `min` below
-the basement, and a fixed-height **basement carpet** protruding below it. Its width uses
-the same shared population scale and the share in `bottoming` when present, otherwise
-the lowest occupied band. Its colour follows that region. These markers remain visible
+the basement, and a fixed-height **basement carpet** protruding below it. It uses the
+width and colour of the seat pad when present, otherwise of the lowest occupied band.
+In both profiles a continuation repeats its source region and adds no samples to
+the population total. If there is no occupied region on that side to repeat, draw
+only the breach caret (or tick) and raw-extreme label. These markers remain visible
 in curves-only mode, except the carpets, which belong to the hidden glyphs. The numeric
 labels are the single labels of the raw max and min; the respective overlay curves add
 no duplicate numbers. Breach tests use payload fields and do not recompute extrema.
@@ -308,26 +349,23 @@ no duplicate numbers. Breach tests use payload fields and do not recompute extre
 
 ---
 
-## 10. The self-similar pooled background (relocated from statistical §10)
+## 10. Pooled reference
 
-The plot carries one faint swi_iceberg of the **pooled** sample, built by the *same*
-construction as any object (width = population fraction, height = observed range, same
-colour ramp), centered on the plot at low opacity, with a dashed line at the global median.
+Both profiles SHALL use the distribution calculated from all samples in the fleet.
+Each pooled share uses the pooled sample count as its denominator. The pooled reference
+shares the objects' measured-value axis. Its tail regions extend toward their raw
+extremes, bounded by the basement and roof (§7). The border marks the side where pooled
+samples exceed the clip. The dashed pooled median spans the plot in both profiles.
 
-The one intentional foreground/background asymmetry:
-
-| Property | Object | Pooled background |
-|---|---|---|
-| Opacity | near-opaque | faint (α ≈ 0.08–0.18) |
-| Tail regions | clipped to fixed caps (§6) | **not** clipped at ±3 MADN, but bounded by the roof/basement clip (§7); the plot border turns the warning colour on the side pooled samples exceed |
-| Median | solid | dashed, spanning the plot |
-
-Because it is the same algorithm on a different sample base, its band widths are the pooled
-fractions and are uneven wherever the fleet is uneven — one grammar for both layers.
-
-**v1.1 drawing note:** the background **MAY** be drawn *above* the object marks at low
-opacity so it stays a legible reference instead of being buried behind them; it SHALL NOT
-capture pointer events.
+- **Population by width** SHALL draw a faint distribution centred on the plot.
+  Each pooled band's width represents its pooled share, its height the observed range,
+  and its colour the signed MADN interval. The reference opacity is 0.08–0.18. This
+  layer MAY be drawn above object marks at low opacity and SHALL ignore pointer events.
+- **Population by colour** SHALL draw a separate column labelled **Pooled** beside
+  the objects. It SHALL use the same band width and percentage-to-colour mapping as
+  the objects. A pooled region containing 15% of all fleet samples and an object
+  region containing 15% of that object's samples therefore have the same shade.
+  Its fill SHALL be confined to its own column.
 
 ---
 
@@ -343,7 +381,7 @@ back.
 
 ---
 
-## 12. Interaction (v1.1, informative)
+## 12. Interaction
 
 The statistical and geometric contract is language-agnostic; interaction is where a
 conforming *fleet* renderer earns its keep. These are **MAY** affordances, all present in
@@ -357,7 +395,7 @@ the reference harness:
 - **Auto-fit** of the lineup to the container width, with horizontal pan once the fleet
   outgrows it; a resize SHALL re-fit.
 - **Per-band show/hide** toggles that hide individual σ̂ bands inside every mark while the
-  pooled background stays complete.
+  pooled reference stays complete.
 - **Cursor tooltip** that names the σ̂ zone under the pointer, that zone's sample count and
   share, the robust score `z = (value − median) / madn`, and the object's raw `min…max`.
 - **Overlay curves** (median / max / min) drawn through the visible objects, each open-ended
@@ -381,11 +419,21 @@ screen position. If the value is outside the visible window, do not clamp it to 
 window edge: retain the value and show that it is outside the visible window.
 Static report renderings MAY omit this interactive aid.
 
+### 12.2 Profile selection (v1.3)
+
+An interactive fleet SHALL offer **Population by width** and **Population by colour**.
+It SHALL save the selection for the fleet view and measurement source and restore it
+after a view switch or browser refresh. With no saved choice, it SHALL open in
+**Population by width**. Switching profiles SHALL redraw the existing query result
+and preserve object order, filters, selections, visible bands and curves, zoom, pan
+and the measuring line's value and visibility. Changing object density or zoom SHALL
+preserve the selected profile.
+
 ## 13. Axis ticks and label collision (relocated from statistical §10)
 
 - Value-axis ticks SHALL sit on the σ̂ band edges of the **complete fleet sample** (every
   object's samples pooled into one reference distribution) so the numbering matches the
-  background bands, plus explicit readings at the roof and basement clip.
+  pooled bands, plus explicit readings at the roof and basement clip.
 - When two labels would print on top of each other, the **grid line stays and the later
   label is dropped**; priority is roof/basement, then the pooled-median tick (named, e.g.
   "Pooled median 392.4"), then the other σ̂ edges.
@@ -404,13 +452,12 @@ Static report renderings MAY omit this interactive aid.
 | x-position | object |
 | y-position | measured value, including negative values |
 | Body-band height | observed value range within that band |
-| Region width | fraction of the object's samples in that region |
-| Band colour | signed MADN region (position redundant) |
-| Seat-pad width | fraction of samples below −3 MADN |
-| Topping width | fraction of samples above +3 MADN |
+| Occupied region width | Proportional to the region's share in the width profile. Common horizontal width at the selected zoom in the colour profile. |
+| Body-band colour | Signed MADN interval in the width profile. Percentage of the object's samples in the band in the colour profile. |
+| Seat pad and topping | Shares below −3 and above +3 MADN respectively, drawn with the selected profile (§6). |
 | Solid line | object median |
 | Dashed line | pooled median |
-| Faint background bands | pooled MADN context, bounded by the roof/basement clip |
+| Pooled reference | Faint background in **Population by width**, labelled adjacent column in **Population by colour** (§10). |
 | Red border edge | pooled samples exceed that edge's clip |
 | **Roof caret + numeric max + roof carpet** | **this object's raw max exceeds the roof, and by how much** |
 | **Basement caret + numeric min + basement carpet** | **this object's raw min passes the basement, and by how much (v1.2)** |
@@ -424,7 +471,9 @@ Static report renderings MAY omit this interactive aid.
 A conforming renderer satisfies:
 
 1. Band height equals the observed range from the contract; empty bands are gaps.
-2. Widths use one shared scale, normalized by each object's own `n`.
+2. Each region's share uses its object's own `n`. **Population by width** uses a
+   shared proportional width scale. **Population by colour** uses equal horizontal
+   widths and a shared percentage legend. The pooled reference uses its own `n`.
 3. In normal mode, `Σ population + topping + bottoming == n`. In collapsed mode,
    `population` is empty and `n - topping - bottoming` is the number of samples at
    the median; the reference fleet viewer draws the line without displaying tail counts.
@@ -437,7 +486,8 @@ A conforming renderer satisfies:
 7. Every overlay curve uses step-after connections at object positions without invented
    extrema and is open-ended at both value ends. The median marks each out-of-window
    value with a dot. Max and min curves add no duplicate raw-extreme labels.
-8. Colour is never the sole carrier of meaning.
+8. In the width profile, position also indicates signed deviation. In the colour
+   profile, counts and percentages are available as text (§4.2).
 9. No statistic is recomputed downstream that the payload already carries.
 10. A nonzero axis tick or breach value is never printed as `0.00` or `-0.00`.
 
@@ -524,7 +574,18 @@ median, minimum and maximum values, including departures beyond the visible rang
 The display version becomes `1.2.2`; the handoff schema remains `1.1` and the
 statistical calculations and payload fields are unchanged.
 
+### 16.5 Display release v1.3
+
+**Population by width** is the default profile. **Population by colour** gives
+occupied bands equal horizontal width and maps each region's percentage to shade.
+Sections 3–4 define the band geometry and legend, §§6 and 9 apply the profile to
+tails and clip continuations, §10 specifies the pooled reference, and §12.2
+defines the saved profile selection. Both profiles use JSON schema `1.1`.
+
 ## 17. Reference-implementation mapping
+
+The v1.3 display specification defines both profiles. The Python package and
+reference fleet viewer described below implement the earlier v1.2.2 display rules.
 
 - **Statistics:** `src/swi_iceberg/core.py` → `build_iceberg`, `IcebergGlyph` (frozen).
 - **Handoff and the two version axes:** `src/swi_iceberg/render.py` → `to_json` (gains
@@ -549,7 +610,6 @@ code: **Apache-2.0** ([LICENSE-CODE](LICENSE-CODE)). The [LICENSE](LICENSE) file
 naming which path falls under which license.
 
 > swi_iceberg Visual Specification — © 2026 Sven Pauline (copyright owner), associated with
-> Sheer Will Industry (SWI). Used under CC BY 4.0. Version 1.1 revises and extends version
-> 1.0; version 1.2 changes only the display model (schema and statistics unchanged).
+> Sheer Will Industry (SWI). Used under CC BY 4.0.
 
-**End of visual specification v1.2.2**
+**End of visual specification v1.3**

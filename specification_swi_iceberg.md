@@ -70,21 +70,23 @@ of observations (devices, servers, cohorts) whose distributions may differ in
 location, spread, skewness, tail weight, and sample size.
 
 Each category is rendered as a vertically stacked **six-band swi_iceberg** centered on
-its median and scaled by the **Median Absolute Deviation Normalized** (MADN). All
-bands share one horizontal population scale: **a band's width is proportional to
-the fraction of that category's samples falling within it.** A band's **height is
-the observed value range occupied by the samples inside it**, so the vertical
-silhouette reflects where the data actually sits rather than a fixed theoretical
-block.
+its median and scaled by the **Median Absolute Deviation Normalized** (MADN).
+Each band records the fraction of that category's samples falling within it and
+the observed value range those samples occupy. Both display profiles use that
+range for the band's height. **Population by width** (default) draws wider bands
+for larger fractions. **Population by colour** uses equal horizontal widths and
+draws darker bands for larger fractions.
 
 The six body bands cover the interval from \(-3\) to \(+3\) MADN about the median.
 Observations beyond that robust envelope do not stretch the swi_iceberg toward the raw
 minimum or maximum; their population is instead carried by two additional tail
 regions — the **seat pad** (below \(-3\); the field is `bottoming`) and **topping**
-(above \(+3\)) — drawn at a fixed symbolic height and encoded by width alone.
+(above \(+3\)). Both profiles draw the tail caps at a fixed symbolic height and
+encode their shares using the same population scale as the body bands.
 
-A self-similar background applies the identical construction to the pooled data,
-giving fleet-wide context without a foreground/context encoding asymmetry.
+The same statistics are calculated for all samples pooled across the fleet. The
+width profile shows them in a faint background and the colour profile in a labelled
+column beside the objects.
 
 ---
 
@@ -102,12 +104,10 @@ questions at once. The table below notes where common marks fall short.
 | Do categories have different counts? | Variable-width swi_icebergs can conflate width-as-sampling-noise with width-as-uncertainty. |
 | What is the global reference? | Backgrounds often differ visually from foregrounds, forcing a second legend. |
 
-The swi_iceberg resolves these through a unified band architecture in which
-location and scale use robust estimators (median and MADN), occupied value range
-is carried by band **height**, population is carried uniformly by band **width**,
-tails never hide (they become width-only regions that do not pull the vertical
-axis outward), and context is self-similar (the global background is built from
-exactly the same statistical recipe).
+The median and MADN determine each object's band boundaries. Within these boundaries
+the renderer shows both occupied value range and sample share. Separate tail counts
+retain samples beyond the envelope. Applying the same calculation to the pooled
+sample provides the fleet reference.
 
 ---
 
@@ -212,7 +212,7 @@ n_{i,k} = |Z_{i,k}|, \qquad N_i = \sum_{k} n_{i,k}.
 
 ---
 
-## 5. Normalized population (the width source)
+## 5. Normalized population
 
 The **normalized population proportion** of region \(k\) is
 
@@ -220,10 +220,9 @@ The **normalized population proportion** of region \(k\) is
 p_{i,k} = \frac{n_{i,k}}{N_i} \in [0,1], \qquad P_{i,k} = 100\,p_{i,k}\,\%,
 \]
 
-and the proportions sum to unity, \(\sum_k p_{i,k} = 1\). These proportions are the
-statistical quantity; **how** they are drawn — width proportional to \(p_{i,k}\) on one
-shared scale, centered on the object, an empty region as a gap — is specified in the display
-model, [§3 of the visual specification](specification_swi_iceberg_visual.md).
+and the proportions sum to unity, \(\sum_k p_{i,k} = 1\). Both display profiles
+use this proportion. A value of 0.15 means 15% of the category's samples,
+including all tail samples in the denominator. [Visual specification, §§3–4](specification_swi_iceberg_visual.md)
 
 ---
 
@@ -253,9 +252,8 @@ by boundary values — they remain in the distribution and are retained as the
 **bottoming** (\(z < -3\)) and **topping** (\(z > +3\)) counts, so population stays
 conserved (§12).
 
-How the retained tails are drawn — fixed symbolic-height caps at the −3 and +3
-boundaries, quantitative meaning carried by width alone — is the display model's rule,
-[§6 of the visual specification](specification_swi_iceberg_visual.md).
+The upper and lower tail counts use the same denominator as each body band. The
+selected profile determines how their shares are drawn. [Visual specification, §6](specification_swi_iceberg_visual.md)
 
 ---
 
@@ -270,12 +268,9 @@ display model, [§5 of the visual specification](specification_swi_iceberg_visua
 
 ## 9. Color semantics
 
-Color keys to signed MADN region and follows a continuous green → amber → orange → red
-progression from bottom to top; the exact palette, the tail-cap tones, and the redundancy
-invariant (position carries the same meaning, so the mark survives grayscale and
-colour-blindness) are specified in the display model,
-[§4 of the visual specification](specification_swi_iceberg_visual.md). The statistics impose
-no colour.
+In **Population by width**, band colour identifies the signed MADN interval.
+In **Population by colour**, shade indicates the percentage of the object's samples
+in the region. [Visual specification, §4](specification_swi_iceberg_visual.md)
 
 ---
 
@@ -291,22 +286,15 @@ M = \operatorname{median}(X_G), \qquad
 \hat{\Sigma} = 1.4826 \cdot \operatorname{median}_{x \in X_G}|x - M|.
 \]
 
-The **global sky/ground envelope** bounds the visible value domain so a single extreme
-cannot stretch it:
+The display model uses the pooled median, pooled MADN and pooled raw extremes to
+set the shared roof and basement, including when the pooled median is zero or
+negative. Each object's raw minimum and maximum determine whether it crosses
+those limits. The default clip multiple is 3. Both profiles use the same limits.
+The full calculation is in §7 of the visual specification.
 
-\[
-\text{sky} = \min(c\,M,\ \max X_G), \qquad \text{ground} = \max(-c\,M,\ \min X_G),
-\]
-
-with \(c\) a clip multiple (default \(c = 3\)). The pooled raw extremes \(\min X_G\),
-\(\max X_G\) and each object's own \(\min\), \(\max\) are carried in the handoff payload
-(visual spec §2) so the clip and the shoot-through tests can be evaluated without
-recomputation.
-
-How the pooled reference is **drawn** — a faint self-similar swi_iceberg of \(X_G\) at low
-opacity, the one intentional foreground/background asymmetry, the raisable clip multiple,
-the red border on shoot-through, and the roof-breach markers — is the display model,
-[§7 and §10 of the visual specification](specification_swi_iceberg_visual.md).
+The width profile draws the pooled distribution as a faint background. The colour
+profile draws it in a separate column whose percentages use \(N_G\) as the denominator.
+[Visual specification, §§7 and 10](specification_swi_iceberg_visual.md)
 
 ---
 
@@ -342,7 +330,7 @@ line rather than a population band.
 
 ## 13. Interpretation guide
 
-To read one swi_iceberg, then the iceberg fleet:
+To read the default **Population by width** profile, inspect one object and then the fleet.
 
 1. **Level** — where the solid median sits on the absolute axis, and relative to
    the dashed global median (a category centered inside the red global bands is
@@ -357,6 +345,11 @@ To read one swi_iceberg, then the iceberg fleet:
 5. **Neighbors** — compare the lineup: does category A show a thin lower band and a
    fat topping where category B is symmetric?
 
+In **Population by colour**, read the same shares from the legend. For example,
+if the two bands beside the median have similar shades across a group of objects,
+those objects have similar shares immediately below and above their medians.
+The labelled pooled column gives the comparison for the entire fleet.
+
 ---
 
 ## 14. Statistical invariants
@@ -367,14 +360,14 @@ These are the invariants of the **statistical model**; the invariants a conformi
 1. The median is always the center of a swi_iceberg.
 2. MADN is \(1.4826 \times \operatorname{median}(|x - \operatorname{median}(x)|)\).
 3. The default envelope is \(\pm 3\) MADN; it is configurable.
-4. The body is partitioned into equal-width MADN bands (default six over \(\pm3\));
-   each band's **width** is its normalized population and its **height** is the
-   observed value range of the samples in it.
+4. The body is partitioned into equal intervals in MADN units (default six over
+   \(\pm3\)). Each band records its count and, when occupied, its observed value range.
 5. The body is clipped to the envelope; out-of-envelope observations are retained
    as bottoming/topping, never discarded.
 6. Bands are positioned at absolute value \(m_i + z\hat{\sigma}_i\), so swi_icebergs
    float on a shared axis.
-7. All widths use one shared \(W_{\max}\) and are normalized by \(N_i\).
+7. Each region's normalized population is its count divided by \(N_i\), the total
+   sample count for that object.
 8. Region populations sum to \(N_i\) (equivalently, proportions sum to 1).
 9. The minimum sample size is 100; below that no swi_iceberg is produced and the user is
    prompted.
@@ -382,9 +375,8 @@ These are the invariants of the **statistical model**; the invariants a conformi
     spread).
 11. Signed value domains are supported; the default latency view clamps the visible
     lower bound at zero.
-12. The global background uses the same construction on the pooled sample, drawn
-    transparent; it is not clipped at ±3 MADN but is bounded by the global
-    sky/ground envelope, with a border warning where samples exceed it.
+12. The pooled reference applies the same band and tail calculations to the
+    complete fleet sample and uses its total count \(N_G\) for each region's share.
 
 ---
 
@@ -396,19 +388,17 @@ These are the invariants of the **statistical model**; the invariants a conformi
   is taming, keeping the waterline stable for log-normal or heavy-tailed data. The
   \(\pm1\) and \(\pm3\) lines are MADN-scale boundaries, not automatically
   normal-distribution probability intervals.
-- **Population in width.** Each region's width is samples-in-region over
-  samples-in-category, so population structure compares across categories
-  independently of absolute count.
+- **Population share.** Each region's fraction can be compared across objects with
+  different sample counts. Width supports comparison of silhouettes. Colour supports
+  comparison when the available width is only a few pixels per object.
 - **Range in height.** Central bands show the actual occupied value range, not just
   a fixed theoretical block, preserving spread information a pure count encoding
   would lose.
 - **Tail mass without tail-dominated scale.** Drawing raw extremes preserves
   severity but destroys vertical resolution; deleting them preserves scale but hides
   them. The swi_iceberg takes a third path — clip vertical tail magnitude, keep tail
-  population in width.
-- **Self-similar focus and context.** One construction, one zone scheme, one color
-  scale for swi_iceberg and background; the only differences are rendering (opacity,
-  clipping, solid vs dashed).
+  population in separate regions.
+- **Pooled context.** The pooled reference uses the same band construction as the objects.
 
 ---
 
@@ -419,14 +409,16 @@ These are the invariants of the **statistical model**; the invariants a conformi
 | \(N_i = 0\) (empty category) | Draw nothing or a placeholder; never divide by zero. |
 | \(N_i < 100\) | Below the canonical minimum: no swi_iceberg, prompt the user (MADN is unstable for small \(n\)). |
 | \(\hat{\sigma}_i = 0\) | Collapse to a single line at the median; count samples strictly above and below it in topping and bottoming. Do not inject an artificial epsilon. |
-| Empty body band | \(p=0\), width \(0\), not drawn (optionally a gap marker). |
-| All mass in one tail | e.g. \(p_{\text{top}}=1\): a wide topping at the roof anchor, the rest of the building absent — correctly signaling an entirely out-of-envelope category. |
+| Empty body band | \(p=0\). Both profiles leave a gap (an explicit gap marker is optional). |
+| Occupied tail | The cap at the object's corresponding envelope boundary uses the tail's share of all its samples. |
 | Strongly multimodal data | A band stores population and occupied range but not internal gaps; two clusters at opposite ends of a band read the same as continuous fill there. The swi_iceberg is a robust summary, not a full density estimate. |
-| Very large \(W_{\max}\) | Choose \(W_{\max}\) so the widest expected band fills roughly 70–80% of the inter-column space; opaque mode requires \(W_{\max}\) ≤ column spacing. |
+| Very large \(W_{\max}\) in the width profile | Choose \(W_{\max}\) so the widest expected band fills roughly 70–80% of the inter-column space; opaque mode requires \(W_{\max}\) ≤ column spacing. |
 
 ---
 
 ## 17. Relation to existing visualization families
+
+The comparisons below describe the original **Population by width** profile.
 
 - **Box plots** partition by quantiles and typically an interquartile range; the
   swi_iceberg partitions by median-centered MADN regions and encodes
@@ -449,7 +441,7 @@ These are the invariants of the **statistical model**; the invariants a conformi
 
 We propose and name this composite visualization; we do **not** claim that no
 visually similar encoding has ever existed. A conservative statement of the
-candidate differentiation is:
+candidate differentiation for the original width profile follows.
 
 > The swi_iceberg combines median/MADN robust bands, observed value range in
 > each band's height, normalized per-band population width, a body clipped to
@@ -463,6 +455,8 @@ formal literature and patent search should accompany any strong novelty claim.
 ---
 
 ## 19. Recommended figure legend
+
+**Population by width (default)**
 
 > **Figure X.** swi_iceberg comparison of latency distributions across \(K\)
 > categories. Each vertical stack is a six-band swi_iceberg centered on its category
@@ -478,6 +472,15 @@ formal literature and patent search should accompany any strong novelty claim.
 > background is the iceberg fleet-wide distribution built from the same rules (dashed line
 > = global median), with its outer regions bounded by the global sky/ground
 > envelope (red border edge where pooled samples exceed it).
+
+**Population by colour**
+
+> Each column shows one object's distribution. The body bands have equal horizontal
+> width and span the observed values in each MADN interval. Darker bands contain a
+> larger percentage of that object's samples. The caps use the same percentage legend
+> for the lower and upper tails. The column labelled **Pooled** shows percentages of
+> all fleet samples. Solid lines mark object medians and the dashed line marks the
+> pooled median.
 
 ---
 
@@ -501,7 +504,7 @@ formal literature and patent search should accompany any strong novelty claim.
 
 - **Title:** swi_iceberg: A Robust Six-Band MADN Visualization for the Iceberg Fleet
 - **Creators:** Sven Pauline (Sheer Will Industry / SWI)
-- **Description:** Specification of a categorical distribution swi_iceberg — its statistical foundation (median / MADN), six-band geometry, population-width and occupied-range-height encoding, tail preservation, and self-similar global context layer.
+- **Description:** Statistical specification of the swi_iceberg, covering median/MADN bands, regional population shares, observed value ranges, retained tails and the pooled fleet reference.
 - **Keywords:** visualization; distribution comparison; robust statistics; median absolute deviation; MADN; outlier visualization; latency; categorical data; swi_iceberg
 - **License:** CC BY 4.0 (text and figures)
 - **Related identifiers:** implementation repository — https://github.com/2makeitwork/swi_cake
@@ -549,13 +552,12 @@ Version 2.0 (see `LICENSE-CODE`).
 
 1. The object median is the center; MADN is the robust scale.
 2. Six equal 1-MADN body bands span \(-3\) to \(+3\) MADN.
-3. Every region's **width** is its normalized population (shared \(W_{\max}\)).
+3. Every region's population share is its count divided by the object's total sample count.
 4. Every body band's **height** is the observed value range within it.
 5. The body is display-clipped to \(\pm3\) MADN; extremes are retained as
-   bottoming and topping (fixed height, width-encoded).
+   bottoming and topping counts.
 6. A solid line marks the object median; a dashed line marks the global median.
-7. A self-similar, low-opacity global background, bounded by a sky/ground envelope,
-   provides pooled MADN context.
+7. A fleet reference applies the same statistics to the pooled sample.
 8. Populations are conserved: regions partition the category.
 9. Minimum \(N = 100\); zero MAD collapses to a median line.
 
