@@ -1,46 +1,121 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="500" viewBox="0 0 760 500" font-family="ui-sans-serif, system-ui, sans-serif">
-  <rect x="0" y="0" width="760" height="500" fill="#ffffff"/>
-  <text x="24" y="26" font-size="16" font-weight="700" fill="#0f172a">§8 drawing rule — median-curve overshoot beyond the roof</text>
-  <text x="24" y="46" font-size="12" fill="#475569">One smoothed line (Catmull-Rom) links consecutive medians. An isolated median above the roof pokes up and comes back down.</text>
-
-  <!-- ===================== LEFT: wrong ===================== -->
-  <text x="178" y="70" font-size="12.5" font-weight="600" fill="#b91c1c" text-anchor="middle">Wrong — clamped flat to the ceiling</text>
-  <rect x="48" y="150" width="260" height="280" fill="none" stroke="#94a3b8"/>
-  <line x1="48" y1="150" x2="308" y2="150" stroke="#dc2626" stroke-width="2"/>
-  <path d="M 86 360 L 140 335 L 200 150 L 258 150" fill="none" stroke="#0284c7" stroke-width="2.4" stroke-linejoin="round"/>
-  <circle cx="86" cy="360" r="3.5" fill="#0284c7"/>
-  <circle cx="140" cy="335" r="3.5" fill="#0284c7"/>
-  <circle cx="200" cy="150" r="3.5" fill="#0284c7"/>
-  <circle cx="258" cy="150" r="3.5" fill="#0284c7"/>
-  <text x="178" y="452" font-size="10.5" fill="#b91c1c" text-anchor="middle">flat run along the ceiling</text>
-  <text x="178" y="468" font-size="10.5" fill="#b91c1c" text-anchor="middle">falsely reads as “= roof value”</text>
-
-  <!-- ===================== RIGHT: correct ===================== -->
-  <text x="582" y="70" font-size="12.5" font-weight="600" fill="#15803d" text-anchor="middle">Correct — peak closes; last object leaves open</text>
-  <rect x="452" y="150" width="260" height="280" fill="none" stroke="#94a3b8"/>
-  <line x1="452" y1="150" x2="712" y2="150" stroke="#dc2626" stroke-width="2"/>
-  <text x="456" y="144" font-size="10" fill="#dc2626">roof / visible ceiling</text>
-
-  <!-- smoothed Catmull-Rom median curve: P1 low, P2 low, P3 peak above roof, P4 back below (closes), P5 last object above roof (open) -->
-  <path d="M 486 360 C 495 355.8, 521.7 378.3, 540 335 C 558.3 291.7, 577.7 97.5, 596 100 C 614.3 102.5, 633.7 349, 650 350 C 666.3 351, 686.7 146.7, 694 106"
-        fill="none" stroke="#0284c7" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-  <!-- open-ended continuation on the last object: nothing brings the line back -->
-  <path d="M 694 106 L 701 86" fill="none" stroke="#0284c7" stroke-width="2.4" stroke-dasharray="3 3" stroke-linecap="round"/>
-
-  <!-- ordinary in-range medians: small dots -->
-  <circle cx="486" cy="360" r="3.5" fill="#0284c7"/>
-  <circle cx="540" cy="335" r="3.5" fill="#0284c7"/>
-  <circle cx="650" cy="350" r="3.5" fill="#0284c7"/>
-  <!-- overshooting peaks: marked with a point (ringed, larger) per §8.4 -->
-  <circle cx="596" cy="100" r="6" fill="#0369a1" stroke="#ffffff" stroke-width="2"/>
-  <circle cx="694" cy="106" r="6" fill="#0369a1" stroke="#ffffff" stroke-width="2"/>
-
-  <!-- peak value labels, just above each peak dot, clear of the panel title -->
-  <text x="596" y="86" font-size="11" font-weight="700" fill="#0369a1" text-anchor="middle">412</text>
-  <text x="672" y="92" font-size="11" font-weight="700" fill="#0369a1" text-anchor="middle">690</text>
-
-  <text x="582" y="452" font-size="10.5" fill="#15803d" text-anchor="middle">isolated peak closes back down;</text>
-  <text x="582" y="468" font-size="10.5" fill="#64748b" text-anchor="middle">last object leaves open ( ● marks each peak )</text>
-
-  <text x="24" y="492" font-size="10" fill="#94a3b8">swi_iceberg Visual Specification v1.1 · §8 Median overshoot · CC BY 4.0</text>
+<svg width="568" height="586" viewBox="0 0 568 586" xmlns="http://www.w3.org/2000/svg" font-family="ui-sans-serif, system-ui, sans-serif">
+<desc>Each confirmation time minus the median across all 72 array controllers (0.856 ms). The display limits use the eight selected array controllers. 41238 samples.</desc>
+<rect width="100%" height="100%" fill="white"/>
+<rect x="95.91999999999999" y="231.4390243902439" width="412.16" height="252.5609756097561" fill="#65a30d" opacity="0.13" pointer-events="none"><title>Pooled · -1 to 0 MADN · 20527 samples (49.78% of 41238)</title></rect>
+<rect x="259.9848589662396" y="104" width="84.03028206752084" height="126.66666666666663" fill="#ca8a04" opacity="0.13" pointer-events="none"><title>Pooled · 0 to 1 MADN · 4185 samples (10.15% of 41238)</title></rect>
+<line x1="78" y1="104" x2="526" y2="104" stroke="#94a3b8" stroke-width="1" />
+<text x="70" y="108" text-anchor="end" font-size="14" fill="#334155">0.25</text>
+<line x1="78" y1="484" x2="526" y2="484" stroke="#94a3b8" stroke-width="1" />
+<text x="70" y="488" text-anchor="end" font-size="14" fill="#334155">-0.25</text>
+<text x="70" y="234.66666666666663" text-anchor="end" font-size="14" fill="#475569">0.08</text>
+<line x1="78" y1="104" x2="526" y2="104" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 3" />
+<line x1="78" y1="484" x2="526" y2="484" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 3" />
+<text x="70" y="92" text-anchor="end" font-size="14" fill="#334155">ms</text>
+<line x1="78" y1="104" x2="78" y2="484" stroke="#94a3b8" stroke-width="1" />
+<rect x="78" y="104" width="448" height="380" fill="none" stroke="#94a3b8" stroke-width="1" />
+<line x1="78" y1="104" x2="526" y2="104" stroke="#dc2626" stroke-width="2.5" />
+<line x1="78" y1="484" x2="526" y2="484" stroke="#dc2626" stroke-width="2.5" />
+<defs><clipPath id="curve-clip"><rect x="78" y="-10000" width="448" height="10544" /></clipPath></defs>
+<rect x="91.39868502020201" y="96" width="29.202629959595996" height="8" fill="#7f1d1d"><title>C14 · roof continuation of upper tail · 1508 samples (29.12% of 5179)</title></rect>
+<rect x="105.5" y="486" width="1" height="8" fill="#15803d"><title>C14 · basement continuation of -2 to -1 MADN · 7 samples (0.1352% of 5179)</title></rect>
+<text x="106" y="539" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">C14</text>
+<text x="106" y="561" text-anchor="middle" font-size="13" fill="#475569">-0.04</text>
+<rect x="81.00928782303805" y="323.349593495935" width="49.98142435392391" height="160.65040650406502" fill="#65a30d" stroke="#fff" stroke-width="0.5"><title>C14 · -1 to 0 MADN · 2581 samples (49.84% of 5179)</title></rect>
+<rect x="101.75903450852022" y="104" width="8.481930982959579" height="218.5772357723577" fill="#ca8a04" stroke="#fff" stroke-width="0.5"><title>C14 · 0 to 1 MADN · 438 samples (8.457% of 5179)</title></rect>
+<line x1="80" y1="322.5772357723577" x2="132" y2="322.5772357723577" stroke="#0f172a" stroke-width="1.4" />
+<rect x="78" y="104" width="56" height="380" fill="transparent" data-obj="0" />
+<rect x="148.03282778069018" y="96" width="27.93434443861964" height="8" fill="#7f1d1d"><title>C15 · roof continuation of upper tail · 1440 samples (27.85% of 5170)</title></rect>
+<rect x="161.5" y="486" width="1" height="8" fill="#15803d"><title>C15 · basement continuation of -2 to -1 MADN · 10 samples (0.1934% of 5170)</title></rect>
+<text x="162" y="539" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">C15</text>
+<text x="162" y="561" text-anchor="middle" font-size="13" fill="#475569">0.03</text>
+<rect x="137.043379083136" y="276.2357723577236" width="49.91324183372801" height="207.7642276422764" fill="#65a30d" stroke="#fff" stroke-width="0.5"><title>C15 · -1 to 0 MADN · 2573 samples (49.77% of 5170)</title></rect>
+<rect x="157.5770621305519" y="104" width="8.84587573889622" height="168.3739837398374" fill="#ca8a04" stroke="#fff" stroke-width="0.5"><title>C15 · 0 to 1 MADN · 456 samples (8.82% of 5170)</title></rect>
+<line x1="136" y1="272.3739837398374" x2="188" y2="272.3739837398374" stroke="#0f172a" stroke-width="1.4" />
+<rect x="134" y="104" width="56" height="380" fill="transparent" data-obj="1" />
+<rect x="205.6919597721351" y="96" width="24.616080455729776" height="8" fill="#7f1d1d"><title>C16 · roof continuation of upper tail · 1266 samples (24.54% of 5158)</title></rect>
+<rect x="217.5" y="486" width="1" height="8" fill="#15803d"><title>C16 · basement continuation of -2 to -1 MADN · 15 samples (0.2908% of 5158)</title></rect>
+<text x="218" y="539" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">C16</text>
+<text x="218" y="561" text-anchor="middle" font-size="13" fill="#475569">0.12</text>
+<rect x="193.07281584182815" y="201.3170731707317" width="49.854368316343724" height="282.6829268292683" fill="#65a30d" stroke="#fff" stroke-width="0.5"><title>C16 · -1 to 0 MADN · 2564 samples (49.71% of 5158)</title></rect>
+<rect x="212.71123705848458" y="104" width="10.577525883030805" height="96.54471544715443" fill="#ca8a04" stroke="#fff" stroke-width="0.5"><title>C16 · 0 to 1 MADN · 544 samples (10.55% of 5158)</title></rect>
+<line x1="192" y1="200.9308943089431" x2="244" y2="200.9308943089431" stroke="#0f172a" stroke-width="1.4" />
+<rect x="190" y="104" width="56" height="380" fill="transparent" data-obj="2" />
+<rect x="263.0885053822899" y="96" width="21.82298923542016" height="8" fill="#7f1d1d"><title>C17 · roof continuation of upper tail · 1118 samples (21.76% of 5138)</title></rect>
+<rect x="273.5" y="486" width="1" height="8" fill="#15803d"><title>C17 · basement continuation of -2 to -1 MADN · 10 samples (0.1946% of 5138)</title></rect>
+<text x="274" y="539" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">C17</text>
+<text x="274" y="561" text-anchor="middle" font-size="13" fill="#475569">0.19</text>
+<rect x="249.0245843231484" y="151.1138211382114" width="49.950831353703215" height="332.8861788617886" fill="#65a30d" stroke="#fff" stroke-width="0.5"><title>C17 · -1 to 0 MADN · 2559 samples (49.81% of 5138)</title></rect>
+<rect x="268.16361915796904" y="104" width="11.672761684061946" height="45.569105691056905" fill="#ca8a04" stroke="#fff" stroke-width="0.5"><title>C17 · 0 to 1 MADN · 598 samples (11.64% of 5138)</title></rect>
+<line x1="248" y1="150.34146341463412" x2="300" y2="150.34146341463412" stroke="#0f172a" stroke-width="1.4" />
+<rect x="246" y="104" width="56" height="380" fill="transparent" data-obj="3" />
+<rect x="318.9224725318623" y="96" width="22.155054936275373" height="8" fill="#7f1d1d"><title>C18 · roof continuation of upper tail · 1137 samples (22.09% of 5147)</title></rect>
+<rect x="329.5" y="486" width="1" height="8" fill="#15803d"><title>C18 · basement continuation of -2 to -1 MADN · 10 samples (0.1943% of 5147)</title></rect>
+<text x="330" y="539" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">C18</text>
+<text x="330" y="561" text-anchor="middle" font-size="13" fill="#475569">0.22</text>
+<rect x="305.02928504763685" y="126.39837398373982" width="49.941429904726284" height="357.6016260162602" fill="#65a30d" stroke="#fff" stroke-width="0.5"><title>C18 · -1 to 0 MADN · 2563 samples (49.8% of 5147)</title></rect>
+<rect x="324.36867996782445" y="104" width="11.26264006435107" height="18.536585365853682" fill="#ca8a04" stroke="#fff" stroke-width="0.5"><title>C18 · 0 to 1 MADN · 578 samples (11.23% of 5147)</title></rect>
+<line x1="304" y1="122.53658536585368" x2="356" y2="122.53658536585368" stroke="#0f172a" stroke-width="1.4" />
+<rect x="302" y="104" width="56" height="380" fill="transparent" data-obj="4" />
+<rect x="375.9083314537458" y="96" width="20.18333709250845" height="8" fill="#7f1d1d"><title>C19 · roof continuation of upper tail · 1034 samples (20.12% of 5138)</title></rect>
+<rect x="385.5" y="486" width="1" height="8" fill="#15803d"><title>C19 · basement continuation of -2 to -1 MADN · 15 samples (0.2919% of 5138)</title></rect>
+<text x="386" y="539" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">C19</text>
+<text x="386" y="561" text-anchor="middle" font-size="13" fill="#475569">0.30</text>
+<rect x="361.07338349406837" y="104" width="49.85323301186323" height="380" fill="#65a30d" stroke="#fff" stroke-width="0.5"><title>C19 · -1 to 0 MADN · 2554 samples (49.71% of 5138)</title></rect>
+<line x1="360" y1="104" x2="412" y2="104" stroke="#0f172a" stroke-width="1.4" />
+<rect x="358" y="104" width="56" height="380" fill="transparent" data-obj="5" />
+<rect x="426.5293134365956" y="96" width="30.941373126808852" height="8" fill="#7f1d1d"><title>C20 · roof continuation of upper tail · 1591 samples (30.85% of 5157)</title></rect>
+<rect x="441.5" y="486" width="1" height="8" fill="#15803d"><title>C20 · basement continuation of -2 to -1 MADN · 16 samples (0.3103% of 5157)</title></rect>
+<text x="442" y="539" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">C20</text>
+<text x="442" y="561" text-anchor="middle" font-size="13" fill="#475569">-0.07</text>
+<rect x="417.09715380962996" y="345.7479674796748" width="49.80569238074008" height="138.2520325203252" fill="#65a30d" stroke="#fff" stroke-width="0.5"><title>C20 · -1 to 0 MADN · 2561 samples (49.66% of 5157)</title></rect>
+<rect x="438.30492715644647" y="104" width="7.39014568710708" height="240.97560975609758" fill="#ca8a04" stroke="#fff" stroke-width="0.5"><title>C20 · 0 to 1 MADN · 380 samples (7.369% of 5157)</title></rect>
+<line x1="416" y1="344.9756097560976" x2="468" y2="344.9756097560976" stroke="#0f172a" stroke-width="1.4" />
+<rect x="414" y="104" width="56" height="380" fill="transparent" data-obj="6" />
+<rect x="482.01479750778816" y="96" width="31.970404984423674" height="8" fill="#7f1d1d"><title>C21 · roof continuation of upper tail · 1642 samples (31.88% of 5151)</title></rect>
+<rect x="497.5" y="486" width="1" height="8" fill="#15803d"><title>C21 · basement continuation of -2 to -1 MADN · 7 samples (0.1359% of 5151)</title></rect>
+<text x="498" y="539" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">C21</text>
+<text x="498" y="561" text-anchor="middle" font-size="13" fill="#475569">-0.12</text>
+<rect x="473" y="384.3658536585366" width="50" height="99.6341463414634" fill="#65a30d" stroke="#fff" stroke-width="0.5"><title>C21 · -1 to 0 MADN · 2568 samples (49.85% of 5151)</title></rect>
+<rect x="494.32982866043614" y="104" width="7.340342679127726" height="278.8211382113821" fill="#ca8a04" stroke="#fff" stroke-width="0.5"><title>C21 · 0 to 1 MADN · 377 samples (7.319% of 5151)</title></rect>
+<line x1="472" y1="382.8211382113821" x2="524" y2="382.8211382113821" stroke="#0f172a" stroke-width="1.4" />
+<rect x="470" y="104" width="56" height="380" fill="transparent" data-obj="7" />
+<text x="70" y="561" text-anchor="end" font-size="13" fill="#475569">Median</text>
+<g pointer-events="none">
+<line x1="78" y1="230.66666666666663" x2="526" y2="230.66666666666663" stroke="#0f172a" stroke-width="1" stroke-dasharray="6 4" opacity="0.55" />
+<g clip-path="url(#curve-clip)"><path d="M 106 322.5772357723577 L 162 322.5772357723577 L 162 272.3739837398374 L 218 272.3739837398374 L 218 200.9308943089431 L 274 200.9308943089431 L 274 150.34146341463412 L 330 150.34146341463412 L 330 122.53658536585368 L 386 122.53658536585368 L 386 63.45121951219511 L 442 63.45121951219511 L 442 344.9756097560976 L 498 344.9756097560976 L 498 382.8211382113821" fill="none" stroke="#0284c7" stroke-width="1.6" opacity="0.8" /><circle cx="386" cy="63.45121951219511" r="3" fill="#0284c7" /><text x="386" y="55.45121951219511" text-anchor="middle" font-size="14" fill="#0284c7">0.30</text></g>
+<path d="M 106 106 l -4 7 l 8 0 z" fill="#dc2626" stroke="white" stroke-width="0.8"><title>C14 maximum 11.08 &gt; display limit 0.25</title></path>
+<path d="M 106 482 l -4 -7 l 8 0 z" fill="#dc2626" stroke="white" stroke-width="0.8"><title>C14 minimum -0.86 &lt; display limit -0.25</title></path>
+<path d="M 162 106 l -4 7 l 8 0 z" fill="#dc2626" stroke="white" stroke-width="0.8"><title>C15 maximum 10.64 &gt; display limit 0.25</title></path>
+<path d="M 162 482 l -4 -7 l 8 0 z" fill="#dc2626" stroke="white" stroke-width="0.8"><title>C15 minimum -0.86 &lt; display limit -0.25</title></path>
+<path d="M 218 106 l -4 7 l 8 0 z" fill="#dc2626" stroke="white" stroke-width="0.8"><title>C16 maximum 10.32 &gt; display limit 0.25</title></path>
+<path d="M 218 482 l -4 -7 l 8 0 z" fill="#dc2626" stroke="white" stroke-width="0.8"><title>C16 minimum -0.85 &lt; display limit -0.25</title></path>
+<path d="M 274 106 l -4 7 l 8 0 z" fill="#dc2626" stroke="white" stroke-width="0.8"><title>C17 maximum 10.47 &gt; display limit 0.25</title></path>
+<path d="M 274 482 l -4 -7 l 8 0 z" fill="#dc2626" stroke="white" stroke-width="0.8"><title>C17 minimum -0.85 &lt; display limit -0.25</title></path>
+<path d="M 330 106 l -4 7 l 8 0 z" fill="#dc2626" stroke="white" stroke-width="0.8"><title>C18 maximum 11.41 &gt; display limit 0.25</title></path>
+<path d="M 330 482 l -4 -7 l 8 0 z" fill="#dc2626" stroke="white" stroke-width="0.8"><title>C18 minimum -0.86 &lt; display limit -0.25</title></path>
+<path d="M 386 106 l -4 7 l 8 0 z" fill="#dc2626" stroke="white" stroke-width="0.8"><title>C19 maximum 11.13 &gt; display limit 0.25</title></path>
+<path d="M 386 482 l -4 -7 l 8 0 z" fill="#dc2626" stroke="white" stroke-width="0.8"><title>C19 minimum -0.85 &lt; display limit -0.25</title></path>
+<path d="M 442 106 l -4 7 l 8 0 z" fill="#dc2626" stroke="white" stroke-width="0.8"><title>C20 maximum 10.90 &gt; display limit 0.25</title></path>
+<path d="M 442 482 l -4 -7 l 8 0 z" fill="#dc2626" stroke="white" stroke-width="0.8"><title>C20 minimum -0.85 &lt; display limit -0.25</title></path>
+<path d="M 498 106 l -4 7 l 8 0 z" fill="#dc2626" stroke="white" stroke-width="0.8"><title>C21 maximum 10.57 &gt; display limit 0.25</title></path>
+<path d="M 498 482 l -4 -7 l 8 0 z" fill="#dc2626" stroke="white" stroke-width="0.8"><title>C21 minimum -0.85 &lt; display limit -0.25</title></path>
+<text x="106" y="90" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">11.08</text>
+<text x="106" y="511" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">-0.86</text>
+<text x="162" y="90" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">10.64</text>
+<text x="162" y="511" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">-0.86</text>
+<text x="218" y="90" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">10.32</text>
+<text x="218" y="511" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">-0.85</text>
+<text x="274" y="90" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">10.47</text>
+<text x="274" y="511" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">-0.85</text>
+<text x="330" y="90" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">11.41</text>
+<text x="330" y="511" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">-0.86</text>
+<text x="386" y="90" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">11.13</text>
+<text x="386" y="511" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">-0.85</text>
+<text x="442" y="90" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">10.90</text>
+<text x="442" y="511" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">-0.85</text>
+<text x="498" y="90" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">10.57</text>
+<text x="498" y="511" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">-0.85</text>
+</g>
+<text x="78" y="16" font-size="14" fill="#94a3b8">swi_iceberg · © 2026 Sven Pauline</text>
+<text x="78" y="35" font-size="14" fill="#94a3b8">CC BY 4.0 (spec) / Apache-2.0 (code)</text>
 </svg>

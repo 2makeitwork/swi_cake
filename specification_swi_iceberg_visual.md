@@ -53,7 +53,7 @@ edition implemented by the reference software.
 | | Population by width (default) | Population by colour |
 |---|---|---|
 | How to read an occupied band | A wider band contains a larger share of this object's samples. Colour identifies its signed MADN interval. | All bands have the same horizontal width at a given zoom. A darker shade means a larger share of this object's samples. |
-| When to use it | Inspect one object's silhouette or compare it with an expected distribution. | Scan for repeated or changing distributions when each object has only a few pixels of horizontal space. |
+| When to use it | Compare the widths of bands when there is enough space to distinguish them. | Use the heat map to compare shares by shade when several different shares would produce the same minimum band width. |
 | Pooled reference | Faint distribution across the plot. | Separate column labelled **Pooled**, using the same percentage legend as the objects. |
 
 Both profiles place each band at its observed values on the fleet's shared axis.
@@ -61,16 +61,31 @@ Use **Population by width** when no profile has been selected. The number of
 objects and the pixels available per object SHALL NOT override the reader's choice.
 Applications define their own acceptance limits for the measured quantity.
 
-![Two views of the same 120 devices. The colour profile shows similar concentrations on either side of the median in the Gaussian group, a darker band below the median in the right-skewed group, and separated concentrations in the last group.](docs/figures/swi_iceberg_display_profiles.png)
+![Individual replies taking at least 11.545 ms aligned above the width and colour profiles for 72 PV array controllers. C19 has the highest median and C64 the lowest.](docs/figures/swi_iceberg_display_profiles.png)
 
-The two panels show the body bands and medians for the same 120 simulated devices
-in the same order, with 1,000 measurements per device. At this spacing every
-occupied band in the upper panel reaches the renderer's one-pixel minimum.
-Consider the first device in the right-skewed group (41st from the left).
-Its band just below the median contains 433 samples (43.3%) and the band just
-above contains 285 (28.5%). Both have the same width in the upper panel. In the
-lower panel the band below the median is darker. The legend uses square-root
-spacing to give small percentages more room. [Counts and percentages for all 120 devices](docs/figures/swi_iceberg_display_profiles.csv)
+The top panel uses a separate time scale. Each dot marks a reply that took
+at least **11.545 ms**, ten times C19’s median. The three red dots belong
+to C19. The 55 blue dots belong to 26 other controllers. This comparison
+uses a common cutoff chosen for the example. Each upper cap below still
+counts replies above its own controller’s median plus three MADN.
+
+In the [fleet viewer](https://swi-iceberg.swi-energy.com/fleet/?data=array_controllers.json&ultra=1&slot=8&clip=5),
+each dot shares its column’s horizontal centre in both profiles. The
+upper chart uses the recorded confirmation time for the dot’s height.
+Filtering or collapsing columns keeps the dots aligned. The **Pooled**
+column adds no dots because each reply already appears above its controller.
+
+The two fleet panels show the body bands, medians and upper caps of the same 72 PV
+array controllers in the same order. The dashed line marks the pooled median of
+371,650 recorded confirmation times, **0.856 ms**. The interactive
+viewer also marks the maxima. See the [capture notes](docs/swi_iceberg_User_Manual.md#21-measuring-confirmation-time)
+for the selection and the clock alignment warning.
+
+For C64, the band immediately below the median contains 2,576 of 5,168
+confirmation times (49.85%). The band immediately above it contains 352 (6.81%).
+The first band is wider in the upper panel and darker in the lower panel.
+The percentage legend uses square-root spacing. The **Pooled** column uses
+all 371,650 measurements as its denominator. [Counts and percentages](docs/figures/swi_iceberg_display_profiles.csv)
 
 ---
 
@@ -321,6 +336,14 @@ those objects. When the next object's value is below the roof, the line returns 
 that object's position; if the last value is outside the window, the end remains
 open. The same rule applies at the basement and to maximum and minimum curves.
 
+In this [example](docs/fleet/overshoot.json), subtract the full fleet median
+of 0.856 ms from every confirmation time for C14 through C21. The eight array controllers have
+a pooled median offset of 0.082 ms. The default display limits are therefore
+−0.246 and +0.246 ms. The median curve steps up to +0.2985 ms at C19 and
+returns to −0.066 ms at C20. The red labels show the extremes of the offsets.
+
+![The blue median curve rises above the upper display limit at C19 and steps down at C20.](docs/figures/visual_v11_overshoot.svg)
+
 ---
 
 ## 9. Roof and basement breach marking (v1.2)
@@ -357,7 +380,12 @@ in curves-only mode, except the carpets, which belong to the hidden glyphs. The 
 labels are the single labels of the raw max and min; the respective overlay curves add
 no duplicate numbers. Breach tests use payload fields and do not recompute extrema.
 
-![roof-breach: caret, numeric max, and roof carpet](docs/figures/visual_v11_roof_breach.svg)
+In the [example with six array controllers](specification_swi_iceberg.md#131-six-pv-array-controllers),
+C64 has 1,773 confirmation times above its own upper boundary and 1,455 above the
+display limit. Counting the latter requires the original measurements. Both
+the cap and the continuation use the share 1,773 / 5,168.
+
+![C64 has a maximum of 11.211 ms. Its cap and the bar above the 2.631 ms display limit both encode 34.31%.](docs/figures/visual_v11_roof_breach.svg)
 
 ---
 

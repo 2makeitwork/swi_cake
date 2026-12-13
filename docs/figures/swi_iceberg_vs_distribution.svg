@@ -1,213 +1,234 @@
 <svg width="1062" height="580" viewBox="0 0 1062 580" xmlns="http://www.w3.org/2000/svg" font-family="ui-sans-serif, system-ui, sans-serif">
 <rect x="0" y="0" width="1062" height="580" fill="#ffffff" />
 <rect x="18" y="18" width="330" height="250" fill="#f8fafc" stroke="#e2e8f0" />
-<text x="26" y="34" font-size="14" font-weight="600" fill="#0f172a">tight</text>
-<text x="26" y="48" font-size="14" fill="#64748b">peaked, light-tailed</text>
-<rect x="30" y="216.99999999999994" width="2.4391304347826086" height="4.500000000000114" fill="#94a3b8" />
-<rect x="30" y="212" width="8.943478260869565" height="4.499999999999943" fill="#94a3b8" />
-<rect x="30" y="207.00000000000006" width="27.643478260869568" height="4.499999999999943" fill="#94a3b8" />
-<rect x="30" y="201.99999999999997" width="26.01739130434783" height="4.500000000000085" fill="#94a3b8" />
-<rect x="30" y="197" width="31.708695652173912" height="4.499999999999972" fill="#94a3b8" />
-<rect x="30" y="192.00000000000003" width="42.27826086956522" height="4.499999999999972" fill="#94a3b8" />
-<rect x="30" y="186.99999999999994" width="54.47391304347826" height="4.500000000000085" fill="#94a3b8" />
-<rect x="30" y="182" width="61.79130434782609" height="4.499999999999943" fill="#94a3b8" />
-<rect x="30" y="177.00000000000006" width="76.42608695652174" height="4.499999999999943" fill="#94a3b8" />
-<rect x="30" y="171.99999999999994" width="72.36086956521739" height="4.500000000000114" fill="#94a3b8" />
-<rect x="30" y="167" width="86.99565217391304" height="4.499999999999943" fill="#94a3b8" />
-<rect x="30" y="162.00000000000006" width="98.37826086956522" height="4.499999999999943" fill="#94a3b8" />
-<rect x="30" y="156.99999999999994" width="111.38695652173912" height="4.500000000000114" fill="#94a3b8" />
-<rect x="30" y="152" width="112.2" height="4.499999999999943" fill="#94a3b8" />
-<rect x="30" y="147.00000000000006" width="109.76086956521739" height="4.499999999999943" fill="#94a3b8" />
-<rect x="30" y="141.99999999999994" width="108.13478260869564" height="4.500000000000114" fill="#94a3b8" />
-<rect x="30" y="137" width="95.93913043478261" height="4.499999999999943" fill="#94a3b8" />
-<rect x="30" y="132.00000000000003" width="82.93043478260869" height="4.499999999999972" fill="#94a3b8" />
-<rect x="30" y="126.99999999999997" width="81.30434782608695" height="4.500000000000057" fill="#94a3b8" />
-<rect x="30" y="122" width="80.49130434782609" height="4.499999999999972" fill="#94a3b8" />
-<rect x="30" y="117.00000000000004" width="62.604347826086965" height="4.499999999999957" fill="#94a3b8" />
-<rect x="30" y="111.99999999999997" width="59.35217391304348" height="4.500000000000071" fill="#94a3b8" />
-<rect x="30" y="107" width="41.46521739130434" height="4.499999999999972" fill="#94a3b8" />
-<rect x="30" y="102.00000000000003" width="30.895652173913046" height="4.499999999999972" fill="#94a3b8" />
-<rect x="30" y="96.99999999999994" width="31.708695652173912" height="4.500000000000085" fill="#94a3b8" />
-<rect x="30" y="92" width="17.88695652173913" height="4.499999999999943" fill="#94a3b8" />
-<rect x="30" y="87.00000000000003" width="9.756521739130434" height="4.499999999999972" fill="#94a3b8" />
-<rect x="30" y="81.99999999999997" width="0.8130434782608696" height="4.500000000000057" fill="#94a3b8" />
+<text x="26" y="34" font-size="14" font-weight="600" fill="#0f172a">C10</text>
+<text x="26" y="48" font-size="14" fill="#64748b">5,165 samples · median 0.8630 ms</text>
+<rect x="30" y="192" width="0.27416004886988393" height="4.5" fill="#94a3b8" />
+<rect x="30" y="187" width="0.4112400733048259" height="4.5" fill="#94a3b8" />
+<rect x="30" y="182" width="0.13708002443494197" height="4.5" fill="#94a3b8" />
+<rect x="30" y="177" width="1.2337202199144777" height="4.5" fill="#94a3b8" />
+<rect x="30" y="172" width="25.70250458155162" height="4.5" fill="#94a3b8" />
+<rect x="30" y="167" width="112.2" height="4.5" fill="#94a3b8" />
+<rect x="30" y="162" width="21.658643860720833" height="4.5" fill="#94a3b8" />
+<rect x="30" y="157" width="9.458521686010995" height="4.5" fill="#94a3b8" />
+<rect x="30" y="152" width="5.894441050702504" height="4.5" fill="#94a3b8" />
+<rect x="30" y="147" width="5.894441050702504" height="4.5" fill="#94a3b8" />
+<rect x="30" y="142" width="5.140500916310324" height="4.5" fill="#94a3b8" />
+<rect x="30" y="137" width="5.55174098961515" height="4.5" fill="#94a3b8" />
+<rect x="30" y="132" width="4.523640806353085" height="4.5" fill="#94a3b8" />
+<rect x="30" y="127.00000000000001" width="4.043860720830788" height="4.499999999999986" fill="#94a3b8" />
+<rect x="30" y="121.99999999999999" width="5.209040928527795" height="4.500000000000028" fill="#94a3b8" />
+<rect x="30" y="117" width="4.455100794135614" height="4.499999999999986" fill="#94a3b8" />
+<rect x="30" y="112" width="4.7978008552229685" height="4.5" fill="#94a3b8" />
+<rect x="30" y="106.99999999999997" width="4.249480757483201" height="4.500000000000028" fill="#94a3b8" />
+<rect x="30" y="102" width="4.043860720830788" height="4.499999999999972" fill="#94a3b8" />
+<rect x="30" y="97.00000000000003" width="3.701160659743433" height="4.499999999999972" fill="#94a3b8" />
+<rect x="30" y="92" width="2.8786805131337814" height="4.500000000000028" fill="#94a3b8" />
+<rect x="30" y="87" width="3.8382406841783747" height="4.5" fill="#94a3b8" />
+<rect x="30" y="82.00000000000003" width="3.769700671960904" height="4.499999999999972" fill="#94a3b8" />
+<rect x="30" y="77" width="4.523640806353085" height="4.500000000000028" fill="#94a3b8" />
+<rect x="30" y="72" width="3.975320708613317" height="4.5" fill="#94a3b8" />
+<rect x="30" y="67.00000000000003" width="3.8382406841783747" height="4.499999999999972" fill="#94a3b8" />
+<rect x="30" y="62" width="3.49554062309102" height="4.500000000000028" fill="#94a3b8" />
 <text x="30" y="263" font-size="14" fill="#64748b">histogram (count →)</text>
-<rect x="261.2" y="212.7305653732876" width="2" height="5.395131178600792" fill="#166534" stroke="#ffffff" stroke-width="0.5"><title>tight · -3 to -2 MADN · 14 samples (0.7% of 2000)</title></rect>
-<rect x="247.789519650655" y="182.1176007644517" width="28.82096069868996" height="29.809291089095865" fill="#15803d" stroke="#ffffff" stroke-width="0.5"><title>tight · -2 to -1 MADN · 300 samples (15% of 2000)</title></rect>
-<rect x="229.2480349344978" y="152.00297170443963" width="65.90393013100436" height="29.98680965719464" fill="#65a30d" stroke="#ffffff" stroke-width="0.5"><title>tight · -1 to 0 MADN · 686 samples (34.3% of 2000)</title></rect>
-<rect x="229.2" y="122.07473806089784" width="66" height="29.92229023466264" fill="#ca8a04" stroke="#ffffff" stroke-width="0.5"><title>tight · 0 to 1 MADN · 687 samples (34.35% of 2000)</title></rect>
-<rect x="247.789519650655" y="92.6425487383818" width="28.82096069868996" height="29.357372507556974" fill="#ea580c" stroke="#ffffff" stroke-width="0.5"><title>tight · 1 to 2 MADN · 300 samples (15% of 2000)</title></rect>
-<rect x="261.2" y="86.31365259620443" width="2" height="5.617974292361964" fill="#dc2626" stroke="#ffffff" stroke-width="0.5"><title>tight · 2 to 3 MADN · 13 samples (0.65% of 2000)</title></rect>
+<rect x="261.2" y="184.0034236220619" width="2" height="8.140405717820983" fill="#15803d" stroke="#ffffff" stroke-width="0.5"><title>C10 · -2 to -1 MADN · 12 samples (0.2323% of 5165)</title></rect>
+<rect x="229.2" y="152.27909962461098" width="66" height="29.119394167748197" fill="#65a30d" stroke="#ffffff" stroke-width="0.5"><title>C10 · -1 to 0 MADN · 2570 samples (49.76% of 5165)</title></rect>
+<rect x="256.511673151751" y="122.0433069584188" width="11.376653696498055" height="29.956693041581204" fill="#ca8a04" stroke="#ffffff" stroke-width="0.5"><title>C10 · 0 to 1 MADN · 443 samples (8.577% of 5165)</title></rect>
+<rect x="257.68015564202335" y="92.27268033324492" width="9.039688715953309" height="29.72411002107205" fill="#ea580c" stroke="#ffffff" stroke-width="0.5"><title>C10 · 1 to 2 MADN · 352 samples (6.815% of 5165)</title></rect>
+<rect x="257.80856031128405" y="62.08340427115456" width="8.782879377431907" height="29.8171432292757" fill="#dc2626" stroke="#ffffff" stroke-width="0.5"><title>C10 · 2 to 3 MADN · 342 samples (6.621% of 5165)</title></rect>
+<rect x="243.6326848249027" y="57" width="37.134630350194556" height="4" fill="#7f1d1d"><title>C10 · topping · 1446 samples (28% of 5165)</title></rect>
 <line x1="226.2" y1="152" x2="298.2" y2="152" stroke="#0f172a" stroke-width="1.2" />
 <text x="229.2" y="263" font-size="14" fill="#64748b">swi_iceberg</text>
 <rect x="366" y="18" width="330" height="250" fill="#f8fafc" stroke="#e2e8f0" />
-<text x="374" y="34" font-size="14" font-weight="600" fill="#0f172a">wide</text>
-<text x="374" y="48" font-size="14" fill="#64748b">very broad</text>
-<rect x="378" y="217" width="26.447142857142858" height="4.5" fill="#94a3b8" />
-<rect x="378" y="212" width="9.617142857142857" height="4.5" fill="#94a3b8" />
-<rect x="378" y="207" width="15.227142857142857" height="4.5" fill="#94a3b8" />
-<rect x="378" y="202" width="18.43285714285714" height="4.5" fill="#94a3b8" />
-<rect x="378" y="197" width="36.06428571428572" height="4.5" fill="#94a3b8" />
-<rect x="378" y="192" width="36.86571428571428" height="4.5" fill="#94a3b8" />
-<rect x="378" y="187" width="48.88714285714286" height="4.5" fill="#94a3b8" />
-<rect x="378" y="182" width="53.69571428571429" height="4.5" fill="#94a3b8" />
-<rect x="378" y="177" width="87.35571428571428" height="4.5" fill="#94a3b8" />
-<rect x="378" y="172" width="69.72428571428571" height="4.5" fill="#94a3b8" />
-<rect x="378" y="167" width="98.57571428571428" height="4.5" fill="#94a3b8" />
-<rect x="378" y="162" width="89.76" height="4.5" fill="#94a3b8" />
-<rect x="378" y="157" width="112.2" height="4.5" fill="#94a3b8" />
-<rect x="378" y="152" width="98.57571428571428" height="4.5" fill="#94a3b8" />
-<rect x="378" y="147" width="105.78857142857143" height="4.5" fill="#94a3b8" />
-<rect x="378" y="142" width="90.56142857142858" height="4.5" fill="#94a3b8" />
-<rect x="378" y="137" width="112.2" height="4.5" fill="#94a3b8" />
-<rect x="378" y="132" width="84.95142857142856" height="4.5" fill="#94a3b8" />
-<rect x="378" y="127.00000000000003" width="63.31285714285714" height="4.499999999999972" fill="#94a3b8" />
-<rect x="378" y="122" width="76.13571428571429" height="4.500000000000028" fill="#94a3b8" />
-<rect x="378" y="117" width="62.511428571428574" height="4.5" fill="#94a3b8" />
-<rect x="378" y="112.00000000000003" width="43.27714285714286" height="4.499999999999972" fill="#94a3b8" />
-<rect x="378" y="107.00000000000003" width="44.88" height="4.5" fill="#94a3b8" />
-<rect x="378" y="102.00000000000003" width="26.447142857142858" height="4.5" fill="#94a3b8" />
-<rect x="378" y="97" width="17.63142857142857" height="4.500000000000028" fill="#94a3b8" />
-<rect x="378" y="92" width="12.822857142857142" height="4.5" fill="#94a3b8" />
-<rect x="378" y="87" width="20.837142857142858" height="4.5" fill="#94a3b8" />
-<rect x="378" y="82" width="15.227142857142857" height="4.5" fill="#94a3b8" />
-<rect x="378" y="77" width="8.815714285714286" height="4.5" fill="#94a3b8" />
-<rect x="378" y="72.00000000000003" width="7.212857142857143" height="4.499999999999972" fill="#94a3b8" />
-<rect x="378" y="67" width="2.4042857142857144" height="4.500000000000028" fill="#94a3b8" />
-<rect x="378" y="62" width="0.8014285714285714" height="4.5" fill="#94a3b8" />
+<text x="374" y="34" font-size="14" font-weight="600" fill="#0f172a">C18</text>
+<text x="374" y="48" font-size="14" fill="#64748b">5,147 samples · median 1.0780 ms</text>
+<rect x="378" y="187" width="0.6279850746268657" height="4.5" fill="#94a3b8" />
+<rect x="378" y="182" width="0.06977611940298507" height="4.5" fill="#94a3b8" />
+<rect x="378" y="177" width="0.5582089552238806" height="4.5" fill="#94a3b8" />
+<rect x="378" y="172" width="32.09701492537313" height="4.5" fill="#94a3b8" />
+<rect x="378" y="167" width="112.2" height="4.5" fill="#94a3b8" />
+<rect x="378" y="162" width="17.513805970149253" height="4.5" fill="#94a3b8" />
+<rect x="378" y="157" width="8.373134328358208" height="4.5" fill="#94a3b8" />
+<rect x="378" y="152" width="8.094029850746269" height="4.5" fill="#94a3b8" />
+<rect x="378" y="147" width="8.024253731343283" height="4.5" fill="#94a3b8" />
+<rect x="378" y="142" width="7.186940298507463" height="4.5" fill="#94a3b8" />
+<rect x="378" y="137" width="7.535820895522388" height="4.5" fill="#94a3b8" />
+<rect x="378" y="132" width="5.791417910447762" height="4.5" fill="#94a3b8" />
+<rect x="378" y="126.99999999999999" width="6.210074626865672" height="4.500000000000014" fill="#94a3b8" />
+<rect x="378" y="121.99999999999999" width="5.5820895522388065" height="4.5" fill="#94a3b8" />
+<rect x="378" y="116.99999999999999" width="5.791417910447762" height="4.5" fill="#94a3b8" />
+<rect x="378" y="112" width="4.8145522388059705" height="4.499999999999986" fill="#94a3b8" />
+<rect x="378" y="107.00000000000003" width="4.95410447761194" height="4.499999999999972" fill="#94a3b8" />
+<rect x="378" y="102.00000000000003" width="4.53544776119403" height="4.5" fill="#94a3b8" />
+<rect x="378" y="97.00000000000003" width="5.721641791044776" height="4.5" fill="#94a3b8" />
+<rect x="378" y="92" width="4.53544776119403" height="4.500000000000028" fill="#94a3b8" />
+<rect x="378" y="87" width="4.605223880597015" height="4.5" fill="#94a3b8" />
+<rect x="378" y="82" width="4.39589552238806" height="4.5" fill="#94a3b8" />
+<rect x="378" y="77.00000000000003" width="4.11679104477612" height="4.499999999999972" fill="#94a3b8" />
+<rect x="378" y="72" width="5.163432835820895" height="4.500000000000028" fill="#94a3b8" />
+<rect x="378" y="67.00000000000003" width="5.302985074626866" height="4.499999999999972" fill="#94a3b8" />
+<rect x="378" y="62" width="6.000746268656717" height="4.500000000000028" fill="#94a3b8" />
 <text x="378" y="263" font-size="14" fill="#64748b">histogram (count →)</text>
-<rect x="608.0602305475505" y="212.0615575678735" width="4.279538904899136" height="7.3520479753586585" fill="#166534" stroke="#ffffff" stroke-width="0.5"><title>wide · -3 to -2 MADN · 45 samples (2.25% of 2000)</title></rect>
-<rect x="597.7893371757925" y="182.07104717748814" width="24.821325648414984" height="29.768984544325264" fill="#15803d" stroke="#ffffff" stroke-width="0.5"><title>wide · -2 to -1 MADN · 261 samples (13.05% of 2000)</title></rect>
-<rect x="577.2" y="152.01025472529318" width="66" height="29.832564421367607" fill="#65a30d" stroke="#ffffff" stroke-width="0.5"><title>wide · -1 to 0 MADN · 694 samples (34.7% of 2000)</title></rect>
-<rect x="578.5789625360231" y="122.00659741387354" width="63.242074927953894" height="29.983147860833284" fill="#ca8a04" stroke="#ffffff" stroke-width="0.5"><title>wide · 0 to 1 MADN · 665 samples (33.25% of 2000)</title></rect>
-<rect x="597.8844380403459" y="92.2248321680716" width="24.631123919308358" height="29.676459358105376" fill="#ea580c" stroke="#ffffff" stroke-width="0.5"><title>wide · 1 to 2 MADN · 259 samples (12.95% of 2000)</title></rect>
-<rect x="606.9190201729107" y="63.81369598836156" width="6.561959654178674" height="27.909578285239604" fill="#dc2626" stroke="#ffffff" stroke-width="0.5"><title>wide · 2 to 3 MADN · 69 samples (3.45% of 2000)</title></rect>
-<rect x="609.2" y="57" width="2" height="4" fill="#7f1d1d"><title>wide · topping · 7 samples (0.35% of 2000)</title></rect>
+<rect x="609.2" y="185.14499381120817" width="2" height="6.732576867901685" fill="#15803d" stroke="#ffffff" stroke-width="0.5"><title>C18 · -2 to -1 MADN · 10 samples (0.1943% of 5147)</title></rect>
+<rect x="577.2" y="152.18496090296432" width="66" height="28.853900862435722" fill="#65a30d" stroke="#ffffff" stroke-width="0.5"><title>C18 · -1 to 0 MADN · 2563 samples (49.8% of 5147)</title></rect>
+<rect x="602.7579399141631" y="122.14731026155691" width="14.88412017167382" height="29.85268973844309" fill="#ca8a04" stroke="#ffffff" stroke-width="0.5"><title>C18 · 0 to 1 MADN · 578 samples (11.23% of 5147)</title></rect>
+<rect x="604.5991416309014" y="92.14665180074235" width="11.201716738197426" height="29.815697557850243" fill="#ea580c" stroke="#ffffff" stroke-width="0.5"><title>C18 · 1 to 2 MADN · 435 samples (8.452% of 5147)</title></rect>
+<rect x="604.7407725321889" y="62.072008978742076" width="10.918454935622318" height="29.81569755785023" fill="#dc2626" stroke="#ffffff" stroke-width="0.5"><title>C18 · 2 to 3 MADN · 424 samples (8.238% of 5147)</title></rect>
+<rect x="595.5605150214593" y="57" width="29.278969957081546" height="4" fill="#7f1d1d"><title>C18 · topping · 1137 samples (22.09% of 5147)</title></rect>
 <line x1="574.2" y1="152" x2="646.2" y2="152" stroke="#0f172a" stroke-width="1.2" />
 <text x="577.2" y="263" font-size="14" fill="#64748b">swi_iceberg</text>
 <rect x="714" y="18" width="330" height="250" fill="#f8fafc" stroke="#e2e8f0" />
-<text x="722" y="34" font-size="14" font-weight="600" fill="#0f172a">right-skew</text>
-<text x="722" y="48" font-size="14" fill="#64748b">strong right skew</text>
-<rect x="726" y="187" width="3.4523076923076927" height="4.5" fill="#94a3b8" />
-<rect x="726" y="182" width="54.37384615384615" height="4.5" fill="#94a3b8" />
-<rect x="726" y="177" width="103.56923076923077" height="4.5" fill="#94a3b8" />
-<rect x="726" y="172" width="97.5276923076923" height="4.5" fill="#94a3b8" />
-<rect x="726" y="167" width="105.29538461538462" height="4.5" fill="#94a3b8" />
-<rect x="726" y="162" width="112.2" height="4.5" fill="#94a3b8" />
-<rect x="726" y="157" width="90.62307692307692" height="4.5" fill="#94a3b8" />
-<rect x="726" y="152" width="80.26615384615386" height="4.5" fill="#94a3b8" />
-<rect x="726" y="147" width="75.08769230769231" height="4.5" fill="#94a3b8" />
-<rect x="726" y="142" width="63.004615384615384" height="4.5" fill="#94a3b8" />
-<rect x="726" y="137" width="59.55230769230769" height="4.5" fill="#94a3b8" />
-<rect x="726" y="132" width="56.1" height="4.5" fill="#94a3b8" />
-<rect x="726" y="126.99999999999999" width="42.29076923076923" height="4.500000000000014" fill="#94a3b8" />
-<rect x="726" y="122" width="44.88" height="4.499999999999986" fill="#94a3b8" />
-<rect x="726" y="117" width="33.66" height="4.5" fill="#94a3b8" />
-<rect x="726" y="112" width="26.755384615384617" height="4.5" fill="#94a3b8" />
-<rect x="726" y="107.00000000000003" width="30.20769230769231" height="4.499999999999972" fill="#94a3b8" />
-<rect x="726" y="102" width="20.713846153846156" height="4.500000000000028" fill="#94a3b8" />
-<rect x="726" y="97" width="12.946153846153846" height="4.5" fill="#94a3b8" />
-<rect x="726" y="92" width="19.85076923076923" height="4.5" fill="#94a3b8" />
-<rect x="726" y="87" width="14.672307692307694" height="4.5" fill="#94a3b8" />
-<rect x="726" y="82" width="10.356923076923078" height="4.5" fill="#94a3b8" />
-<rect x="726" y="77" width="18.98769230769231" height="4.5" fill="#94a3b8" />
-<rect x="726" y="72" width="6.9046153846153855" height="4.5" fill="#94a3b8" />
-<rect x="726" y="67" width="10.356923076923078" height="4.5" fill="#94a3b8" />
-<rect x="726" y="62" width="9.493846153846155" height="4.5" fill="#94a3b8" />
+<text x="722" y="34" font-size="14" font-weight="600" fill="#0f172a">C19</text>
+<text x="722" y="48" font-size="14" fill="#64748b">5,138 samples · median 1.1545 ms</text>
+<rect x="726" y="192" width="0.44464993394980185" height="4.5" fill="#94a3b8" />
+<rect x="726" y="187" width="0.3705416116248349" height="4.5" fill="#94a3b8" />
+<rect x="726" y="182" width="0.2964332892998679" height="4.5" fill="#94a3b8" />
+<rect x="726" y="177" width="0.07410832232496697" height="4.5" fill="#94a3b8" />
+<rect x="726" y="172" width="38.83276089828269" height="4.5" fill="#94a3b8" />
+<rect x="726" y="167" width="112.2" height="4.5" fill="#94a3b8" />
+<rect x="726" y="162" width="20.676221928665786" height="4.5" fill="#94a3b8" />
+<rect x="726" y="157" width="9.485865257595773" height="4.5" fill="#94a3b8" />
+<rect x="726" y="152" width="8.003698811096433" height="4.5" fill="#94a3b8" />
+<rect x="726" y="147" width="9.634081902245708" height="4.5" fill="#94a3b8" />
+<rect x="726" y="142" width="8.226023778071333" height="4.5" fill="#94a3b8" />
+<rect x="726" y="137" width="8.151915455746368" height="4.5" fill="#94a3b8" />
+<rect x="726" y="132" width="6.892073976221928" height="4.5" fill="#94a3b8" />
+<rect x="726" y="127.00000000000001" width="6.9661822985468955" height="4.499999999999986" fill="#94a3b8" />
+<rect x="726" y="121.99999999999999" width="6.076882430647292" height="4.500000000000028" fill="#94a3b8" />
+<rect x="726" y="117" width="5.039365918097754" height="4.499999999999986" fill="#94a3b8" />
+<rect x="726" y="111.99999999999997" width="5.039365918097754" height="4.500000000000028" fill="#94a3b8" />
+<rect x="726" y="107" width="6.37331571994716" height="4.499999999999972" fill="#94a3b8" />
+<rect x="726" y="102.00000000000003" width="5.7804491413474235" height="4.499999999999972" fill="#94a3b8" />
+<rect x="726" y="96.99999999999997" width="5.63223249669749" height="4.500000000000057" fill="#94a3b8" />
+<rect x="726" y="92" width="5.928665785997358" height="4.499999999999972" fill="#94a3b8" />
+<rect x="726" y="87" width="6.447424042272127" height="4.5" fill="#94a3b8" />
+<rect x="726" y="82" width="5.706340819022458" height="4.5" fill="#94a3b8" />
+<rect x="726" y="77.00000000000003" width="5.261690885072656" height="4.499999999999972" fill="#94a3b8" />
+<rect x="726" y="71.99999999999997" width="5.187582562747688" height="4.500000000000057" fill="#94a3b8" />
+<rect x="726" y="67" width="5.409907529722589" height="4.499999999999972" fill="#94a3b8" />
+<rect x="726" y="62" width="6.002774108322325" height="4.5" fill="#94a3b8" />
 <text x="726" y="263" font-size="14" fill="#64748b">histogram (count →)</text>
-<rect x="954.9628111273793" y="182.1311790410767" width="6.474377745241582" height="7.4231840331955254" fill="#15803d" stroke="#ffffff" stroke-width="0.5"><title>right-skew · -2 to -1 MADN · 67 samples (4.467% of 1500)</title></rect>
-<rect x="925.2" y="152.09329475721822" width="66" height="29.791944218720005" fill="#65a30d" stroke="#ffffff" stroke-width="0.5"><title>right-skew · -1 to 0 MADN · 683 samples (45.53% of 1500)</title></rect>
-<rect x="939.1150805270864" y="122.04312987542339" width="38.16983894582723" height="29.863575367358393" fill="#ca8a04" stroke="#ffffff" stroke-width="0.5"><title>right-skew · 0 to 1 MADN · 395 samples (26.33% of 1500)</title></rect>
-<rect x="950.1311859443631" y="92.5718902912788" width="16.13762811127379" height="29.263890773438945" fill="#ea580c" stroke="#ffffff" stroke-width="0.5"><title>right-skew · 1 to 2 MADN · 167 samples (11.13% of 1500)</title></rect>
-<rect x="954.2380673499268" y="62.63092305481584" width="7.923865300146413" height="28.553974743884226" fill="#dc2626" stroke="#ffffff" stroke-width="0.5"><title>right-skew · 2 to 3 MADN · 82 samples (5.467% of 1500)</title></rect>
-<rect x="953.0784773060029" y="57" width="10.243045387994144" height="4" fill="#7f1d1d"><title>right-skew · topping · 106 samples (7.067% of 1500)</title></rect>
+<rect x="957.2" y="185.3637232448604" width="2" height="6.878758220028772" fill="#15803d" stroke="#ffffff" stroke-width="0.5"><title>C19 · -2 to -1 MADN · 15 samples (0.2919% of 5138)</title></rect>
+<rect x="925.2" y="152.01745877720822" width="66" height="29.71483880834765" fill="#65a30d" stroke="#ffffff" stroke-width="0.5"><title>C19 · -1 to 0 MADN · 2554 samples (49.71% of 5138)</title></rect>
+<rect x="950.1890368050118" y="122.05819708794581" width="16.021926389976507" height="29.924344134845995" fill="#ca8a04" stroke="#ffffff" stroke-width="0.5"><title>C19 · 0 to 1 MADN · 620 samples (12.07% of 5138)</title></rect>
+<rect x="952.30806577917" y="92.02910028985062" width="11.78386844166014" height="29.92434413484601" fill="#ea580c" stroke="#ffffff" stroke-width="0.5"><title>C19 · 1 to 2 MADN · 456 samples (8.875% of 5138)</title></rect>
+<rect x="952.2693030540329" y="62.06983860058827" width="11.86139389193422" height="29.714838808347622" fill="#dc2626" stroke="#ffffff" stroke-width="0.5"><title>C19 · 2 to 3 MADN · 459 samples (8.933% of 5138)</title></rect>
+<rect x="944.8397807361002" y="57" width="26.72043852779953" height="4" fill="#7f1d1d"><title>C19 · topping · 1034 samples (20.12% of 5138)</title></rect>
 <line x1="922.2" y1="152" x2="994.2" y2="152" stroke="#0f172a" stroke-width="1.2" />
 <text x="925.2" y="263" font-size="14" fill="#64748b">swi_iceberg</text>
 <rect x="18" y="286" width="330" height="250" fill="#f8fafc" stroke="#e2e8f0" />
-<text x="26" y="302" font-size="14" font-weight="600" fill="#0f172a">left-skew</text>
-<text x="26" y="316" font-size="14" fill="#64748b">strong left skew</text>
-<rect x="30" y="505" width="7.8279069767441865" height="4.5" fill="#94a3b8" />
-<rect x="30" y="500" width="13.916279069767443" height="4.5" fill="#94a3b8" />
-<rect x="30" y="495" width="16.52558139534884" height="4.5" fill="#94a3b8" />
-<rect x="30" y="490" width="12.176744186046513" height="4.5" fill="#94a3b8" />
-<rect x="30" y="485" width="15.655813953488373" height="4.5" fill="#94a3b8" />
-<rect x="30" y="480" width="13.916279069767443" height="4.5" fill="#94a3b8" />
-<rect x="30" y="475" width="15.655813953488373" height="4.5" fill="#94a3b8" />
-<rect x="30" y="470" width="16.52558139534884" height="4.5" fill="#94a3b8" />
-<rect x="30" y="465" width="24.353488372093025" height="4.5" fill="#94a3b8" />
-<rect x="30" y="460" width="25.22325581395349" height="4.5" fill="#94a3b8" />
-<rect x="30" y="455" width="32.18139534883721" height="4.5" fill="#94a3b8" />
-<rect x="30" y="450" width="39.139534883720934" height="4.5" fill="#94a3b8" />
-<rect x="30" y="445" width="33.92093023255814" height="4.5" fill="#94a3b8" />
-<rect x="30" y="440" width="50.44651162790698" height="4.5" fill="#94a3b8" />
-<rect x="30" y="435" width="44.35813953488372" height="4.5" fill="#94a3b8" />
-<rect x="30" y="430" width="47.83720930232558" height="4.5" fill="#94a3b8" />
-<rect x="30" y="425" width="63.49302325581395" height="4.5" fill="#94a3b8" />
-<rect x="30" y="420" width="96.54418604651163" height="4.5" fill="#94a3b8" />
-<rect x="30" y="415" width="85.23720930232558" height="4.5" fill="#94a3b8" />
-<rect x="30" y="410" width="87.84651162790698" height="4.5" fill="#94a3b8" />
-<rect x="30" y="405" width="112.2" height="4.5" fill="#94a3b8" />
-<rect x="30" y="400" width="107.85116279069769" height="4.5" fill="#94a3b8" />
-<rect x="30" y="395" width="100.89302325581396" height="4.5" fill="#94a3b8" />
-<rect x="30" y="390" width="95.67441860465117" height="4.5" fill="#94a3b8" />
-<rect x="30" y="385" width="55.66511627906977" height="4.5" fill="#94a3b8" />
-<rect x="30" y="380" width="6.958139534883721" height="4.5" fill="#94a3b8" />
+<text x="26" y="302" font-size="14" font-weight="600" fill="#0f172a">C54</text>
+<text x="26" y="316" font-size="14" fill="#64748b">5,180 samples · median 0.6675 ms</text>
+<rect x="30" y="455" width="0.5762289068231842" height="4.5" fill="#94a3b8" />
+<rect x="30" y="450" width="0.08231841526045489" height="4.5" fill="#94a3b8" />
+<rect x="30" y="445" width="2.798826118855466" height="4.5" fill="#94a3b8" />
+<rect x="30" y="440" width="20.332648569332356" height="4.5" fill="#94a3b8" />
+<rect x="30" y="435" width="112.2" height="4.5" fill="#94a3b8" />
+<rect x="30" y="430" width="55.40029347028614" height="4.5" fill="#94a3b8" />
+<rect x="30" y="425" width="13.417901687454146" height="4.5" fill="#94a3b8" />
+<rect x="30" y="420" width="8.396478356566398" height="4.5" fill="#94a3b8" />
+<rect x="30" y="415" width="5.186060161408657" height="4.5" fill="#94a3b8" />
+<rect x="30" y="410" width="6.42083639031548" height="4.5" fill="#94a3b8" />
+<rect x="30" y="405" width="5.515333822450477" height="4.5" fill="#94a3b8" />
+<rect x="30" y="400" width="3.7866471019809245" height="4.5" fill="#94a3b8" />
+<rect x="30" y="395" width="3.5396918561995596" height="4.5" fill="#94a3b8" />
+<rect x="30" y="390" width="3.457373440939105" height="4.5" fill="#94a3b8" />
+<rect x="30" y="385" width="4.033602347762289" height="4.5" fill="#94a3b8" />
+<rect x="30" y="380" width="4.280557593543654" height="4.5" fill="#94a3b8" />
+<rect x="30" y="375" width="4.445194424064563" height="4.5" fill="#94a3b8" />
+<rect x="30" y="370" width="3.045781364636831" height="4.5" fill="#94a3b8" />
+<rect x="30" y="365" width="5.350696991929568" height="4.5" fill="#94a3b8" />
+<rect x="30" y="360" width="3.37505502567865" height="4.5" fill="#94a3b8" />
+<rect x="30" y="355" width="3.045781364636831" height="4.5" fill="#94a3b8" />
+<rect x="30" y="350" width="4.033602347762289" height="4.5" fill="#94a3b8" />
+<rect x="30" y="345" width="3.6220102714600144" height="4.5" fill="#94a3b8" />
+<rect x="30" y="340" width="3.37505502567865" height="4.5" fill="#94a3b8" />
+<rect x="30" y="335" width="2.9634629493763756" height="4.5" fill="#94a3b8" />
+<rect x="30" y="330" width="3.6220102714600144" height="4.5" fill="#94a3b8" />
 <text x="30" y="531" font-size="14" fill="#64748b">histogram (count →)</text>
-<rect x="257.7221238938053" y="480.03607780394555" width="8.955752212389381" height="28.88380227553938" fill="#166534" stroke="#ffffff" stroke-width="0.5"><title>left-skew · -3 to -2 MADN · 92 samples (6.133% of 1500)</title></rect>
-<rect x="253.63362831858407" y="450.05054911975293" width="17.132743362831857" height="28.81524510885572" fill="#15803d" stroke="#ffffff" stroke-width="0.5"><title>left-skew · -2 to -1 MADN · 176 samples (11.73% of 1500)</title></rect>
-<rect x="243.3637168141593" y="420.0106692984173" width="37.67256637168141" height="29.876468499179737" fill="#65a30d" stroke="#ffffff" stroke-width="0.5"><title>left-skew · -1 to 0 MADN · 387 samples (25.8% of 1500)</title></rect>
-<rect x="229.2" y="390.0421489092217" width="66" height="29.94718179236105" fill="#ca8a04" stroke="#ffffff" stroke-width="0.5"><title>left-skew · 0 to 1 MADN · 678 samples (45.2% of 1500)</title></rect>
-<rect x="258.6955752212389" y="383.00848001189064" width="7.008849557522124" height="6.945913957013943" fill="#ea580c" stroke="#ffffff" stroke-width="0.5"><title>left-skew · 1 to 2 MADN · 72 samples (4.8% of 1500)</title></rect>
-<rect x="257.5761061946903" y="511" width="9.247787610619469" height="4" fill="#14532d"><title>left-skew · bottoming · 95 samples (6.333% of 1500)</title></rect>
+<rect x="261.2" y="453.04622573696236" width="2" height="4.987027994996936" fill="#15803d" stroke="#ffffff" stroke-width="0.5"><title>C54 · -2 to -1 MADN · 8 samples (0.1544% of 5180)</title></rect>
+<rect x="229.2" y="420.028661080431" width="66" height="29.692879326533443" fill="#65a30d" stroke="#ffffff" stroke-width="0.5"><title>C54 · -1 to 0 MADN · 2582 samples (49.85% of 5180)</title></rect>
+<rect x="257.8673121611154" y="390.3357817538976" width="8.665375677769172" height="29.6355571656714" fill="#ca8a04" stroke="#ffffff" stroke-width="0.5"><title>C54 · 0 to 1 MADN · 339 samples (6.544% of 5180)</title></rect>
+<rect x="258.39132455460884" y="360.184325140468" width="7.617350890782339" height="29.69287932653333" fill="#ea580c" stroke="#ffffff" stroke-width="0.5"><title>C54 · 1 to 2 MADN · 298 samples (5.753% of 5180)</title></rect>
+<rect x="258.9920216886135" y="330.0901906879003" width="6.415956622773044" height="29.864845809119515" fill="#dc2626" stroke="#ffffff" stroke-width="0.5"><title>C54 · 2 to 3 MADN · 251 samples (4.846% of 5180)</title></rect>
+<rect x="240.44709527498063" y="325" width="43.505809450038726" height="4" fill="#7f1d1d"><title>C54 · topping · 1702 samples (32.86% of 5180)</title></rect>
 <line x1="226.2" y1="420" x2="298.2" y2="420" stroke="#0f172a" stroke-width="1.2" />
 <text x="229.2" y="531" font-size="14" fill="#64748b">swi_iceberg</text>
 <rect x="366" y="286" width="330" height="250" fill="#f8fafc" stroke="#e2e8f0" />
-<text x="374" y="302" font-size="14" font-weight="600" fill="#0f172a">bimodal</text>
-<text x="374" y="316" font-size="14" fill="#64748b">two separated modes</text>
-<rect x="378" y="445" width="0.3339285714285714" height="4.5" fill="#94a3b8" />
-<rect x="378" y="440" width="0.6678571428571428" height="4.5" fill="#94a3b8" />
-<rect x="378" y="435" width="28.71785714285714" height="4.5" fill="#94a3b8" />
-<rect x="378" y="430" width="110.53035714285716" height="4.5" fill="#94a3b8" />
-<rect x="378" y="425" width="108.8607142857143" height="4.5" fill="#94a3b8" />
-<rect x="378" y="420" width="18.03214285714286" height="4.5" fill="#94a3b8" />
-<rect x="378" y="415" width="1.0017857142857143" height="4.5" fill="#94a3b8" />
-<rect x="378" y="395" width="0.6678571428571428" height="4.5" fill="#94a3b8" />
-<rect x="378" y="390" width="22.373214285714287" height="4.5" fill="#94a3b8" />
-<rect x="378" y="385" width="100.17857142857143" height="4.5" fill="#94a3b8" />
-<rect x="378" y="380" width="112.2" height="4.5" fill="#94a3b8" />
-<rect x="378" y="375" width="28.71785714285714" height="4.5" fill="#94a3b8" />
-<rect x="378" y="370" width="2.0035714285714286" height="4.5" fill="#94a3b8" />
+<text x="374" y="302" font-size="14" font-weight="600" fill="#0f172a">C59</text>
+<text x="374" y="316" font-size="14" fill="#64748b">5,196 samples · median 0.8450 ms</text>
+<rect x="378" y="455" width="0.8543147208121828" height="4.5" fill="#94a3b8" />
+<rect x="378" y="450" width="0.07119289340101523" height="4.5" fill="#94a3b8" />
+<rect x="378" y="445" width="1.6374365482233504" height="4.5" fill="#94a3b8" />
+<rect x="378" y="440" width="26.626142131979694" height="4.5" fill="#94a3b8" />
+<rect x="378" y="435" width="112.2" height="4.5" fill="#94a3b8" />
+<rect x="378" y="430" width="25.914213197969545" height="4.5" fill="#94a3b8" />
+<rect x="378" y="425" width="10.678934010152284" height="4.5" fill="#94a3b8" />
+<rect x="378" y="420" width="6.905710659898477" height="4.5" fill="#94a3b8" />
+<rect x="378" y="415" width="6.051395939086294" height="4.5" fill="#94a3b8" />
+<rect x="378" y="410" width="6.9769035532994925" height="4.5" fill="#94a3b8" />
+<rect x="378" y="405" width="6.692131979695431" height="4.5" fill="#94a3b8" />
+<rect x="378" y="400" width="5.553045685279188" height="4.5" fill="#94a3b8" />
+<rect x="378" y="395" width="6.5497461928934015" height="4.5" fill="#94a3b8" />
+<rect x="378" y="390" width="5.766624365482234" height="4.5" fill="#94a3b8" />
+<rect x="378" y="385" width="3.986802030456853" height="4.5" fill="#94a3b8" />
+<rect x="378" y="380" width="3.559644670050761" height="4.5" fill="#94a3b8" />
+<rect x="378" y="375" width="3.630837563451777" height="4.5" fill="#94a3b8" />
+<rect x="378" y="370" width="6.051395939086294" height="4.5" fill="#94a3b8" />
+<rect x="378" y="365" width="3.702030456852792" height="4.5" fill="#94a3b8" />
+<rect x="378" y="360" width="3.7732233502538066" height="4.5" fill="#94a3b8" />
+<rect x="378" y="355" width="3.630837563451777" height="4.5" fill="#94a3b8" />
+<rect x="378" y="350" width="3.630837563451777" height="4.5" fill="#94a3b8" />
+<rect x="378" y="345" width="2.776522842639594" height="4.5" fill="#94a3b8" />
+<rect x="378" y="340" width="4.413959390862944" height="4.5" fill="#94a3b8" />
+<rect x="378" y="335" width="3.7732233502538066" height="4.5" fill="#94a3b8" />
+<rect x="378" y="330" width="2.776522842639594" height="4.5" fill="#94a3b8" />
 <text x="378" y="531" font-size="14" fill="#64748b">histogram (count →)</text>
-<rect x="577.2" y="420.0643826711098" width="66" height="26.843893574135564" fill="#65a30d" stroke="#ffffff" stroke-width="0.5"><title>bimodal · -1 to 0 MADN · 800 samples (50% of 1600)</title></rect>
-<rect x="607.23" y="390.06126646363555" width="5.9399999999999995" height="29.874350865254655" fill="#ca8a04" stroke="#ffffff" stroke-width="0.5"><title>bimodal · 0 to 1 MADN · 72 samples (4.5% of 1600)</title></rect>
-<rect x="580.1700000000001" y="372.32275996640317" width="60.06" height="17.67159930584279" fill="#ea580c" stroke="#ffffff" stroke-width="0.5"><title>bimodal · 1 to 2 MADN · 728 samples (45.5% of 1600)</title></rect>
+<rect x="609.2" y="451.4293958061663" width="2" height="8.05641740485936" fill="#15803d" stroke="#ffffff" stroke-width="0.5"><title>C59 · -2 to -1 MADN · 13 samples (0.2502% of 5196)</title></rect>
+<rect x="577.2" y="420.04683963607476" width="66" height="29.134253638502912" fill="#65a30d" stroke="#ffffff" stroke-width="0.5"><title>C59 · -1 to 0 MADN · 2584 samples (49.73% of 5196)</title></rect>
+<rect x="603.4569659442725" y="390.11631218430085" width="13.486068111455108" height="29.883687815699147" fill="#ca8a04" stroke="#ffffff" stroke-width="0.5"><title>C59 · 0 to 1 MADN · 528 samples (10.16% of 5196)</title></rect>
+<rect x="605.7684984520124" y="360.0921054603774" width="8.863003095975232" height="29.836848179624383" fill="#ea580c" stroke="#ffffff" stroke-width="0.5"><title>C59 · 1 to 2 MADN · 347 samples (6.678% of 5196)</title></rect>
+<rect x="606.4325851393189" y="330.06789873645397" width="7.534829721362229" height="29.790008543549618" fill="#dc2626" stroke="#ffffff" stroke-width="0.5"><title>C59 · 2 to 3 MADN · 295 samples (5.677% of 5196)</title></rect>
+<rect x="591.9503869969041" y="325" width="36.49922600619195" height="4" fill="#7f1d1d"><title>C59 · topping · 1429 samples (27.5% of 5196)</title></rect>
 <line x1="574.2" y1="420" x2="646.2" y2="420" stroke="#0f172a" stroke-width="1.2" />
 <text x="577.2" y="531" font-size="14" fill="#64748b">swi_iceberg</text>
 <rect x="714" y="286" width="330" height="250" fill="#f8fafc" stroke="#e2e8f0" />
-<text x="722" y="302" font-size="14" font-weight="600" fill="#0f172a">plateau</text>
-<text x="722" y="316" font-size="14" fill="#64748b">near-uniform</text>
-<rect x="726" y="455" width="85.85739130434783" height="4.5" fill="#94a3b8" />
-<rect x="726" y="450" width="88.78434782608696" height="4.5" fill="#94a3b8" />
-<rect x="726" y="445" width="105.3704347826087" height="4.5" fill="#94a3b8" />
-<rect x="726" y="440" width="112.2" height="4.5" fill="#94a3b8" />
-<rect x="726" y="435" width="91.7113043478261" height="4.5" fill="#94a3b8" />
-<rect x="726" y="430" width="91.7113043478261" height="4.5" fill="#94a3b8" />
-<rect x="726" y="425" width="102.44347826086957" height="4.5" fill="#94a3b8" />
-<rect x="726" y="420" width="102.44347826086957" height="4.5" fill="#94a3b8" />
-<rect x="726" y="415" width="102.44347826086957" height="4.5" fill="#94a3b8" />
-<rect x="726" y="410" width="96.58956521739131" height="4.5" fill="#94a3b8" />
-<rect x="726" y="405" width="95.61391304347826" height="4.5" fill="#94a3b8" />
-<rect x="726" y="400" width="87.80869565217392" height="4.5" fill="#94a3b8" />
-<rect x="726" y="395" width="94.63826086956522" height="4.5" fill="#94a3b8" />
-<rect x="726" y="390" width="99.51652173913044" height="4.5" fill="#94a3b8" />
-<rect x="726" y="385" width="87.80869565217392" height="4.5" fill="#94a3b8" />
-<rect x="726" y="380" width="91.7113043478261" height="4.5" fill="#94a3b8" />
-<rect x="726" y="375" width="24.391304347826086" height="4.5" fill="#94a3b8" />
+<text x="722" y="302" font-size="14" font-weight="600" fill="#0f172a">C64</text>
+<text x="722" y="316" font-size="14" fill="#64748b">5,168 samples · median 0.6330 ms</text>
+<rect x="726" y="460" width="0.247682119205298" height="4.5" fill="#94a3b8" />
+<rect x="726" y="455" width="0.08256070640176601" height="4.5" fill="#94a3b8" />
+<rect x="726" y="450" width="0.247682119205298" height="4.5" fill="#94a3b8" />
+<rect x="726" y="445" width="3.2198675496688742" height="4.5" fill="#94a3b8" />
+<rect x="726" y="440" width="18.906401766004418" height="4.5" fill="#94a3b8" />
+<rect x="726" y="435" width="112.2" height="4.5" fill="#94a3b8" />
+<rect x="726" y="430" width="52.75629139072848" height="4.5" fill="#94a3b8" />
+<rect x="726" y="425" width="16.924944812362032" height="4.5" fill="#94a3b8" />
+<rect x="726" y="420" width="8.668874172185431" height="4.5" fill="#94a3b8" />
+<rect x="726" y="415" width="6.357174392935983" height="4.5" fill="#94a3b8" />
+<rect x="726" y="410" width="4.871081677704194" height="4.5" fill="#94a3b8" />
+<rect x="726" y="405" width="4.871081677704194" height="4.5" fill="#94a3b8" />
+<rect x="726" y="400" width="4.871081677704194" height="4.5" fill="#94a3b8" />
+<rect x="726" y="395" width="3.550110375275938" height="4.5" fill="#94a3b8" />
+<rect x="726" y="390" width="4.540838852097131" height="4.5" fill="#94a3b8" />
+<rect x="726" y="385" width="4.1280353200883" height="4.5" fill="#94a3b8" />
+<rect x="726" y="380" width="2.311699779249448" height="4.5" fill="#94a3b8" />
+<rect x="726" y="375" width="2.8896247240618105" height="4.5" fill="#94a3b8" />
+<rect x="726" y="370" width="3.30242825607064" height="4.5" fill="#94a3b8" />
+<rect x="726" y="365" width="3.1373068432671083" height="4.5" fill="#94a3b8" />
+<rect x="726" y="360" width="3.550110375275938" height="4.5" fill="#94a3b8" />
+<rect x="726" y="355" width="2.4768211920529803" height="4.5" fill="#94a3b8" />
+<rect x="726" y="350" width="3.632671081677705" height="4.5" fill="#94a3b8" />
+<rect x="726" y="345" width="3.30242825607064" height="4.5" fill="#94a3b8" />
+<rect x="726" y="340" width="3.30242825607064" height="4.5" fill="#94a3b8" />
+<rect x="726" y="335" width="3.0547461368653424" height="4.5" fill="#94a3b8" />
+<rect x="726" y="330" width="2.8896247240618105" height="4.5" fill="#94a3b8" />
 <text x="726" y="531" font-size="14" fill="#64748b">histogram (count →)</text>
-<rect x="948.687922705314" y="450.0009833453237" width="19.02415458937198" height="9.583662806331404" fill="#15803d" stroke="#ffffff" stroke-width="0.5"><title>plateau · -2 to -1 MADN · 179 samples (11.19% of 1600)</title></rect>
-<rect x="925.2" y="420.01704681215006" width="66" height="29.8930737066612" fill="#65a30d" stroke="#ffffff" stroke-width="0.5"><title>plateau · -1 to 0 MADN · 621 samples (38.81% of 1600)</title></rect>
-<rect x="926.7942028985508" y="390.0259757630879" width="62.811594202898554" height="29.956977424762044" fill="#ca8a04" stroke="#ffffff" stroke-width="0.5"><title>plateau · 0 to 1 MADN · 591 samples (36.94% of 1600)</title></rect>
-<rect x="947.0937198067634" y="378.5248187877669" width="22.21256038647343" height="11.449865177784147" fill="#ea580c" stroke="#ffffff" stroke-width="0.5"><title>plateau · 1 to 2 MADN · 209 samples (13.06% of 1600)</title></rect>
+<rect x="957.2" y="450.2232005918334" width="2" height="10.504012145989066" fill="#15803d" stroke="#ffffff" stroke-width="0.5"><title>C64 · -2 to -1 MADN · 7 samples (0.1354% of 5168)</title></rect>
+<rect x="925.2" y="420.1288835846134" width="66" height="29.707666253379955" fill="#65a30d" stroke="#ffffff" stroke-width="0.5"><title>C64 · -1 to 0 MADN · 2576 samples (49.85% of 5168)</title></rect>
+<rect x="953.6906832298137" y="390.22789195431335" width="9.01863354037267" height="29.77210804568665" fill="#ca8a04" stroke="#ffffff" stroke-width="0.5"><title>C64 · 0 to 1 MADN · 352 samples (6.811% of 5168)</title></rect>
+<rect x="955.2023291925466" y="360.0691331547866" width="5.995341614906833" height="29.836549837993346" fill="#ea580c" stroke="#ffffff" stroke-width="0.5"><title>C64 · 1 to 2 MADN · 234 samples (4.528% of 5168)</title></rect>
+<rect x="955.3048136645963" y="330.0392579398732" width="5.790372670807454" height="29.385457291846592" fill="#dc2626" stroke="#ffffff" stroke-width="0.5"><title>C64 · 2 to 3 MADN · 226 samples (4.373% of 5168)</title></rect>
+<rect x="935.4868788819876" y="325" width="45.42624223602484" height="4" fill="#7f1d1d"><title>C64 · topping · 1773 samples (34.31% of 5168)</title></rect>
 <line x1="922.2" y1="420" x2="994.2" y2="420" stroke="#0f172a" stroke-width="1.2" />
 <text x="925.2" y="531" font-size="14" fill="#64748b">swi_iceberg</text>
 <text x="18" y="572" font-size="14" fill="#475569">The histogram on the left counts samples within ±3 MADN. On the right, width shows each band’s or cap’s share of all samples.</text>

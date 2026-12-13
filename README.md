@@ -1,36 +1,69 @@
 # swi_iceberg — the iceberg fleet
 
-Which power converters usually respond slowly, and which have only occasional long responses? The iceberg fleet brings hundreds of devices in a gigawatt-scale hybrid renewable power plant onto one chart. Each measurement is the time from a command to its matching acknowledgement. Controller tests use simulated devices. At operating plants, the timestamps come from packet captures.
+**Should I send someone to service array controller C19?** In five hours I recorded 5,138 replies from C19. Three took more than ten times its median confirmation time.
 
-The **iceberg fleet** places one device per column, in a stable order, on a shared measurement axis. A solid line marks each device's median. A dashed line marks the median of all measurements pooled across the fleet. A device with 2,000 measurements contributes twice as many observations to that reference as one with 1,000. [Explore 300 simulated devices](https://swi-iceberg.swi-energy.com/fleet/?data=devices300.json&ultra=1&slot=2)
+At this photovoltaic (PV) plant, the automatic generation control system sends each of **72 array controllers** its own power target. Think of a ping. I measure **confirmation time** from the moment each command goes out until the matching positive reply comes back.
 
-![Six device distributions on one axis. The solid medians sit at different heights, and the two numbers above the plot identify the devices whose maxima exceed the fleet display limit.](docs/figures/swi_iceberg_example.svg)
+C19 had the highest median at **1.1545 ms**. I used ten times that median, **11.545 ms**, to compare all 72 controllers. The three red dots above C19 show the replies that prompted my question. **26 other controllers** took at least 11.545 ms to confirm **55 more commands**.
 
-In this six-device example, the dashed line is at **102.10 ms**. The `right-skew` device has a median of **77.44 ms** but produced the longest response, **1,253.00 ms**. Its neighbour `left-skew` has the highest median, **251.04 ms**, and a maximum of **314.10 ms**. Both maxima appear above the plot because they exceed the shared display limit. [Explore the six devices](https://swi-iceberg.swi-energy.com/fleet/) · [Explore signed timing deviations](https://swi-iceberg.swi-energy.com/fleet/?data=signed.json) · [Worked example](specification_swi_iceberg.md#131-six-simulated-devices)
+![Each dot marks one of the 58 replies that took at least 11.545 ms. Three came from C19. Below the dots, the same 72 array controllers appear in the same order, first by band width and then as a heat map.](docs/figures/swi_iceberg_display_profiles.png)
 
-## How to read one iceberg
+[Explore the 58 replies in the fleet viewer](https://swi-iceberg.swi-energy.com/fleet/?data=array_controllers.json&ultra=1&slot=8&clip=5). Hover over a dot or focus it with Tab to see the exact time and highlight its array controller below.
 
-An iceberg summarizes one device’s measurements. Start at its solid median line. By default, three bands lie below the median and three above. Each interval spans one MADN on the measurement axis. MADN is 1.4826 times the median absolute deviation from the median.
+When I used each controller’s **own** median, all 72 took at least ten times that long on three or more occasions. I’d investigate what the controllers have in common first. I’d also check whether the plant can tolerate the longest wait I recorded, **12.262 ms** from C18.
 
-| Mark | How to read it |
-|---|---|
-| Vertical position and band height | Read the measured values on the shared axis. Each band extends from its lowest to its highest observed value. An empty band leaves a gap. |
-| Band width or shade | Read the percentage of this device’s samples in the band. In the default width profile, wider means a larger percentage and green through red identifies the bands from low to high. In the colour profile, darker means a larger percentage. |
-| Caps below and above the body | All caps have the same fixed height. Width or shade shows the percentage of samples more than three MADN below or above the median. Each device uses its own median, MADN and sample count. The pooled reference uses all samples together. |
-| Red caret and number at the plot edge | A raw minimum or maximum falls outside the fleet’s display limits. The number is the measured extreme. |
+## When to use the heat map
 
-The histograms below show where the same samples fall. For example, the two concentrations in `bimodal` appear as two broad parts of the iceberg with a narrow band between them.
+Each column shows one controller’s confirmation times. The solid line marks its median. The dashed line marks the median of all **371,650** measurements, **0.856 ms**. A band containing a larger share of a controller’s replies is **wider** in the first fleet chart and **darker** in the heat map. The **Pooled** column combines all 72 controllers.
 
-![Six sample histograms beside their width-profile icebergs on matching value axes.](docs/figures/swi_iceberg_vs_distribution.svg)
+On a 32-inch 4K monitor, try **Population by width** for about **10 array controllers** side by side. With **100** in the same space, bands with different shares can both shrink to a single pixel. When widths become hard to distinguish, choose **Population by colour** under **Display profile**.
 
-## Two ways to read the fleet
+[Open the heat map for all 72 array controllers](https://swi-iceberg.swi-energy.com/fleet/?data=array_controllers.json&ultra=1&slot=8&clip=5&profile=colour) · [Compare by width](https://swi-iceberg.swi-energy.com/fleet/?data=array_controllers.json&ultra=1&slot=8&clip=5&profile=width) · [Full-size chart](docs/figures/swi_iceberg_display_profiles.png) · [Counts and percentages](docs/figures/swi_iceberg_display_profiles.csv)
 
-- **Population by width** (default). Wider bands contain a larger share of that device's samples. Compare the shapes across devices and against the faint pooled distribution behind them.
-- **Population by colour**. At the same horizontal zoom, occupied bands have equal widths. Darker shades show larger shares, so you can follow the pattern across narrow columns. A separate column labelled **Pooled** uses the same percentage scale.
+## What does the upper cap hide?
 
-![The same 120 simulated devices drawn both ways. The colour profile shows the concentration around the median, the asymmetry of the right-skewed group and the gap between two concentrations in the last group.](docs/figures/swi_iceberg_display_profiles.png)
+The cap at the top of each column groups all replies above that controller’s upper boundary. A histogram of the full range reveals a **large peak near 0.5 ms** and a **smaller peak near 10.5 ms**. Both peaks appear even when I look at each controller separately.
 
-Select **Display profile** in the viewer to redraw the same data. [Try Population by colour on 300 devices](https://swi-iceberg.swi-energy.com/fleet/?data=devices300.json&ultra=1&slot=2&profile=colour) · [Visual specification](specification_swi_iceberg_visual.md#02-display-profiles) · [Figure counts and percentages](docs/figures/swi_iceberg_display_profiles.csv)
+![Histogram of all 371,650 confirmation times. The inset enlarges the second peak near 10.5 ms.](docs/figures/swi_iceberg_confirmation_times.svg)
+
+Only **71 replies** took at least 7 ms but less than 10 ms. **4,901** took 10 ms or more. Every controller had replies in this second group in each of the five hours. The gap makes 10 ms a useful cutoff for counting these replies. The plant’s timing requirements determine how long is too long.
+
+The capture alone cannot tell us why the peaks are about 10 ms apart. [Reproduce the counts from the recorded times](docs/swi_iceberg_User_Manual.md#22-counting-slow-replies)
+
+## How to read the fleet chart
+
+Look at the rightmost column, `C64`. Its black line is the lowest of the six, yet its dark red bar at the top is the widest. What does that width tell us?
+
+![Six array controllers on one time axis. C64 has a median of 0.63 ms and the widest upper cap. C19 has the highest median at 1.15 ms. C18 has the highest maximum at 12.26 ms.](docs/figures/swi_iceberg_example.svg)
+
+**Start at the black line.** C64’s median is **0.63 ms**. The dashed line marks the median of all **30,994 confirmation times** from these six array controllers, **0.877 ms** (shown as **0.88**). The faint background shows their combined distribution.
+
+**Read the bands like a sideways histogram.** Height shows the range of confirmation times in each band. Width shows its share of C64’s **5,168 measurements**. The green band just below the median and the gold band just above it are almost equally tall. The green band is much wider because it contains **2,576 measurements (49.85%)**, compared with **352 (6.81%)** in the gold band.
+
+**Follow the column up to the dark red cap.** The bands cover three MADN on either side of the median. MADN is 1.4826 times the median absolute deviation from the median. For C64, **3,395** confirmation times fall inside those bands. The remaining **1,773 (34.31%)** exceed the upper boundary of about **2.03 ms**. The cap’s width shows that share.
+
+**Look above the plot.** The chart stops at three times the pooled median, **2.631 ms**. The red triangle marks a maximum beyond that limit. The number above it gives C64’s longest confirmation time, **11.21 ms**. The dark red bar at the top edge repeats the cap’s width. Both bars represent the same 1,773 replies. [See both limits](docs/figures/visual_v11_roof_breach.svg)
+
+### Why is C64’s bar wider than C19’s?
+
+C64 has the larger share above its own upper boundary. C19’s boundary lies beyond the plot at **3.73 ms**, so its cap appears only at the top edge. When we count replies that took longer than **2.631 ms** for both controllers, C19 has the larger share.
+
+| Confirmation times | C64 | C19 |
+|---|---:|---:|
+| Above each controller’s own median + 3 MADN | 1,773 (34.31%) | 1,034 (20.12%) |
+| Above the shared display limit of 2.631 ms | 1,455 (28.15%) | 1,628 (31.69%) |
+
+The chart shows how often slow replies occurred. To see whether one slow reply tended to follow another, we need the [measurements in command order](docs/swi_iceberg_User_Manual.md#23-do-slow-replies-follow-one-another).
+
+[Explore the six array controllers](https://swi-iceberg.swi-energy.com/fleet/?data=devices.json) · [Worked comparison](specification_swi_iceberg.md#131-six-pv-array-controllers)
+
+[View the heat map of 50 consecutive groups per array controller (300 columns)](https://swi-iceberg.swi-energy.com/fleet/?data=devices300.json&ultra=1&slot=2&profile=colour) · [Compare successive confirmation times](https://swi-iceberg.swi-energy.com/fleet/?data=signed.json) · [Visual specification](specification_swi_iceberg_visual.md#02-display-profiles)
+
+## What the capture measures
+
+The capture covers about five hours on 7 December 2026 UTC. Each measurement pairs an IEC 60870-5-104 setpoint command with its positive activation confirmation. The wait includes communication and processing at the array controller. Determining when power output settled would require separate power measurements.
+
+For 27 other commands, SWI View found no confirmation within the matching window. SWI View flagged confirmation times below 1 ms when the command and reply came from different capture files. Clock alignment for those pairs remains unverified. The calculations retain all recorded values, including 41 measurements of zero. [Data and selection method](docs/swi_iceberg_User_Manual.md#21-measuring-confirmation-time)
 
 ## Install and use
 

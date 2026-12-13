@@ -27,8 +27,22 @@ from swi_iceberg import to_ascii, to_json, to_raster, global_zone_index
 
 ## 2. Batch API: `build_iceberg`
 
+Run the Python examples in order from the repository root. This one reads
+the recorded confirmation times for array controller `C64` and converts microseconds to
+milliseconds before calling `build_iceberg`.
+
 ```python
+import gzip
+import json
+import numpy as np
+
+with gzip.open("examples/array_controller_confirmation_times_us.json.gz", "rt") as source:
+    confirmation_times_us = json.load(source)
+
+values = np.asarray(confirmation_times_us["C64"]) / 1000
 glyph = build_iceberg(values, resolution=1.0, z_min=-3.0, z_max=3.0)
+print(glyph.n, glyph.median, glyph.population.tolist(), glyph.topping)
+# 5168 0.633 [0, 7, 2576, 352, 234, 226] 1773
 ```
 
 | Argument | Meaning | Default |
@@ -54,15 +68,123 @@ Returns an immutable `IcebergGlyph`:
 Errors: `InsufficientDataError` below 100 samples; `ValueError` for non-positive
 resolution or `z_max <= z_min`.
 
+### 2.1 Measuring confirmation time
+
+At this photovoltaic (PV) plant, the automatic generation control system
+sends each array controller its own active power target. Think of a ping.
+We measure **confirmation time** from the moment each command goes out
+until the matching positive reply comes back. This includes communication
+and processing at the array controller. To find out when the array reached
+the requested power, we would need separate power measurements.
+
+Why start the clock separately for each controller? In one group of 72
+commands, the system sent C64 its target 217.972 ms after it sent C19
+its target. C64 replied last, yet it had the shortest confirmation time
+in that group, **0.309 ms**. C19 took **10.602 ms**.
+
+The [compressed JSON file](../examples/array_controller_confirmation_times_us.json.gz) contains
+one array of integer microseconds per array controller, in command order. C01–C72
+are anonymous identifiers assigned in numeric endpoint order. The file
+omits network addresses, command values, individual timestamps, site names
+and packet filenames.
+
+SWI View supplied the measurements for 7 December 2026. The first and last
+included commands occurred at 00:03:09 and 05:00:07 UTC, respectively
+(times shown to whole seconds). The selection used the downstream PV
+setpoint path, IEC 60870-5-104 type 50, information object address 25099.
+It excludes the upstream command path. The matching reply is a positive activation
+confirmation.
+
+| Selection | Count |
+|---|---:|
+| Downstream commands | 371,677 |
+| No confirmation within the matching window | 27 |
+| Ambiguous matches | 0 |
+| Confirmation times used in the full fleet | 371,650 |
+
+The export used the `swiBeta` storage engine, `anchor=actcon` and
+`sampleSet=unambiguous`. Each included `h1Ms` matched the difference between
+the confirmation and command timestamps at microsecond precision. The
+individual and pooled distributions agree with the separate SWI View fleet
+query over the same selection.
+
+**Clock alignment.** SWI View flagged sub-millisecond confirmation times whose packets
+came from different capture files. Clock alignment has not been verified
+for those pairs. The examples retain all 41 measurements of zero. Equal
+timestamps do not establish an instantaneous response.
+
 ```python
->>> glyph.population
-array([  43,  291,  666,  675,  280,   42], dtype=uint32)
->>> print(to_ascii(glyph))          # quick terminal view
+pooled = np.concatenate(list(confirmation_times_us.values())) / 1000
+fleet = build_iceberg(pooled)
+print(fleet.n, fleet.median, fleet.topping)
+# 371650 0.856 97564
+print(np.count_nonzero(values > 2.631), np.count_nonzero(values > glyph.upper))
+# 1455 1773
 ```
+
+### 2.2 Counting slow replies
+
+The histogram counts all 371,650 replies in steps of 0.1 ms. Its tallest
+bar contains **71,110 replies** that took at least 0.4 ms but less than
+0.5 ms. At the smaller peak, **1,695 replies** took at least 10.4 ms
+but less than 10.5 ms. The inset shows the bars from 10 ms onwards
+on a larger scale.
+
+![Confirmation times for all 72 array controllers. The inset expands the count scale for replies that took at least 10 ms.](figures/swi_iceberg_confirmation_times.svg)
+
+**Which replies should I investigate?** Three replies from C19 took
+11.754, 11.781 and 11.986 ms. To check whether they set C19 apart, use
+the same cutoff for every controller. The dots in the
+[fleet figure](figures/swi_iceberg_display_profiles.png) mark all 58
+replies that took at least ten times C19’s median of 1.1545 ms.
+
+```python
+by_controller = {k: np.asarray(v) for k, v in confirmation_times_us.items()}
+cutoff_us = 10 * np.median(by_controller["C19"])
+counts = [np.count_nonzero(t >= cutoff_us) for t in by_controller.values()]
+print(cutoff_us, sum(counts), np.count_nonzero(counts))  # 11545.0 58 27
+print(min(np.count_nonzero(t >= 10 * np.median(t)) for t in by_controller.values()))  # 3
+all_us = np.concatenate(list(by_controller.values()))
+bars = np.bincount(all_us // 100)  # Each bar spans 100 microseconds.
+print(bars[4], bars[104])                                    # 71110 1695
+print(np.count_nonzero((7000 <= all_us) & (all_us < 10000)))  # 71
+print(np.count_nonzero(all_us >= 10000))                     # 4901
+```
+
+To count replies around the second peak, use **10 ms**. All 72 controllers
+had such replies in each of the five clock hours starting at 00:00 UTC.
+This hourly check used the original command timestamps, which the anonymous
+file omits. The full distribution also includes 155 matches from the first
+few seconds after 05:00 UTC. Neither cutoff specifies a project deadline.
+
+### 2.3 Do slow replies follow one another?
+
+Shuffling the measurements would leave each column unchanged. Command
+order tells us more. For C64, 1,773 of 5,168 replies (34.31%) took longer
+than its upper boundary of about 2.03 ms. For each of those 1,773 replies,
+look two matched commands ahead. Only 172 of the later replies (9.70%)
+also exceeded that boundary.
+
+```python
+above = values > glyph.upper
+print(values.mean().round(3), values.max())  # 1.737 11.211
+print(above.sum(), len(above))              # 1773 5168
+print((above[:-2] & above[2:]).sum(), above[:-2].sum())  # 172 1773
+```
+
+These percentages describe this capture. They give evidence that the
+measurements are related across commands. The data alone cannot establish
+that the same percentages will hold during future operation.
 
 ---
 
 ## 3. Rendering helpers
+
+```python
+print(to_ascii(glyph))
+record = to_json(glyph, data_min=values.min(), data_max=values.max())
+image = to_raster(glyph, height_px=120, width_px=24, profile="colour")
+```
 
 - `to_ascii(glyph, width=40, profile="width")` — dependency-free text rendering (bands high → low,
   run length ∝ population, observed range printed per band). In collapsed mode it
@@ -94,14 +216,12 @@ array([  43,  291,  666,  675,  280,   42], dtype=uint32)
 Initial batch, then **one value at a time**:
 
 ```python
-feed = IcebergFeed()                 # resolution / z_min / z_max / min_samples
-feed.feed_batch(first_samples)       # must reach >= 100
-feed.feed_one(new_value)             # incremental update, arrival order
-feed.ready, feed.n                   # state
-feed.median                          # exact, O(1), no floating-point accumulation
-feed.madn                            # exact, recomputed on demand
-glyph = feed.glyph()                 # InsufficientDataError below 100
-feed.reset()                         # fresh window
+feed = IcebergFeed()
+feed.feed_batch(values[:100])
+for confirmation_ms in values[100:]:
+    feed.feed_one(confirmation_ms)
+assert feed.n == 5168 and feed.glyph().topping == 1773
+feed.reset()
 ```
 
 Numerical stability: the median is maintained as an **order statistic** (sorted
@@ -117,15 +237,15 @@ Batches of **1..N** samples, processed after a **2-second wait-out** (configurab
 no matter how many accumulated:
 
 ```python
-pipe = IcebergPipeline(flush_interval=2.0)   # default 2 s
-pipe.start()                                 # background wait-out flusher
-pipe.submit(single_value)                    # N = 1
-pipe.submit(batch_of_any_size)               # N = many
-pipe.submit(values, reset=True)              # reset parameter: fresh window first
-pipe.flush()                                 # manual flush on demand
-pipe.pending, pipe.n, pipe.batches_processed
-glyph = pipe.glyph()                         # processed state (flush first to include pending)
-pipe.reset(); pipe.stop()
+pipe = IcebergPipeline(flush_interval=2.0)
+pipe.start()
+try:
+    pipe.submit(values[:100])
+    pipe.submit(values[100:])
+    pipe.flush()
+    print(pipe.n, pipe.glyph().median)  # 5168 0.633
+finally:
+    pipe.stop()
 ```
 
 Updates are incremental (sorted-insert into the order statistics); a flush processes
@@ -136,35 +256,35 @@ whatever is buffered, even a single sample.
 ## 6. Zone helper
 
 ```python
-global_zone_index(value, median, madn)   # 0..5 for the six pooled σ̂ bands, None beyond ±3
+print(global_zone_index(glyph.median, fleet.median, fleet.madn))  # 2
 ```
 
-Used by the harness for the per-zone show/hide toggles.
+C64’s median is in the band immediately below the full fleet median.
+The viewer uses the six band indices, 0 through 5, to filter columns by median.
 
 ---
 
-## 7. The verification harness (iceberg fleet viewer)
+## 7. Iceberg fleet viewer
 
-The harness source is local tooling — a Vite + TypeScript + Tailwind application that
-renders inline SVG — and is not part of this repository. Its built page is published
-in [`fleet/`](fleet/). GitHub Pages serves this whole `docs/` folder as the site root,
-so the landing page is <https://swi-iceberg.swi-energy.com/> and the fleet page is
-<https://swi-iceberg.swi-energy.com/fleet/>; the `github.io` address
-<https://2makeitwork.github.io/swi_cake/fleet/> keeps serving the same files.
-
-The commands below describe the maintainer steps; where they run and their exact
-paths are recorded in the harness's own (local) README.
+Open the [fleet viewer](https://swi-iceberg.swi-energy.com/fleet/) or
+serve the checked-out `docs/` folder locally. Run this command from the
+repository root, then open <http://127.0.0.1:8123/fleet/>.
 
 ```bash
-python <fleet-generator>                                   # default 6-object payload
-python <fleet-generator> --seed=1 --fleets=12              # payloads for the "Random fleet" pool
-python <fleet-generator> --seed=101 --count=48 --fleets=3  # larger synthetic fleets
-python <fleet-generator> --count=300 --out=<stress-payload>.json
-npm install && npm run dev           # in the harness directory: http://localhost:5178
-npm run typecheck && npm run build   # static bundle in the harness's dist/ directory
-# alternate dataset:  http://localhost:5178/?data=devices300.json
-# republish: copy the built bundle into docs/fleet/ and commit it
+python -m http.server 8123 --bind 127.0.0.1 --directory docs
 ```
+
+The viewer reads static files. To reproduce the JSON files, profile CSV
+and full-range histogram from the saved confirmation times, use the installed
+package and the [example script](../examples/array_controllers.py).
+
+```bash
+python examples/array_controllers.py build/recorded
+```
+
+The script writes the JSON files under `build/recorded/fleet/` and the CSV
+and SVG under `build/recorded/figures/`. The viewer and
+the script work without a running SWI View service.
 
 Hosting: the publishing source is branch `main`, folder `/docs`, and
 [`docs/.nojekyll`](.nojekyll) keeps the Jekyll step out of the build. The site root,
@@ -179,122 +299,160 @@ record is proxied through Cloudflare, set SSL/TLS to "Full (strict)" and enable
 "Always Use HTTPS"; GitHub issues its own certificate for the hostname, so leave the
 record un-proxied until that certificate exists.
 
-The four rendering-contract invariants are still asserted on every load, but the
-page no longer draws the pass/fail list (it is shared as a demo): the results go to
-one console line and to `window.__SWI_VERIFY__`, which is what the browser
-verification step reads. The **Random fleet** button picks another payload from
-`fleets/index.json` — the pool is pre-generated by the fleet generator above, because
-a static host cannot run it; each pooled fleet is real reference-implementation
-output, and its seed is shown next to the button.
+The viewer opens on **All 72 array controllers**. In the [full fleet](https://swi-iceberg.swi-energy.com/fleet/?data=array_controllers.json&ultra=1&slot=8&clip=5),
+the upper chart shows **58 individual replies from 27 array controllers**.
+Each took at least **11.545 ms**, ten times C19’s median. The three red
+dots belong to C19. Hover over a dot or focus it with Tab to read the
+controller identifier and confirmation time to three decimal places.
+The highlighted column below shows the same controller’s distribution.
 
-### 7.1 Default iceberg fleet (6 objects)
+![Individual replies above the same 72 array controllers in the heat map. The highlighted column follows the dot under the pointer.](figures/manual_fleet_replies.png)
 
-![default iceberg fleet](figures/manual_fleet_default.png)
+The two charts share their horizontal positions. Changing the display
+profile, column width or horizontal zoom moves the dots with their columns.
+Hiding a controller also hides its dots and updates the reply count.
+Vertical zoom, the measuring line and the display limits apply to the
+lower chart. The upper chart keeps its own time scale.
 
-Each column is one swi_iceberg on a shared absolute axis: band **width** = population
-share, band **height** = observed value range, solid line = object median, dashed =
-global median, faint bands = pooled reference clipped to the paired roof/basement
-envelope (default 3 × the pooled median magnitude), red carets at either edge =
-objects whose raw samples pass that bound.
+The [full fleet file](fleet/array_controllers.json) and the other examples
+of measured confirmation times include the qualifying replies in
+`long_replies.times_us`, grouped by column label in integer microseconds.
+The 300-column view places each reply above its group. The charts of
+changes and offsets show derived values and omit the dots.
 
-The caps above and below the body are always 4 pixels high, including those
-in the pooled reference. Read the percentage from the width in **Population
-by width** or the shade in **Population by colour**. In this example, 1,026
-of 10,200 samples (10.06%) exceed the pooled median plus three pooled MADN.
-The upper cap for `right-skew` uses that device's own limit and sample count,
-so it represents 106 of 1,500 samples (7.07%). The faint background uses the
-width of the whole plot. To compare the two percentages directly, switch to
-**Population by colour** and use the shared legend. Read the numbers at the
-plot edges to find the actual extremes beyond the display limits.
+**Random subset** chooses one of the [15 saved subsets](fleet/fleets/index.json).
+Twelve files each contain six consecutive array controllers. The other three each
+omit a different group of 24 from the full fleet. All subsets keep the same
+array controller identifiers and recalculate their pooled distribution. The page
+reports the results of its consistency checks in `window.__SWI_VERIFY__`.
 
-### 7.2 Tooltips
+### 7.1 Six selected array controllers
 
-The **Display profile** selector offers **Population by width** (default) and
-**Population by colour**. In the colour profile each occupied band has the same
-width. Use the percentage legend below the chart and compare the devices with
-the adjacent **Pooled** column. Hover or tab to a coloured band, cap or
-continuation to read its region, count and percentage. Profile selection is
-saved for each dataset. Switching profiles preserves the current axis window,
-horizontal position, filters, curves and measuring line. Links can select a
-profile explicitly with `profile=width` or `profile=colour`.
+![The default width profile shows six array controllers, a pooled median of 0.877 ms and six maxima above 2.631 ms.](figures/manual_fleet_default.png)
 
-In the width profile, hovering an object column shows object · zone (σ̂) · sample count · percentage of
-that object's total (topping / seat pad beyond ±3 σ̂). Hit-tested per column, so it
-works at any density.
+The [six-controller example](https://swi-iceberg.swi-energy.com/fleet/?data=devices.json) shows C19 and C64 at the two
+extremes of the array controller medians, C18 and C54 at the extremes of the
+maxima, and C10 and C59 on either side of the full fleet median. These six
+array controllers contributed 30,994 of the 371,650 confirmation times.
+Seven replies reached 11.545 ms, two from C10, two from C18 and three from C19.
 
-![In Population by colour the tooltip for the upper cap of the Pooled column shows 1,026 samples, or 10.06% of 10,200.](figures/manual_tooltip.png)
+The chart rounds ordinary millisecond readings to two decimals. The file
+and the calculations retain the original precision. For example, C18’s
+maximum of 12.262 ms appears as 12.26 ms.
+
+The solid lines mark individual medians. The dashed line and faint background
+use the pooled sample for these six array controllers. All six maxima appear in red
+above the default upper limit of 3 × 0.877 = 2.631 ms.
+
+The cap above C64 is 4 pixels high. Its width represents the 1,773 confirmation times
+above C64’s own upper boundary, or 34.31% of 5,168. The dark red bar at the
+plot edge repeats that share. See the [worked comparison](../specification_swi_iceberg.md#131-six-pv-array-controllers)
+for the counts above a common time limit.
+
+### 7.2 Choosing a display profile and reading tooltips
+
+On a 32-inch 4K monitor, try **Population by width** (the default) for about
+10 array controllers side by side. For around 100 in the same space, try the
+heat map. Your window size and zoom determine how much room each column has.
+Switch when different shares start to look equally wide.
+
+For example, open [all 72 array controllers at eight pixels per column](https://swi-iceberg.swi-energy.com/fleet/?data=array_controllers.json&ultra=1&slot=8&clip=5&profile=width).
+At the initial horizontal zoom, C64’s lowest occupied band contains 7 measurements
+(0.14%) and the band just above the median contains 352 (6.81%). Both are
+one pixel wide.
+Switch **Display profile** to **Population by colour**. The heat map draws
+each occupied band at the same width, and the band with 352 measurements appears
+darker. Use the percentage legend to compare columns, including **Pooled**.
+Hover over a band or cap, or use Tab to focus it, to read the count and share.
+
+The viewer saves the profile for each dataset. Switching profiles preserves
+the current axis window, horizontal position, filters, curves and measuring line.
+Links can select a profile explicitly with `profile=width` or `profile=colour`.
+
+In the width profile, hover over a column to read the band at the pointer.
+To inspect the pooled upper tail, switch to **Population by colour** and
+set **roof / basement clip** to **×4**. This raises the display limit to
+3.508 ms, so the pooled upper cap at approximately 3.128 ms is visible.
+Hover over that cap to read 7,598 measurements, 24.51% of 30,994.
+
+![Tooltip on the upper cap of the Pooled column showing 7,598 of 30,994 measurements.](figures/manual_tooltip.png)
 
 ### 7.3 Vertical zoom and panning
 
-Mouse wheel = vertical zoom (anchored at the cursor); the vertical scrollbar pans
-the zoomed window; roof/floor axis readings follow the visible window.
+Roll the mouse wheel over the chart to zoom around the pointer. Use the
+vertical scrollbar to pan. The axis here shows 0.46 to 1.72 ms.
+The red numbers continue to show the recorded maxima.
 
-![vertical zoom](figures/manual_vzoom.png)
+![Zooming around the median range makes differences between the six array controllers more visible.](figures/manual_vzoom.png)
 
 ### 7.4 Curves only
 
-Toggle **median / max / min curves** independently, and **curves only** to hide the
-objects (slots preserved, never collapsed) leaving the step curves, background, and roof
-markers.
+Select **median curve**, **min curve** and **curves only** to hide the
+individual replies and show the
+medians in blue and minima in green. The minima range from 0 to 0.004 ms,
+so the green curve runs along the bottom edge. The red labels still give the
+maxima. Each curve changes value at the next array controller’s position.
 
 ![With curves only selected, the median and minimum curves appear over the pooled distribution.](figures/manual_curves_only.png)
 
 ### 7.5 Ultra compact view (large fleets)
 
-The **px per object** slider (1–18) sets horizontal density; the normal
-width-encoded rendering scales to the slot — 18 px gives every object exactly the
-compact slot width, 1 px degenerates to spines (~18× denser). The number beside the
-slider states the density actually drawn: the auto-fit slot (18–56 px) while ultra
-compact is off, the slider value when it is on, and `slider × zoom` after a horizontal
-zoom. Shift+wheel = horizontal zoom in either mode (ceiling 160 px per object); the
-horizontal scrollbar pans, and the lineup re-fits itself when the window is resized.
+Select [300 groups from six array controllers](https://swi-iceberg.swi-energy.com/fleet/?data=devices300.json&ultra=1&slot=2&profile=colour).
+Each array controller contributes 50 consecutive groups of 102 to 104 measurements.
+For example, `C10/01` contains C10’s first 104 confirmation times. The groups
+divide the data by count. Their time spans can differ. Pooling the 300
+columns recovers the same 30,994 measurements and median of 0.877 ms.
 
-![300 objects, ultra compact view](figures/manual_fleet_300_ultra.png)
+Enable **ultra compact view** and set **px per object** to 2. Use Shift
+and the mouse wheel to widen individual columns for inspection. The horizontal
+scrollbar moves across the groups.
 
-### 7.6 Overshoot and roof-breach example (v1.1)
+![The colour profile with six sets of 50 groups at two pixels per group.](figures/manual_fleet_300_ultra.png)
 
-Open <https://swi-iceberg.swi-energy.com/fleet/?data=overshoot.json&curve=median> (or
-`?data=overshoot.json` and tick **median curve**). The fleet is a tight normal cluster plus
-three objects whose medians sit above the pooled sky/ground clip. It exercises the three
-v1.1 display rules together:
+### 7.6 Median above the display limit
 
-- **Roof-breach (visual spec §9):** the red carets at the roof, each labelled with that
-  object's raw maximum (e.g. `9467`), mark objects whose samples pass the clip; the roof
-  carpet shows the column continues past the ceiling.
-- **Median overshoot (visual spec §8):** the blue median curve rises above the roof line at
-  the overshooting objects. A run of consecutive overshoots stays above until it ends, and
-  the final object leaves the top edge open-ended rather than pinning flat to the roof.
-- **Pooled-clip axis (visual spec §7):** the vertical axis is bounded by the clip, so the
-  normal cluster fills the frame instead of being squashed by the tall objects.
+Open [Offsets from the fleet median](https://swi-iceberg.swi-energy.com/fleet/?data=overshoot.json&curve=median).
+The example subtracts the full fleet median of 0.856 ms from each recorded
+confirmation time for C14 through C21. A negative offset means a faster reply.
 
-The **roof/basement clip** slider (3–10) moves both bounds using the same multiple of the
-pooled median magnitude. At a zero median it uses pooled MADN, then the raw magnitude.
-Each side stops at its own observed extreme. The median, max and min curves hold each
-object’s value until the next object position, where they step to that object’s value.
-They do not invent peaks or dips between objects. The **max/min curves** overlay raw
-extremes; an object that passes either bound receives a caret, its raw value, and a
-continuation cap.
+The 41,238 offsets have a pooled median of +0.082 ms. At **×3**, the display
+limits are −0.246 and +0.246 ms. C19’s median offset is +0.2985 ms. The blue
+step rises above the plot at C19 and returns at C20. Raising the multiplier
+to **×4** brings the C19 median inside the plot.
 
-### 7.7 Exporting figures
+![C19’s median offset is above the upper display limit.](figures/visual_v11_overshoot.svg)
 
-```bash
-node <figure-script> <payload>.json out.svg \
-     [--profile=colour] [--median-curve] [--collapse-hidden] [--vzoom=<f>] [--compare]
-```
+### 7.7 Changes in confirmation time
 
-The standalone figure script reads the same payload the page reads and calls the same
-renderer. Omit the profile flag for the default width encoding.
+[Changes in confirmation time](https://swi-iceberg.swi-energy.com/fleet/?data=signed.json)
+uses the same six array controllers as section 7.1. For each array controller,
+subtract each confirmation time from the next one in command order.
+The first command in each sequence has no predecessor, leaving
+30,994 − 6 = 30,988 changes. Subtract the pooled median change of −0.168 ms from each
+change to place the dashed line at zero.
 
-`--compare` produces the histogram-vs-swi_iceberg comparison grid used in the README:
+For example, C64’s first two confirmation times were 1.316 and 0.353 ms. Their
+change was −0.963 ms. The plotted deviation is −0.963 − (−0.168) =
+−0.795 ms. At a pooled median of zero the viewer uses the pooled MADN
+to set the limits. Select **×4** to see both pooled tail caps.
 
-![histogram vs swi_iceberg](figures/swi_iceberg_vs_distribution.svg)
+![Changes relative to the pooled median change have both negative and positive extremes.](figures/swi_iceberg_signed_example.svg)
+
+### 7.8 Histograms and icebergs
+
+Each histogram groups the confirmation times within three MADN of the array
+controller’s median into 36 equal bins. Its paired iceberg shows each band and tail as a
+share of all that array controller’s measurements. Each pair uses its own vertical
+range. Use the fleet chart to compare absolute times across array controllers.
+
+![The six selected array controllers with histograms and icebergs on matching axes.](figures/swi_iceberg_vs_distribution.svg)
 
 ---
 
 ## 8. Tests
 
 From the repository root, run `PYTHONPATH=src python -m pytest tests -q` to check
-the zero-MAD case, JSON versions and both single-object rendering profiles.
+the captured examples, the zero-MAD case, JSON versions and both single-object rendering profiles.
 Run `node --test tests/fleet-profiles.mjs` to check the built viewer, including
 profile selection, saved view settings and switching datasets. The browser test
 uses Chrome. Set `CHROME_BIN` to use another Chromium executable.

@@ -1,53 +1,51 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420" font-family="ui-sans-serif, system-ui, sans-serif">
-  <rect x="0" y="0" width="760" height="420" fill="#ffffff"/>
-  <text x="20" y="28" font-size="16" font-weight="700" fill="#0f172a">Roof-breach marking — v1.0 caret vs v1.1 quantified</text>
-  <text x="20" y="48" font-size="12" fill="#475569">An object whose raw max exceeds the sky clip. The clip hides the value; the marker must not hide it too.</text>
-
-  <!-- panel frames -->
-  <g>
-    <!-- LEFT: v1.0 -->
-    <text x="150" y="78" font-size="13" font-weight="600" fill="#334155" text-anchor="middle">v1.0 — caret only</text>
-    <rect x="60" y="92" width="180" height="270" fill="none" stroke="#94a3b8"/>
-    <!-- roof / sky clip line -->
-    <line x1="60" y1="110" x2="240" y2="110" stroke="#dc2626" stroke-width="2.5"/>
-    <text x="244" y="114" font-size="10" fill="#dc2626">sky clip</text>
-    <!-- column body clipped flat at roof -->
-    <rect x="120" y="150" width="60" height="150" fill="#ca8a04"/>
-    <rect x="120" y="150" width="60" height="26" fill="#ea580c"/>
-    <rect x="120" y="150" width="60" height="10" fill="#dc2626"/>
-    <!-- caret -->
-    <path d="M 150 112 l -5 9 l 10 0 z" fill="#dc2626"/>
-    <text x="150" y="392" font-size="11" fill="#64748b" text-anchor="middle">reads as "data ends at the roof"</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="578" viewBox="0 0 800 578" font-family="ui-sans-serif, system-ui, sans-serif" role="img" aria-labelledby="title description">
+  <title id="title">C64 — display limit and upper tail</title>
+  <desc id="description">Of 5,168 measurements, 1,773 exceed C64’s upper boundary of 2.0296092 ms and 1,455 exceed the six-controller display limit of 2.631 ms. The maximum is 11.211 ms.</desc>
+  <rect width="800" height="578" fill="#fff"/>
+  <g fill="#142e42">
+    <text x="24" y="33" font-weight="700" font-size="23">C64 · Two limits on the same column</text>
+    <text x="24" y="60" font-size="16" fill="#475569">5,168 IEC 104 confirmation times from array controller C64</text>
   </g>
-
-  <g>
-    <!-- RIGHT: v1.1 -->
-    <text x="520" y="78" font-size="13" font-weight="600" fill="#0f172a" text-anchor="middle">v1.1 — caret + numeric max + roof carpet</text>
-    <rect x="400" y="92" width="240" height="270" fill="none" stroke="#94a3b8"/>
-    <!-- roof / sky clip line -->
-    <line x1="400" y1="110" x2="640" y2="110" stroke="#dc2626" stroke-width="2.5"/>
-    <text x="644" y="114" font-size="10" fill="#dc2626">sky clip</text>
-    <!-- column body clipped at roof -->
-    <rect x="490" y="150" width="60" height="150" fill="#ca8a04"/>
-    <rect x="490" y="150" width="60" height="26" fill="#ea580c"/>
-    <rect x="490" y="150" width="60" height="10" fill="#dc2626"/>
-    <!-- roof carpet: the topping's continuation protruding ABOVE the roof, drawn in
-         the colour of the region it represents (topping colour when a topping cap is
-         present, else the topmost drawn band colour) -->
-    <rect x="490" y="102" width="60" height="8" fill="#dc2626"/>
-    <!-- caret -->
-    <path d="M 520 112 l -5 9 l 10 0 z" fill="#dc2626"/>
-    <!-- numeric raw-max label above the roof -->
-    <text x="520" y="96" font-size="12" font-weight="700" fill="#dc2626" text-anchor="middle">1882</text>
-    <text x="520" y="392" font-size="11" fill="#16a34a" text-anchor="middle">"continues past the ceiling, up to 1882 ms"</text>
+  <!-- Same value mapping as the fleet figure. The continuation and cap repeat the same share. -->
+  <g transform="translate(-228 25)">
+    <path d="M 315 104 H 465 M 315 104 V 484 H 465" fill="none" stroke="#94a3b8"/>
+    <path d="M 315 104 H 465" stroke="#dc2626" stroke-width="2.5"/>
+    <g text-anchor="end" font-size="15" fill="#475569">
+      <text x="305" y="83">ms</text>
+      <text x="305" y="109">2.63</text>
+      <text x="305" y="362.33">0.88</text>
+      <text x="305" y="397.57">0.63</text>
+      <text x="305" y="489">0.00</text>
+    </g>
+    <text x="386" y="89" text-anchor="middle" font-size="16" font-weight="600" fill="#be2325">11.21</text>
+    <rect x="368.7932" y="96" width="34.4136" height="8" fill="#7f1d1d"/>
+    <path d="M 386 106 l -4 7 l 8 0 z" fill="#dc2626"/>
+    <rect x="385.5" y="460.3132" width="1" height="23.5424" fill="#15803d"/>
+    <rect x="361.0002" y="392.8635" width="49.9996" height="66.5830" fill="#65a30d"/>
+    <rect x="382.5839" y="325.8472" width="6.8322" height="66.7275" fill="#ca8a04"/>
+    <rect x="383.7291" y="258.2531" width="4.5419" height="66.8719" fill="#ea580c"/>
+    <rect x="383.8067" y="190.9479" width="4.3866" height="65.8609" fill="#dc2626"/>
+    <rect x="368.7932" y="185.8599" width="34.4136" height="4" fill="#7f1d1d"/>
+    <path d="M 360 392.5747 H 412" stroke="#0f172a" stroke-width="1.5"/>
+    <path d="M 315 357.3333 H 465" stroke="#0f172a" stroke-dasharray="6 4"/>
+    <text x="386" y="510" text-anchor="middle" fill="#334155" font-size="16" font-weight="600">C64</text>
   </g>
-
-  <!-- annotations -->
-  <g font-size="11" fill="#334155">
-    <line x1="556" y1="96" x2="600" y2="70" stroke="#cbd5e1"/>
-    <text x="602" y="66">numeric max = contract field <tspan font-family="monospace">max</tspan></text>
-    <line x1="556" y1="106" x2="612" y2="128" stroke="#cbd5e1"/>
-    <text x="614" y="132">roof carpet colour = region it denotes</text>
+  <path d="M 192 109 H 254 M 241 129 L 254 143 M 180 213 H 254 M 192 382.33 H 254 M 190 417.57 H 222 L 254 449" stroke="#94a3b8" fill="none"/>
+  <g font-size="17" fill="#142e42" font-weight="600">
+    <text x="270" y="113" fill="#be2325">Longest confirmation time · 11.211 ms</text>
+    <text x="270" y="149">Display limit · 3 × 0.877 ms = 2.631 ms</text>
+    <text x="270" y="219">C64 upper boundary · 2.030 ms (rounded)</text>
+    <text x="270" y="388">Pooled median · 0.877 ms</text>
+    <text x="270" y="455">C64 median · 0.633 ms</text>
   </g>
-  <text x="20" y="410" font-size="10" fill="#94a3b8">swi_iceberg Visual Specification v1.1.1 · §9 Roof-breach marking · CC BY 4.0</text>
+  <g font-size="15" fill="#475569">
+    <text x="270" y="174">1,455 replies took longer than 2.631 ms.</text>
+    <text x="270" y="244">1,773 replies (34.31%) took longer than C64’s median plus</text>
+    <text x="270" y="266">three MADN. The cap shows this share.</text>
+    <text x="270" y="303">The dark red bar above the plot repeats the cap’s</text>
+    <text x="270" y="325">width. It adds no samples to the total.</text>
+    <text x="270" y="413">All 30,994 measurements from the six array controllers.</text>
+    <text x="270" y="480">Only the 5,168 measurements from C64.</text>
+    <text x="24" y="563" font-size="13">swi_iceberg · © 2026 Sven Pauline · CC BY 4.0</text>
+  </g>
 </svg>

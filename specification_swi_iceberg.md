@@ -347,26 +347,42 @@ indicate larger shares. In **Population by colour**, darker bands indicate large
 shares on the common percentage scale. In both profiles the top and bottom of
 each occupied body band give the largest and smallest observed values in it.
 
-### 13.1 Six simulated devices
+### 13.1 Six PV array controllers
 
-![Six device distributions on the same response-time axis. The right-skew and left-skew devices have maxima above the fleet display limit and medians on opposite sides of the dashed pooled median.](docs/figures/swi_iceberg_example.svg)
+The [capture](docs/swi_iceberg_User_Manual.md#21-measuring-confirmation-time) contains
+371,650 IEC 104 setpoint commands with unambiguous positive activation
+confirmations from 72 photovoltaic array controllers. The median confirmation
+time was 0.856 ms across the fleet. Clock alignment across capture files is
+unverified for some measurements below 1 ms.
 
-The six devices contribute 10,200 simulated responses. The pooled median is
-102.10 ms. The table shows the two devices with maxima above the fleet's
-306.29 ms display limit. Each contributed 1,500 responses.
+The example selects both extremes of the array controller medians, both extremes of
+the maxima and the two medians immediately above and below 0.856 ms. The
+30,994 confirmation times in this subset have a pooled median of **0.877 ms**. The
+default upper display limit is three times that value, **2.631 ms**.
 
-| Device | Median | Maximum | Device median + 3 MADN | Responses above that device boundary |
-|---|---:|---:|---:|---:|
-| `right-skew` | 77.44 ms | 1,253.00 ms | 239.65 ms | 106 (7.07%) |
-| `left-skew` | 251.04 ms | 314.10 ms | 404.46 ms | 0 (0%) |
+![Six array controllers in identifier order. All maxima exceed the shared display limit. C18 has the longest confirmation time and C19 the highest median.](docs/figures/swi_iceberg_example.svg)
 
-`right-skew` recorded the fleet's longest response even though its median was
-below the pooled median. Its neighbour `left-skew` had the highest median in the
-fleet. Its maximum crossed the **fleet display limit**, so the value is labelled
-above the plot. It fell inside the **device's own upper boundary**, so that
-device has an upper-tail count of zero. For the `wide` device,
-seven responses crossed its own upper boundary, and its maximum of 250.29 ms
-fits on the shared axis. [Example data](docs/fleet/devices.json) · [Histograms of the same responses](docs/figures/swi_iceberg_vs_distribution.svg)
+| Array controller | Matched commands | Median (ms) | Maximum (ms) | Median + 3 MADN (ms) | Above own boundary |
+|---|---:|---:|---:|---:|---:|
+| C10 | 5,165 | 0.863 | 11.817 | 2.798 | 1,446 (28.00%) |
+| C18 | 5,147 | 1.078 | 12.262 | 3.511 | 1,137 (22.09%) |
+| C19 | 5,138 | 1.1545 | 11.986 | 3.732 | 1,034 (20.12%) |
+| C54 | 5,180 | 0.6675 | 10.666 | 2.238 | 1,702 (32.86%) |
+| C59 | 5,196 | 0.845 | 11.082 | 2.766 | 1,429 (27.50%) |
+| C64 | 5,168 | 0.633 | 11.211 | 2.030 | 1,773 (34.31%) |
+| **Pooled** | **30,994** | **0.877** | **12.262** | **3.128** | **7,598 (24.51%)** |
+
+The table rounds the boundaries after counting. For C64, the upper boundary
+is 0.633 + 3 × 0.4655364 = 2.0296092 ms. There were 1,773 confirmation times above
+this value and 1,455 above the shared display limit. The pooled row uses the
+median and MADN of all 30,994 confirmation times together.
+
+A common threshold changes the comparison. At an illustrative **10 ms**,
+C19 exceeded the threshold 98 times (1.91%) and C64 did so 64 times (1.24%).
+C19 therefore had more confirmation times above 10 ms, even though C64 had the larger
+share above its own boundary. The example assumes no project deadline.
+
+[Statistics for six array controllers](docs/fleet/devices.json) · [Histograms](docs/figures/swi_iceberg_vs_distribution.svg) · [All 72 array controllers](docs/fleet/array_controllers.json)
 
 ---
 
