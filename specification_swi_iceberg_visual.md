@@ -2,7 +2,7 @@
 
 ## A Normative Rendering and Interaction Contract for the Iceberg Fleet
 
-**Design specification — version 1.3 (display model)**
+**Design specification — version 1.3.1 (display model)**
 
 **Introduced by:** Sven Pauline
 **Year:** 2026
@@ -43,7 +43,7 @@ they share.
 
 ### 0.1 Normative language
 
-The words **SHALL**, **SHOULD**, and **MAY** carry their usual meaning. A v1.3
+The words **SHALL**, **SHOULD**, and **MAY** carry their usual meaning. A v1.3.1
 renderer SHALL support both display profiles and apply the rules for the selected
 profile together with the rules common to both. Section 17 identifies the display
 edition implemented by the reference software.
@@ -113,7 +113,7 @@ Fields at v1.1:
 | `value` | collapsed-mode single value (equals `median`) |
 | **`min`, `max`** | **NEW v1.1** — the object's raw sample extremes, retained so the renderer can detect a shoot-through the pooled summary cannot express (§9) |
 | `spec_version` | the **handoff-contract (schema)** edition the payload conforms to (`"1.1"`) — bumps only when a data field changes |
-| `display_version` | edition of the drawing rules for the payload (`"1.3"` for this edition) |
+| `display_version` | edition of the drawing rules for the payload (`"1.3.1"` for this edition) |
 
 > **`mode: "normal"` is not the Gaussian normal distribution.** "Normal" here means only
 > the general case — a spread with a non-zero MADN — as opposed to `"collapsed"` (zero
@@ -140,7 +140,7 @@ the data was produced for. They move independently: a display-rule change bumps
 `display_version` and leaves `spec_version` (and the frozen statistics) untouched. A
 conforming renderer pins **both** and refuses — or visibly warns on — a payload whose
 `display_version` differs from the edition it implements, so a rendering change can never
-be silently drawn by a stale interpretation. Both v1.3 profiles read the same schema
+be silently drawn by a stale interpretation. Both v1.3.1 profiles read the same schema
 1.1 fields. The selected profile is a view setting (§12.2).
 
 ---
@@ -236,16 +236,24 @@ tail beyond +3 MADN; **seat pad** = the low tail beyond −3 MADN (field `bottom
 passes the pooled clip (§9); **basement carpet** = the seat pad's continuation drawn
 below the basement when the raw minimum passes its pooled clip (§9).
 
-- Each tail SHALL be drawn as a **fixed symbolic-height cap** anchored at its own ±3
-  boundary — the seat pad at the −3 boundary (below the body), the topping at the +3
-  boundary (above the body). The reference uses a 4-pixel cap just outside the envelope.
-  Its vertical thickness is a rendering parameter and encodes nothing.
-- The upper cap represents `topping / n`, the lower cap `bottoming / n`. In
-  **Population by width**, both SHALL use the body bands' width scale and their
-  dedicated tail colours (§4.1). In **Population by colour**, both SHALL use the
-  common band width and the percentage scale (§4.2). A zero-count tail has no fill.
+In normal mode, each object and the pooled reference SHALL use the **same fixed
+cap height**. The reference viewer draws a 4-pixel cap with a 1-pixel gap above
+the upper boundary or below the lower boundary. Cap height stays constant as the
+value axis changes. It carries no information about sample count or range.
 
-All tail samples contribute to the object's total `n`.
+- Draw a cap only for a nonempty tail whose boundary is in the visible window.
+  Use each distribution's own boundaries (by default, its median ±3 MADN).
+  A collapsed distribution has no caps.
+- The upper cap represents `topping / n` and the lower cap represents `bottoming / n`.
+  For an object, `n` counts all its samples. For the pooled reference, `n` counts
+  all samples in the fleet. Both totals include the tails.
+- In **Population by width**, the cap width SHALL use the same percentage scale
+  as the body bands of that distribution. Use the dedicated tail colours (§4.1).
+  In **Population by colour**, caps SHALL use the common band width and the
+  shared percentage-to-colour mapping (§4.2).
+
+The separate marks at the plot edges show when raw extrema exceed the display
+limits (§9). Their position is independent of the tail boundaries.
 
 ---
 
@@ -326,10 +334,14 @@ show. The renderer SHALL mark it, and — new at v1.1 — **quantify** it.
 - **v1.1 additions:**
   1. A **numeric label** of the object's raw `max` above the roof, so the reader learns
      *how far* past the clip it goes, not merely *that* it does.
-  2. A **roof carpet** — a fixed-height cap protruding a few pixels above the roof. It is
+  2. A **roof carpet** is a continuation above the top edge of the plot. It is
      drawn with the width and colour of the topping when present, otherwise of the
      highest occupied body band. Its percentage is the share in that source region.
      The existing payload does not give the count of samples beyond the pooled roof.
+
+The reference viewer draws each continuation 8 pixels high. A continuation
+marks a display limit, while a 4-pixel tail cap marks a distribution's own
+boundary (§6). A single object can have both marks.
 
 The roof breach test SHALL be `max > roof + ε`, evaluated against the current
 `clipMultiple`-derived roof and answered from the contract's `max` field (§2).
@@ -352,14 +364,21 @@ no duplicate numbers. Breach tests use payload fields and do not recompute extre
 ## 10. Pooled reference
 
 Both profiles SHALL use the distribution calculated from all samples in the fleet.
-Each pooled share uses the pooled sample count as its denominator. The pooled reference
-shares the objects' measured-value axis. Its tail regions extend toward their raw
-extremes, bounded by the basement and roof (§7). The border marks the side where pooled
-samples exceed the clip. The dashed pooled median spans the plot in both profiles.
+The pooled reference shares the objects' measured-value axis. Use the pooled
+median and MADN to locate its caps (§6). For example, the upper cap shows the
+fraction of all samples above the pooled upper boundary. Counting samples above
+each object's own upper boundary can give a different fraction. The renderer
+SHALL leave the interval between a pooled cap and the plot edge unfilled by that
+tail. The border marks the side where pooled samples exceed the clip (§7).
+The dashed pooled median spans the plot in both profiles.
 
 - **Population by width** SHALL draw a faint distribution centred on the plot.
   Each pooled band's width represents its pooled share, its height the observed range,
-  and its colour the signed MADN interval. The reference opacity is 0.08–0.18. This
+  and its colour the signed MADN interval. The reference viewer scales the largest
+  pooled share to 92% of the plot width, with a 2-pixel minimum for a nonempty
+  pooled band or cap. Compare a pooled cap's width with the pooled body bands.
+  Individual objects use their own shared scale within the object columns.
+  The reference opacity is 0.08–0.18. This
   layer MAY be drawn above object marks at low opacity and SHALL ignore pointer events.
 - **Population by colour** SHALL draw a separate column labelled **Pooled** beside
   the objects. It SHALL use the same band width and percentage-to-colour mapping as
@@ -454,7 +473,7 @@ preserve the selected profile.
 | Body-band height | observed value range within that band |
 | Occupied region width | Proportional to the region's share in the width profile. Common horizontal width at the selected zoom in the colour profile. |
 | Body-band colour | Signed MADN interval in the width profile. Percentage of the object's samples in the band in the colour profile. |
-| Seat pad and topping | Shares below −3 and above +3 MADN respectively, drawn with the selected profile (§6). |
+| Seat pad and topping | Fixed-height caps below and above each body, including the pooled reference. Width or shade shows the share in that tail (§6). |
 | Solid line | object median |
 | Dashed line | pooled median |
 | Pooled reference | Faint background in **Population by width**, labelled adjacent column in **Population by colour** (§10). |
@@ -490,6 +509,9 @@ A conforming renderer satisfies:
    profile, counts and percentages are available as text (§4.2).
 9. No statistic is recomputed downstream that the payload already carries.
 10. A nonzero axis tick or breach value is never printed as `0.00` or `-0.00`.
+11. In both profiles, pooled and individual caps have the same fixed height at
+    every vertical zoom and clip setting. Only nonempty tails with visible
+    boundaries receive caps (§6).
 
 ---
 
@@ -582,6 +604,12 @@ Sections 3–4 define the band geometry and legend, §§6 and 9 apply the profil
 tails and clip continuations, §10 specifies the pooled reference, and §12.2
 defines the saved profile selection. Both profiles use JSON schema `1.1`.
 
+### 16.6 Display release v1.3.1
+
+Pooled tails now use the same fixed-height caps as individual tails (§§6 and 10).
+This replaces the fill from each pooled boundary to the display limit. The
+percentage scales, raw extrema, display limits and JSON schema `1.1` are unchanged.
+
 ## 17. Reference-implementation mapping
 
 The reference fleet viewer implements both display profiles. The Python rendering
@@ -590,16 +618,17 @@ helpers provide text and bitmap representations of a single object.
 - **Statistics:** `src/swi_iceberg/core.py` → `build_iceberg`, `IcebergGlyph` (frozen).
 - **Handoff and the two version axes:** `src/swi_iceberg/render.py` → `to_json` (gains
   `min`, `max` at v1.1; gains `display_version` at v1.1.1), `SPEC_VERSION = "1.1"`,
-  `DISPLAY_VERSION = "1.3"`. `src/swi_iceberg/__init__.py` re-exports both constants
-  and sets `__version__ = "1.3.0"`.
+  `DISPLAY_VERSION = "1.3.1"`. `src/swi_iceberg/__init__.py` re-exports both constants
+  and sets `__version__ = "1.3.1"`.
 - **Fleet renderer (reference):** `private/verify/src/devices-svg.ts` → `layoutOf`,
   `fullDomain`, `renderDevices`, `RenderOptions` (paired clip, roof and basement carpets,
   numeric raw-extreme labels, open-ended overlay curves with median annotations and
-  silent max/min curves). Exports `DISPLAY_VERSION = "1.3"`; `main.ts` reads the payload's
+  silent max/min curves). Exports `DISPLAY_VERSION = "1.3.1"`. `main.ts` reads the payload's
   `display_version` and shows an amber banner on mismatch.
-- **Live fleet view:** `SCADA/components/swi_view/iceberg-fleet.tsx` and
-  `SCADA/services/swi_view/analysis_queries.py` (pins both `PINNED_SPEC_VERSION` and
-  `PINNED_DISPLAY_VERSION`; IEC-104 and GOOSE share this renderer).
+- **Separate SCADA implementation.** In `nextjs_ws`, IEC-104 and GOOSE share
+  `SCADA/components/swi_view/iceberg-fleet.tsx`. Check `PINNED_SPEC_VERSION` and
+  `PINNED_DISPLAY_VERSION` in `SCADA/services/swi_view/analysis_queries.py`
+  for the editions used by that application.
 
 ---
 
@@ -612,4 +641,4 @@ naming which path falls under which license.
 > swi_iceberg Visual Specification — © 2026 Sven Pauline (copyright owner), associated with
 > Sheer Will Industry (SWI). Used under CC BY 4.0.
 
-**End of visual specification v1.3**
+**End of visual specification v1.3.1**

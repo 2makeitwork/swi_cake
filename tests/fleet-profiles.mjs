@@ -34,10 +34,39 @@ async function verifyProfiles() {
   async function waitForSource(name) {
     await waitFor(() => element("#chart svg") && element("#fleet-name").textContent.includes(name));
   }
+  function region(label) {
+    const mark = [...frame.contentDocument.querySelectorAll("#chart rect")].find(rect =>
+      rect.querySelector("title")?.textContent.startsWith(label + " · "));
+    expect(mark, "Missing region " + label);
+    return mark;
+  }
+  function checkUpperCaps() {
+    const pooled = region("Pooled · upper tail");
+    const device = region("right-skew · upper tail");
+    expect(!element("#chart").textContent.includes("Pooled · lower tail"), "An empty tail has a cap");
+    for (const cap of [pooled, device]) {
+      expect(cap.getBBox().height === 4,
+        cap.textContent + " has height " + cap.getBBox().height + " instead of 4 in " + profile());
+    }
+    if (profile() === "width") {
+      // Each cap uses its own distribution's body scale, even in the faint pooled background.
+      const relativeWidth = (cap, band) => cap.getBBox().width / region(band).getBBox().width;
+      expect(Math.abs(relativeWidth(pooled, "Pooled · -1 to 0 MADN") - 1026 / 3983) < 1e-5,
+        "Pooled cap width lost the pooled tail share");
+      expect(Math.abs(relativeWidth(device, "right-skew · -1 to 0 MADN") - 106 / 683) < 1e-5,
+        "Device cap width lost the device tail share");
+    } else {
+      expect(+pooled.dataset.share === 1026 / 10200 && +device.dataset.share === 106 / 1500,
+        "Tail colours should use each distribution's own sample count");
+      expect(pooled.getAttribute("fill") !== device.getAttribute("fill"), "Tail shades should differ");
+    }
+  }
 
   await waitForSource("devices.json");
   expect(profile() === "width", "A new dataset should open in the width profile");
+  checkUpperCaps();
   select("#display-profile", "colour");
+  checkUpperCaps();
   const bands = [...frame.contentDocument.querySelectorAll("#chart [data-share]")];
   expect(bands.length > 20 && new Set(bands.map(b => b.getAttribute("width"))).size === 1,
     "All occupied bands, caps and continuations should have the same width");
@@ -54,6 +83,21 @@ async function verifyProfiles() {
   select("#sel-data", "signed.json");
   await waitForSource("signed.json");
   expect(profile() === "width", "A new dataset inherited another dataset’s profile");
+  // Widen the clip so both pooled boundaries are inside the chart.
+  select("#tgl-clip", "10");
+  for (const mode of ["width", "colour"]) {
+    select("#display-profile", mode);
+    for (const side of ["upper", "lower"]) {
+      const cap = region("Pooled · " + side + " tail");
+      expect(cap.getBBox().height === 4, "The pooled " + side + " cap grew with the clip in " + mode);
+      expect(cap.textContent.includes("1 sample (0.05556% of 1800)"), "Incorrect readout for a single pooled sample");
+    }
+  }
+  select("#tgl-clip", "3");
+  const bounds = element("#chart svg").getBoundingClientRect();
+  element("#chart").dispatchEvent(new WheelEvent("wheel", { deltaY: -120, clientY: bounds.top + bounds.height / 2 }));
+  expect(!element('#chart [aria-label^="Pooled · upper tail"], #chart [aria-label^="Pooled · lower tail"]'),
+    "Zooming past the pooled boundaries should hide both caps");
   select("#sel-data", "devices.json");
   await waitForSource("devices.json");
   expect(profile() === "colour" && element("#tgl-curve-median").checked, "Saved settings were lost");

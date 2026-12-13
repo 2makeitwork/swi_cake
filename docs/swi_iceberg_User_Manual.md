@@ -1,6 +1,6 @@
 # swi_iceberg — User Manual
 
-**Software package usage · library version 1.3.0 (display 1.3, JSON schema 1.1)**
+**Software package usage · library version 1.3.1 (display 1.3.1, JSON schema 1.1)**
 
 **Package:** `swi_iceberg` (Python 3.10+, NumPy; no other runtime dependency)
 **Code license:** Apache-2.0 ([LICENSE-CODE](../LICENSE-CODE))
@@ -197,6 +197,16 @@ global median, faint bands = pooled reference clipped to the paired roof/basemen
 envelope (default 3 × the pooled median magnitude), red carets at either edge =
 objects whose raw samples pass that bound.
 
+The caps above and below the body are always 4 pixels high, including those
+in the pooled reference. Read the percentage from the width in **Population
+by width** or the shade in **Population by colour**. In this example, 1,026
+of 10,200 samples (10.06%) exceed the pooled median plus three pooled MADN.
+The upper cap for `right-skew` uses that device's own limit and sample count,
+so it represents 106 of 1,500 samples (7.07%). The faint background uses the
+width of the whole plot. To compare the two percentages directly, switch to
+**Population by colour** and use the shared legend. Read the numbers at the
+plot edges to find the actual extremes beyond the display limits.
+
 ### 7.2 Tooltips
 
 The **Display profile** selector offers **Population by width** (default) and
@@ -212,7 +222,7 @@ In the width profile, hovering an object column shows object · zone (σ̂) · s
 that object's total (topping / seat pad beyond ±3 σ̂). Hit-tested per column, so it
 works at any density.
 
-![tooltip](figures/manual_tooltip.png)
+![In Population by colour the tooltip for the upper cap of the Pooled column shows 1,026 samples, or 10.06% of 10,200.](figures/manual_tooltip.png)
 
 ### 7.3 Vertical zoom and panning
 
@@ -227,7 +237,7 @@ Toggle **median / max / min curves** independently, and **curves only** to hide 
 objects (slots preserved, never collapsed) leaving the step curves, background, and roof
 markers.
 
-![curves only](figures/manual_curves_only.png)
+![With curves only selected, the median and minimum curves appear over the pooled distribution.](figures/manual_curves_only.png)
 
 ### 7.5 Ultra compact view (large fleets)
 

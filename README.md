@@ -16,7 +16,7 @@ An iceberg summarizes one device’s measurements. Start at its solid median lin
 |---|---|
 | Vertical position and band height | Read the measured values on the shared axis. Each band extends from its lowest to its highest observed value. An empty band leaves a gap. |
 | Band width or shade | Read the percentage of this device’s samples in the band. In the default width profile, wider means a larger percentage and green through red identifies the bands from low to high. In the colour profile, darker means a larger percentage. |
-| Caps below and above the body | The lower cap (seat pad) and upper cap (topping) show the shares more than three MADN below or above the device’s median. Their height is fixed. |
+| Caps below and above the body | All caps have the same fixed height. Width or shade shows the percentage of samples more than three MADN below or above the median. Each device uses its own median, MADN and sample count. The pooled reference uses all samples together. |
 | Red caret and number at the plot edge | A raw minimum or maximum falls outside the fleet’s display limits. The number is the measured extreme. |
 
 The histograms below show where the same samples fall. For example, the two concentrations in `bimodal` appear as two broad parts of the iceberg with a narrow band between them.
@@ -34,6 +34,6 @@ Select **Display profile** in the viewer to redraw the same data. [Try Populatio
 
 ## Install and use
 
-From the repository root, install the Python package with `pip install -e .` (Python 3.10+ and NumPy). The package is version 1.3.0 and writes JSON schema 1.1. [User manual and Python examples](docs/swi_iceberg_User_Manual.md) · [Statistical specification](specification_swi_iceberg.md)
+From the repository root, install the Python package with `pip install -e .` (Python 3.10+ and NumPy). The package is version 1.3.1 and writes JSON schema 1.1. [User manual and Python examples](docs/swi_iceberg_User_Manual.md) · [Statistical specification](specification_swi_iceberg.md)
 
 © 2026 Sven Pauline, associated with Sheer Will Industry (SWI). [Citation](CITATION.cff) · [Specification and figures (CC BY 4.0)](LICENSE-SPEC) · [Code (Apache-2.0)](LICENSE-CODE)
