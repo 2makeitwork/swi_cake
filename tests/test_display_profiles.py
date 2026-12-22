@@ -40,3 +40,34 @@ def test_colour_tail_caps_and_collapsed_median():
     assert to_json(collapsed)["topping"] == 1
     with pytest.raises(ValueError, match="profile"):
         to_raster(collapsed, 9, 8, profile="other")
+
+
+def test_palette_maps_the_same_shares_in_bands_and_caps():
+    palette = np.array([[250, 230, 140], [10, 50, 80]], dtype=np.uint8)
+    four = build_iceberg([-100] * 25 + [-12] * 25 + [12] * 25 + [100] * 25)
+    default = to_raster(four, 151, 12, profile="colour")
+    custom = to_raster(four, 151, 12, profile="colour", palette=palette)
+    # 25% is halfway along the scale. Gaps and median keep their original colours.
+    expected = default.copy()
+    expected[(default == [81, 126, 156]).all(axis=2)] = [130, 140, 110]
+    np.testing.assert_array_equal(custom, expected)
+    np.testing.assert_array_equal(to_raster(four, 151, 12, profile="colour"), default)
+    np.testing.assert_array_equal(to_raster(four, 151, 12, palette=palette),
+                                  to_raster(four, 151, 12))
+    tails = build_iceberg([-70] * 10 + [-1] * 40 + [1] * 40 + [70] * 10)
+    raster = to_raster(tails, 60, 8, profile="colour", palette=palette)
+    assert (raster[:4] == [174, 173, 121]).all()
+    assert (raster[-4:] == [174, 173, 121]).all()
+    stops = [(246, 230, 140), (15, 143, 135), (9, 25, 66)]
+    image = to_raster(four, 151, 12, profile="colour", palette=stops)
+    assert (image[:, 0] == stops[1]).all(axis=1).sum() == 4
+
+
+@pytest.mark.parametrize("palette", [
+    [], [[0, 0, 0]], [[1, 2], [0, 0]], [[1, 2, 3], [0, 1]],
+    [[256, 0, 0], [0, 0, 0]], [[1, 0, 0], [0, 0, -1]],
+    [[0.5, 0, 0], [0, 0, 0]], ["white", "black"],
+])
+def test_invalid_palette(palette):
+    with pytest.raises(ValueError, match="palette"):
+        to_raster(build_iceberg(np.arange(100)), 60, 8, profile="colour", palette=palette)

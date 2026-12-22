@@ -69,4 +69,6 @@ For 27 other commands, SWI View found no confirmation within the matching window
 
 From the repository root, install the Python package with `pip install -e .` (Python 3.10+ and NumPy). The package is version 1.3.1 and writes JSON schema 1.1. [User manual and Python examples](docs/swi_iceberg_User_Manual.md) · [Statistical specification](specification_swi_iceberg.md)
 
+For a custom heat map, pass a light-to-dark RGB `palette` to Python’s `to_raster` or the SVG module’s `renderDevices` with the colour profile. Both use the existing blue scale when you omit the palette. [Python and JavaScript examples](docs/swi_iceberg_User_Manual.md#31-choosing-heat-map-colours)
+
 © 2026 Sven Pauline, associated with Sheer Will Industry (SWI). [Citation](CITATION.cff) · [Specification and figures (CC BY 4.0)](LICENSE-SPEC) · [Code (Apache-2.0)](LICENSE-CODE)

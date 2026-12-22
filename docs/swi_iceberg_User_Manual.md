@@ -209,6 +209,46 @@ image = to_raster(glyph, height_px=120, width_px=24, profile="colour")
   square-root percentage scale as the fleet viewer. Use the text rendering
   alongside a colour bitmap for the sample counts and percentages.
 
+### 3.1 Choosing heat map colours
+
+Pass `palette` with `profile="colour"` to set the colours for one drawing.
+Supply at least two RGB triples with integer channels from 0 to 255.
+Choose colours from light to dark so larger shares appear darker. Keep the
+lightest colour visible on white. Use the same palette for all groups you
+want to compare. Omitting it keeps the original blue scale. The default
+width profile ignores this option.
+
+```python
+palette = [(246, 230, 140), (106, 202, 136), (15, 143, 135),
+           (10, 75, 132), (9, 25, 66)]
+image = to_raster(glyph, 120, 24, profile="colour", palette=palette)
+```
+
+The [SVG drawing module](fleet/devices-svg.mjs) takes the same RGB values
+in `renderDevices`. Run this example as an ES module in the repository root
+with Node.js 24. The renderer reads the fleet data and returns SVG text.
+
+```js
+import { readFileSync, writeFileSync } from "node:fs";
+import { renderDevices } from "./docs/fleet/devices-svg.mjs";
+
+const fleet = JSON.parse(readFileSync("docs/fleet/devices.json", "utf8"));
+const palette = [[246,230,140], [106,202,136], [15,143,135], [10,75,132], [9,25,66]];
+const svg = renderDevices(fleet, { profile: "colour", palette });
+writeFileSync("heat-map.svg", svg);
+```
+
+The renderer interpolates the colours at equal intervals along the square
+root of the sample share. For five colours the stops represent 0%, 6.25%,
+25%, 56.25% and 100%. Bands, caps, continuations, the Pooled column and
+the legend all use that mapping. The palette leaves the JSON data unchanged.
+
+For a separate legend, pass `externalLegend: true` and import `shareScale`
+from the same module. Each entry in `shareScale(palette).stops` gives a
+gradient `offset` from 0 to 1 and a CSS `colour`. Place a tick for a percentage
+`p` at `Math.sqrt(p / 100)`. Use `shareColour(share, palette)` to look up
+one colour for a share between 0 and 1.
+
 ---
 
 ## 4. Streaming feed: `IcebergFeed`

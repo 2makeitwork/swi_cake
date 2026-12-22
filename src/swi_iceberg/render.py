@@ -10,7 +10,7 @@ Code is licensed under the Apache License, Version 2.0 (see LICENSE-CODE).
 from __future__ import annotations
 
 import math
-from typing import Any, Dict, Literal, Optional
+from typing import Any, Dict, Literal, Optional, Sequence
 
 import numpy as np
 
@@ -38,12 +38,27 @@ _SHADES = np.array([(215, 230, 235), (153, 191, 208), (81, 126, 156),
                     (35, 80, 107), (10, 37, 62)])
 
 
-def _share_colour(share: float) -> np.ndarray:
+def _checked_palette(palette: Sequence[Sequence[int]] | np.ndarray | None) -> np.ndarray:
+    if palette is None:
+        return _SHADES
+    message = "palette must contain at least two RGB triples with integer channels from 0 to 255"
+    try:
+        colours = np.asarray(palette)
+    except (ValueError, TypeError) as exc:
+        raise ValueError(message) from exc
+    if (colours.ndim != 2 or colours.shape[0] < 2 or colours.shape[1] != 3
+            or colours.dtype.kind not in "iu" or colours.min() < 0 or colours.max() > 255):
+        raise ValueError(message)
+    # Subtraction during interpolation must not wrap for unsigned RGB input.
+    return colours.astype(int, copy=False)
+
+
+def _share_colour(share: float, palette: np.ndarray) -> np.ndarray:
     """Interpolate the fleet's sequential palette on the square-root percentage scale."""
-    position = math.sqrt(share) * (len(_SHADES) - 1)
-    index = min(int(position), len(_SHADES) - 2)
-    return np.floor(_SHADES[index] + (position - index) *
-                    (_SHADES[index + 1] - _SHADES[index]) + 0.5).astype(np.uint8)
+    position = math.sqrt(share) * (len(palette) - 1)
+    index = min(int(position), len(palette) - 2)
+    return np.floor(palette[index] + (position - index) *
+                    (palette[index + 1] - palette[index]) + 0.5).astype(np.uint8)
 
 
 def _check_profile(profile: DisplayProfile) -> None:
@@ -92,12 +107,19 @@ def to_ascii(glyph: IcebergGlyph, width: int = 40, *, profile: DisplayProfile = 
 
 
 def to_raster(glyph: IcebergGlyph, height_px: int, width_px: int, min_visible_px: int = 1,
-              *, profile: DisplayProfile = "width") -> np.ndarray:
-    """Return the original 2D width bitmap or an RGB observed-range colour glyph."""
+              *, profile: DisplayProfile = "width",
+              palette: Sequence[Sequence[int]] | np.ndarray | None = None) -> np.ndarray:
+    """Return a 2D width bitmap or an RGB observed-range colour glyph.
+
+    For profile="colour", supply at least two light-to-dark RGB triples (0–255)
+    to replace the blue palette. Stops are equally spaced along sqrt(sample share).
+    The width profile ignores palette.
+    """
     _check_profile(profile)
     if height_px <= 0 or width_px <= 0:
         raise ValueError("height_px and width_px must be positive")
     if profile == "colour":
+        colours = _checked_palette(palette)
         raster = np.full((height_px, width_px, 3), 255, dtype=np.uint8)
         median_colour = (15, 23, 42)
         if glyph.mode == "collapsed":
@@ -113,11 +135,11 @@ def to_raster(glyph: IcebergGlyph, height_px: int, width_px: int, min_visible_px
 
         for i, share in enumerate(glyph.normalized):
             if share:
-                raster[row(glyph.band_hi[i]):row(glyph.band_lo[i]) + 1] = _share_colour(share)
+                raster[row(glyph.band_hi[i]):row(glyph.band_lo[i]) + 1] = _share_colour(share, colours)
         if cap and glyph.topping:
-            raster[:cap] = _share_colour(glyph.topping / glyph.n)
+            raster[:cap] = _share_colour(glyph.topping / glyph.n, colours)
         if cap and glyph.bottoming:
-            raster[-cap:] = _share_colour(glyph.bottoming / glyph.n)
+            raster[-cap:] = _share_colour(glyph.bottoming / glyph.n, colours)
         raster[row(glyph.median)] = median_colour
         return raster
 
