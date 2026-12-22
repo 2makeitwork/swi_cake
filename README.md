@@ -44,6 +44,8 @@ Look at the rightmost column, `C64`. Its black line is the lowest of the six, ye
 
 **Look above the plot.** The chart stops at three times the pooled median, **2.631 ms**. The red triangle marks a maximum beyond that limit. The number above it gives C64’s longest confirmation time, **11.21 ms**. The dark red bar at the top edge repeats the cap’s width. Both bars represent the same 1,773 replies. When a maximum exceeds the roof but the topping is empty, the triangle and maximum remain and the roof carpet is blank. [See both limits](docs/figures/visual_v11_roof_breach.svg)
 
+**Look below the plot** in the [offset example](docs/figures/visual_v11_overshoot.svg). All eight minima fall below the fleet basement, yet each seat pad is empty. The downward triangles and minima remain visible and the basement carpets are blank.
+
 ### Why is C64’s bar wider than C19’s?
 
 C64 has the larger share above its own upper boundary. C19’s boundary lies beyond the plot at **3.73 ms**, so its cap appears only at the top edge. When we count replies that took longer than **2.631 ms** for both controllers, C19 has the larger share.
@@ -67,7 +69,7 @@ For 27 other commands, SWI View found no confirmation within the matching window
 
 ## Install and use
 
-From the repository root, install the Python package with `pip install -e .` (Python 3.10+ and NumPy). The package is version 1.3.2 and writes JSON schema 1.1. [User manual and Python examples](docs/swi_iceberg_User_Manual.md) · [Statistical specification](specification_swi_iceberg.md)
+From the repository root, install the Python package with `pip install -e .` (Python 3.10+ and NumPy). The package is version 1.3.3 and writes JSON schema 1.1. [User manual and Python examples](docs/swi_iceberg_User_Manual.md) · [Statistical specification](specification_swi_iceberg.md)
 
 For a custom heat map, pass a light-to-dark RGB `palette` to Python’s `to_raster` or the SVG module’s `renderDevices` with the colour profile. Both use the existing blue scale when you omit the palette. [Python and JavaScript examples](docs/swi_iceberg_User_Manual.md#31-choosing-heat-map-colours)
 

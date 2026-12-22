@@ -1,6 +1,6 @@
 # swi_iceberg — User Manual
 
-**Software package usage · library version 1.3.2 (display 1.3.2, JSON schema 1.1)**
+**Software package usage · library version 1.3.3 (display 1.3.3, JSON schema 1.1)**
 
 **Package:** `swi_iceberg` (Python 3.10+, NumPy; no other runtime dependency)
 **Code license:** Apache-2.0 ([LICENSE-CODE](../LICENSE-CODE))
@@ -465,6 +465,12 @@ limits are −0.246 and +0.246 ms. C19’s median offset is +0.2985 ms. The blue
 step rises above the plot at C19 and returns at C20. Raising the multiplier
 to **×4** brings the C19 median inside the plot.
 
+Look below the plot at **×3**. All eight minima fall below the fleet basement of
+−0.246 ms. For example, C14’s minimum is −0.856 ms, well above its own lower
+boundary of −1.887 ms. Its seat pad is empty, so you see the downward triangle
+and the minimum without a basement carpet. The same holds for the other seven
+controllers in both profiles.
+
 ![C19’s median offset is above the upper display limit.](figures/visual_v11_overshoot.svg)
 
 ### 7.7 Changes in confirmation time
@@ -498,7 +504,8 @@ range. Use the fleet chart to compare absolute times across array controllers.
 
 From the repository root, run `PYTHONPATH=src python -m pytest tests -q` to check
 the captured examples, the zero-MAD case, JSON versions and both single-object rendering profiles.
-Run `node --test tests/roof-carpet.mjs` to check empty and occupied toppings in both profiles.
+Run `node --test tests/roof-carpet.mjs tests/basement-carpet.mjs` to check empty
+and occupied toppings and seat pads in both profiles.
 Run `node --test tests/fleet-profiles.mjs` to check the built viewer, including
 profile selection, saved view settings and switching datasets. The browser test
 uses Chrome. Set `CHROME_BIN` to use another Chromium executable.

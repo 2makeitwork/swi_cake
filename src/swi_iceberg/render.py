@@ -31,7 +31,7 @@ __all__ = ["to_ascii", "to_json", "to_raster", "SPEC_VERSION", "DISPLAY_VERSION"
 #                     for a different one, so a display-rule change cannot be silently
 #                     rendered by a stale interpretation.
 SPEC_VERSION = "1.1"
-DISPLAY_VERSION = "1.3.2"
+DISPLAY_VERSION = "1.3.3"
 
 DisplayProfile = Literal["width", "colour"]
 _SHADES = np.array([(215, 230, 235), (153, 191, 208), (81, 126, 156),

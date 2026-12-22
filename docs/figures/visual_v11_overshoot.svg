@@ -17,7 +17,6 @@
 <line x1="78" y1="484" x2="526" y2="484" stroke="#dc2626" stroke-width="2.5" />
 <defs><clipPath id="curve-clip"><rect x="78" y="-10000" width="448" height="10544" /></clipPath></defs>
 <rect x="91.39868502020201" y="96" width="29.202629959595996" height="8" fill="#7f1d1d"><title>C14 · roof continuation of upper tail · 1508 samples (29.12% of 5179)</title></rect>
-<rect x="105.5" y="486" width="1" height="8" fill="#15803d"><title>C14 · basement continuation of -2 to -1 MADN · 7 samples (0.1352% of 5179)</title></rect>
 <text x="106" y="539" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">C14</text>
 <text x="106" y="561" text-anchor="middle" font-size="13" fill="#475569">-0.04</text>
 <rect x="81.00928782303805" y="323.349593495935" width="49.98142435392391" height="160.65040650406502" fill="#65a30d" stroke="#fff" stroke-width="0.5"><title>C14 · -1 to 0 MADN · 2581 samples (49.84% of 5179)</title></rect>
@@ -25,7 +24,6 @@
 <line x1="80" y1="322.5772357723577" x2="132" y2="322.5772357723577" stroke="#0f172a" stroke-width="1.4" />
 <rect x="78" y="104" width="56" height="380" fill="transparent" data-obj="0" />
 <rect x="148.03282778069018" y="96" width="27.93434443861964" height="8" fill="#7f1d1d"><title>C15 · roof continuation of upper tail · 1440 samples (27.85% of 5170)</title></rect>
-<rect x="161.5" y="486" width="1" height="8" fill="#15803d"><title>C15 · basement continuation of -2 to -1 MADN · 10 samples (0.1934% of 5170)</title></rect>
 <text x="162" y="539" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">C15</text>
 <text x="162" y="561" text-anchor="middle" font-size="13" fill="#475569">0.03</text>
 <rect x="137.043379083136" y="276.2357723577236" width="49.91324183372801" height="207.7642276422764" fill="#65a30d" stroke="#fff" stroke-width="0.5"><title>C15 · -1 to 0 MADN · 2573 samples (49.77% of 5170)</title></rect>
@@ -33,7 +31,6 @@
 <line x1="136" y1="272.3739837398374" x2="188" y2="272.3739837398374" stroke="#0f172a" stroke-width="1.4" />
 <rect x="134" y="104" width="56" height="380" fill="transparent" data-obj="1" />
 <rect x="205.6919597721351" y="96" width="24.616080455729776" height="8" fill="#7f1d1d"><title>C16 · roof continuation of upper tail · 1266 samples (24.54% of 5158)</title></rect>
-<rect x="217.5" y="486" width="1" height="8" fill="#15803d"><title>C16 · basement continuation of -2 to -1 MADN · 15 samples (0.2908% of 5158)</title></rect>
 <text x="218" y="539" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">C16</text>
 <text x="218" y="561" text-anchor="middle" font-size="13" fill="#475569">0.12</text>
 <rect x="193.07281584182815" y="201.3170731707317" width="49.854368316343724" height="282.6829268292683" fill="#65a30d" stroke="#fff" stroke-width="0.5"><title>C16 · -1 to 0 MADN · 2564 samples (49.71% of 5158)</title></rect>
@@ -41,7 +38,6 @@
 <line x1="192" y1="200.9308943089431" x2="244" y2="200.9308943089431" stroke="#0f172a" stroke-width="1.4" />
 <rect x="190" y="104" width="56" height="380" fill="transparent" data-obj="2" />
 <rect x="263.0885053822899" y="96" width="21.82298923542016" height="8" fill="#7f1d1d"><title>C17 · roof continuation of upper tail · 1118 samples (21.76% of 5138)</title></rect>
-<rect x="273.5" y="486" width="1" height="8" fill="#15803d"><title>C17 · basement continuation of -2 to -1 MADN · 10 samples (0.1946% of 5138)</title></rect>
 <text x="274" y="539" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">C17</text>
 <text x="274" y="561" text-anchor="middle" font-size="13" fill="#475569">0.19</text>
 <rect x="249.0245843231484" y="151.1138211382114" width="49.950831353703215" height="332.8861788617886" fill="#65a30d" stroke="#fff" stroke-width="0.5"><title>C17 · -1 to 0 MADN · 2559 samples (49.81% of 5138)</title></rect>
@@ -49,7 +45,6 @@
 <line x1="248" y1="150.34146341463412" x2="300" y2="150.34146341463412" stroke="#0f172a" stroke-width="1.4" />
 <rect x="246" y="104" width="56" height="380" fill="transparent" data-obj="3" />
 <rect x="318.9224725318623" y="96" width="22.155054936275373" height="8" fill="#7f1d1d"><title>C18 · roof continuation of upper tail · 1137 samples (22.09% of 5147)</title></rect>
-<rect x="329.5" y="486" width="1" height="8" fill="#15803d"><title>C18 · basement continuation of -2 to -1 MADN · 10 samples (0.1943% of 5147)</title></rect>
 <text x="330" y="539" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">C18</text>
 <text x="330" y="561" text-anchor="middle" font-size="13" fill="#475569">0.22</text>
 <rect x="305.02928504763685" y="126.39837398373982" width="49.941429904726284" height="357.6016260162602" fill="#65a30d" stroke="#fff" stroke-width="0.5"><title>C18 · -1 to 0 MADN · 2563 samples (49.8% of 5147)</title></rect>
@@ -57,14 +52,12 @@
 <line x1="304" y1="122.53658536585368" x2="356" y2="122.53658536585368" stroke="#0f172a" stroke-width="1.4" />
 <rect x="302" y="104" width="56" height="380" fill="transparent" data-obj="4" />
 <rect x="375.9083314537458" y="96" width="20.18333709250845" height="8" fill="#7f1d1d"><title>C19 · roof continuation of upper tail · 1034 samples (20.12% of 5138)</title></rect>
-<rect x="385.5" y="486" width="1" height="8" fill="#15803d"><title>C19 · basement continuation of -2 to -1 MADN · 15 samples (0.2919% of 5138)</title></rect>
 <text x="386" y="539" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">C19</text>
 <text x="386" y="561" text-anchor="middle" font-size="13" fill="#475569">0.30</text>
 <rect x="361.07338349406837" y="104" width="49.85323301186323" height="380" fill="#65a30d" stroke="#fff" stroke-width="0.5"><title>C19 · -1 to 0 MADN · 2554 samples (49.71% of 5138)</title></rect>
 <line x1="360" y1="104" x2="412" y2="104" stroke="#0f172a" stroke-width="1.4" />
 <rect x="358" y="104" width="56" height="380" fill="transparent" data-obj="5" />
 <rect x="426.5293134365956" y="96" width="30.941373126808852" height="8" fill="#7f1d1d"><title>C20 · roof continuation of upper tail · 1591 samples (30.85% of 5157)</title></rect>
-<rect x="441.5" y="486" width="1" height="8" fill="#15803d"><title>C20 · basement continuation of -2 to -1 MADN · 16 samples (0.3103% of 5157)</title></rect>
 <text x="442" y="539" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">C20</text>
 <text x="442" y="561" text-anchor="middle" font-size="13" fill="#475569">-0.07</text>
 <rect x="417.09715380962996" y="345.7479674796748" width="49.80569238074008" height="138.2520325203252" fill="#65a30d" stroke="#fff" stroke-width="0.5"><title>C20 · -1 to 0 MADN · 2561 samples (49.66% of 5157)</title></rect>
@@ -72,7 +65,6 @@
 <line x1="416" y1="344.9756097560976" x2="468" y2="344.9756097560976" stroke="#0f172a" stroke-width="1.4" />
 <rect x="414" y="104" width="56" height="380" fill="transparent" data-obj="6" />
 <rect x="482.01479750778816" y="96" width="31.970404984423674" height="8" fill="#7f1d1d"><title>C21 · roof continuation of upper tail · 1642 samples (31.88% of 5151)</title></rect>
-<rect x="497.5" y="486" width="1" height="8" fill="#15803d"><title>C21 · basement continuation of -2 to -1 MADN · 7 samples (0.1359% of 5151)</title></rect>
 <text x="498" y="539" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">C21</text>
 <text x="498" y="561" text-anchor="middle" font-size="13" fill="#475569">-0.12</text>
 <rect x="473" y="384.3658536585366" width="50" height="99.6341463414634" fill="#65a30d" stroke="#fff" stroke-width="0.5"><title>C21 · -1 to 0 MADN · 2568 samples (49.85% of 5151)</title></rect>
