@@ -3,7 +3,7 @@
   "resolution": 1.0,
   "z_min": -3.0,
   "z_max": 3.0,
-  "display_version": "1.3.1",
+  "display_version": "1.3.2",
   "global": {
     "mode": "normal",
     "n": 247674,
@@ -61,7 +61,7 @@
     "min": 0.0,
     "max": 12.262,
     "spec_version": "1.1",
-    "display_version": "1.3.1"
+    "display_version": "1.3.2"
   },
   "devices": [
     {
@@ -121,7 +121,7 @@
       "min": 0.005,
       "max": 12.066,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C01",
       "description": "5,159 samples · median 1.0870 ms",
       "hist": {
@@ -224,7 +224,7 @@
       "min": 0.0,
       "max": 11.963,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C02",
       "description": "5,160 samples · median 1.0445 ms",
       "hist": {
@@ -327,7 +327,7 @@
       "min": 0.002,
       "max": 12.013,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C03",
       "description": "5,162 samples · median 0.9505 ms",
       "hist": {
@@ -430,7 +430,7 @@
       "min": 0.006,
       "max": 11.295,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C04",
       "description": "5,186 samples · median 0.7430 ms",
       "hist": {
@@ -533,7 +533,7 @@
       "min": 0.0,
       "max": 10.877,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C05",
       "description": "5,166 samples · median 0.6365 ms",
       "hist": {
@@ -636,7 +636,7 @@
       "min": 0.0,
       "max": 11.229,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C06",
       "description": "5,180 samples · median 0.6835 ms",
       "hist": {
@@ -739,7 +739,7 @@
       "min": 0.007,
       "max": 11.074,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C07",
       "description": "5,156 samples · median 0.6480 ms",
       "hist": {
@@ -842,7 +842,7 @@
       "min": 0.004,
       "max": 11.881,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C08",
       "description": "5,171 samples · median 1.0460 ms",
       "hist": {
@@ -945,7 +945,7 @@
       "min": 0.003,
       "max": 11.548,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C09",
       "description": "5,195 samples · median 0.9780 ms",
       "hist": {
@@ -1048,7 +1048,7 @@
       "min": 0.0,
       "max": 11.817,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C10",
       "description": "5,165 samples · median 0.8630 ms",
       "hist": {
@@ -1151,7 +1151,7 @@
       "min": 0.003,
       "max": 11.424,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C11",
       "description": "5,155 samples · median 0.7800 ms",
       "hist": {
@@ -1254,7 +1254,7 @@
       "min": 0.0,
       "max": 11.393,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C12",
       "description": "5,153 samples · median 0.7160 ms",
       "hist": {
@@ -1357,7 +1357,7 @@
       "min": 0.002,
       "max": 11.433,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C13",
       "description": "5,161 samples · median 0.7680 ms",
       "hist": {
@@ -1460,7 +1460,7 @@
       "min": 0.0,
       "max": 11.935,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C14",
       "description": "5,179 samples · median 0.8190 ms",
       "hist": {
@@ -1563,7 +1563,7 @@
       "min": 0.0,
       "max": 11.493,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C15",
       "description": "5,170 samples · median 0.8840 ms",
       "hist": {
@@ -1666,7 +1666,7 @@
       "min": 0.005,
       "max": 11.175,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C16",
       "description": "5,158 samples · median 0.9765 ms",
       "hist": {
@@ -1769,7 +1769,7 @@
       "min": 0.001,
       "max": 11.329,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C17",
       "description": "5,138 samples · median 1.0420 ms",
       "hist": {
@@ -1872,7 +1872,7 @@
       "min": 0.0,
       "max": 12.262,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C18",
       "description": "5,147 samples · median 1.0780 ms",
       "hist": {
@@ -1975,7 +1975,7 @@
       "min": 0.002,
       "max": 11.986,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C19",
       "description": "5,138 samples · median 1.1545 ms",
       "hist": {
@@ -2078,7 +2078,7 @@
       "min": 0.002,
       "max": 11.756,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C20",
       "description": "5,157 samples · median 0.7900 ms",
       "hist": {
@@ -2181,7 +2181,7 @@
       "min": 0.003,
       "max": 11.426,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C21",
       "description": "5,151 samples · median 0.7410 ms",
       "hist": {
@@ -2284,7 +2284,7 @@
       "min": 0.001,
       "max": 11.059,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C22",
       "description": "5,133 samples · median 0.7300 ms",
       "hist": {
@@ -2387,7 +2387,7 @@
       "min": 0.001,
       "max": 12.036,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C23",
       "description": "5,162 samples · median 1.0540 ms",
       "hist": {
@@ -2490,7 +2490,7 @@
       "min": 0.002,
       "max": 11.634,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C24",
       "description": "5,130 samples · median 0.9795 ms",
       "hist": {
@@ -2593,7 +2593,7 @@
       "min": 0.0,
       "max": 11.403,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C25",
       "description": "5,152 samples · median 0.9890 ms",
       "hist": {
@@ -2696,7 +2696,7 @@
       "min": 0.0,
       "max": 11.7,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C26",
       "description": "5,163 samples · median 0.7690 ms",
       "hist": {
@@ -2799,7 +2799,7 @@
       "min": 0.0,
       "max": 10.993,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C27",
       "description": "5,186 samples · median 0.7580 ms",
       "hist": {
@@ -2902,7 +2902,7 @@
       "min": 0.002,
       "max": 10.751,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C28",
       "description": "5,174 samples · median 0.7185 ms",
       "hist": {
@@ -3005,7 +3005,7 @@
       "min": 0.005,
       "max": 10.945,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C29",
       "description": "5,152 samples · median 0.6835 ms",
       "hist": {
@@ -3108,7 +3108,7 @@
       "min": 0.0,
       "max": 11.235,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C30",
       "description": "5,184 samples · median 0.7975 ms",
       "hist": {
@@ -3211,7 +3211,7 @@
       "min": 0.0,
       "max": 12.001,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C31",
       "description": "5,172 samples · median 0.7945 ms",
       "hist": {
@@ -3314,7 +3314,7 @@
       "min": 0.002,
       "max": 11.323,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C32",
       "description": "5,188 samples · median 0.9220 ms",
       "hist": {
@@ -3417,7 +3417,7 @@
       "min": 0.0,
       "max": 11.606,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C33",
       "description": "5,177 samples · median 1.0140 ms",
       "hist": {
@@ -3520,7 +3520,7 @@
       "min": 0.005,
       "max": 11.862,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C34",
       "description": "5,157 samples · median 1.0160 ms",
       "hist": {
@@ -3623,7 +3623,7 @@
       "min": 0.002,
       "max": 11.323,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C35",
       "description": "5,171 samples · median 0.7090 ms",
       "hist": {
@@ -3726,7 +3726,7 @@
       "min": 0.0,
       "max": 10.778,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C36",
       "description": "5,143 samples · median 0.7450 ms",
       "hist": {
@@ -3829,7 +3829,7 @@
       "min": 0.002,
       "max": 11.803,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C37",
       "description": "5,169 samples · median 0.8270 ms",
       "hist": {
@@ -3932,7 +3932,7 @@
       "min": 0.0,
       "max": 11.52,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C38",
       "description": "5,150 samples · median 0.8695 ms",
       "hist": {
@@ -4035,7 +4035,7 @@
       "min": 0.003,
       "max": 11.855,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C39",
       "description": "5,161 samples · median 1.0770 ms",
       "hist": {
@@ -4138,7 +4138,7 @@
       "min": 0.003,
       "max": 11.349,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C40",
       "description": "5,132 samples · median 0.7070 ms",
       "hist": {
@@ -4241,7 +4241,7 @@
       "min": 0.0,
       "max": 11.132,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C41",
       "description": "5,166 samples · median 0.7880 ms",
       "hist": {
@@ -4344,7 +4344,7 @@
       "min": 0.007,
       "max": 12.161,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C42",
       "description": "5,147 samples · median 0.9370 ms",
       "hist": {
@@ -4447,7 +4447,7 @@
       "min": 0.0,
       "max": 11.112,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C43",
       "description": "5,167 samples · median 0.7790 ms",
       "hist": {
@@ -4550,7 +4550,7 @@
       "min": 0.004,
       "max": 10.817,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C44",
       "description": "5,142 samples · median 0.7560 ms",
       "hist": {
@@ -4653,7 +4653,7 @@
       "min": 0.004,
       "max": 10.807,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C45",
       "description": "5,150 samples · median 0.7110 ms",
       "hist": {
@@ -4756,7 +4756,7 @@
       "min": 0.0,
       "max": 11.272,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C46",
       "description": "5,143 samples · median 0.6910 ms",
       "hist": {
@@ -4859,7 +4859,7 @@
       "min": 0.003,
       "max": 11.092,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C47",
       "description": "5,151 samples · median 0.7570 ms",
       "hist": {
@@ -4962,7 +4962,7 @@
       "min": 0.0,
       "max": 11.039,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C48",
       "description": "5,145 samples · median 0.9210 ms",
       "hist": {

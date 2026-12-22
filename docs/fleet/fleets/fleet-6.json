@@ -3,7 +3,7 @@
   "resolution": 1.0,
   "z_min": -3.0,
   "z_max": 3.0,
-  "display_version": "1.3.1",
+  "display_version": "1.3.2",
   "global": {
     "mode": "normal",
     "n": 31008,
@@ -61,7 +61,7 @@
     "min": 0.0,
     "max": 12.001,
     "spec_version": "1.1",
-    "display_version": "1.3.1"
+    "display_version": "1.3.2"
   },
   "devices": [
     {
@@ -121,7 +121,7 @@
       "min": 0.0,
       "max": 12.001,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C31",
       "description": "5,172 samples · median 0.7945 ms",
       "hist": {
@@ -224,7 +224,7 @@
       "min": 0.002,
       "max": 11.323,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C32",
       "description": "5,188 samples · median 0.9220 ms",
       "hist": {
@@ -327,7 +327,7 @@
       "min": 0.0,
       "max": 11.606,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C33",
       "description": "5,177 samples · median 1.0140 ms",
       "hist": {
@@ -430,7 +430,7 @@
       "min": 0.005,
       "max": 11.862,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C34",
       "description": "5,157 samples · median 1.0160 ms",
       "hist": {
@@ -533,7 +533,7 @@
       "min": 0.002,
       "max": 11.323,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C35",
       "description": "5,171 samples · median 0.7090 ms",
       "hist": {
@@ -636,7 +636,7 @@
       "min": 0.0,
       "max": 10.778,
       "spec_version": "1.1",
-      "display_version": "1.3.1",
+      "display_version": "1.3.2",
       "label": "C36",
       "description": "5,143 samples · median 0.7450 ms",
       "hist": {

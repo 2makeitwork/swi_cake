@@ -11,7 +11,7 @@ def test_width_remains_the_default():
                                   to_raster(glyph, 60, 12, profile="width"))
     assert to_ascii(glyph) == to_ascii(glyph, profile="width")
     assert to_raster(glyph, 60, 12).shape == (60, 12)
-    assert (to_json(glyph)["spec_version"], to_json(glyph)["display_version"]) == ("1.1", "1.3.1")
+    assert (to_json(glyph)["spec_version"], to_json(glyph)["display_version"]) == ("1.1", "1.3.2")
 
 
 def test_colour_uses_object_denominator_and_keeps_gaps():

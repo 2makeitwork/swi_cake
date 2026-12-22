@@ -2,7 +2,7 @@
 
 ## A Normative Rendering and Interaction Contract for the Iceberg Fleet
 
-**Design specification — version 1.3.1 (display model)**
+**Design specification — version 1.3.2 (display model)**
 
 **Introduced by:** Sven Pauline
 **Year:** 2026
@@ -43,7 +43,7 @@ they share.
 
 ### 0.1 Normative language
 
-The words **SHALL**, **SHOULD**, and **MAY** carry their usual meaning. A v1.3.1
+The words **SHALL**, **SHOULD**, and **MAY** carry their usual meaning. A v1.3.2
 renderer SHALL support both display profiles and apply the rules for the selected
 profile together with the rules common to both. Section 17 identifies the display
 edition implemented by the reference software.
@@ -128,7 +128,7 @@ Fields at v1.1:
 | `value` | collapsed-mode single value (equals `median`) |
 | **`min`, `max`** | **NEW v1.1** — the object's raw sample extremes, retained so the renderer can detect a shoot-through the pooled summary cannot express (§9) |
 | `spec_version` | the **handoff-contract (schema)** edition the payload conforms to (`"1.1"`) — bumps only when a data field changes |
-| `display_version` | edition of the drawing rules for the payload (`"1.3.1"` for this edition) |
+| `display_version` | edition of the drawing rules for the payload (`"1.3.2"` for this edition) |
 
 > **`mode: "normal"` is not the Gaussian normal distribution.** "Normal" here means only
 > the general case — a spread with a non-zero MADN — as opposed to `"collapsed"` (zero
@@ -155,7 +155,7 @@ the data was produced for. They move independently: a display-rule change bumps
 `display_version` and leaves `spec_version` (and the frozen statistics) untouched. A
 conforming renderer pins **both** and refuses — or visibly warns on — a payload whose
 `display_version` differs from the edition it implements, so a rendering change can never
-be silently drawn by a stale interpretation. Both v1.3.1 profiles read the same schema
+be silently drawn by a stale interpretation. Both v1.3.2 profiles read the same schema
 1.1 fields. The selected profile is a view setting (§12.2).
 
 ---
@@ -247,9 +247,9 @@ low tail; the handoff field is `bottoming`).
 
 Terminology used throughout these documents and the code comments: **topping** = the high
 tail beyond +3 MADN; **seat pad** = the low tail beyond −3 MADN (field `bottoming`);
-**roof carpet** = the topping's continuation drawn above the roof when the raw maximum
-passes the pooled clip (§9); **basement carpet** = the seat pad's continuation drawn
-below the basement when the raw minimum passes its pooled clip (§9).
+**roof carpet** = the continuation of a nonempty topping above the roof when the
+raw maximum exceeds the roof (§9). The **basement carpet** continues the seat pad
+or the lowest occupied band below the basement (§9).
 
 In normal mode, each object and the pooled reference SHALL use the **same fixed
 cap height**. The reference viewer draws a 4-pixel cap with a 1-pixel gap above
@@ -346,21 +346,23 @@ returns to −0.066 ms at C20. The red labels show the extremes of the offsets.
 
 ---
 
-## 9. Roof and basement breach marking (v1.2)
+## 9. Roof and basement breach marking (v1.3.2)
 
-An object whose **raw maximum exceeds the roof clip** has data the clipped body cannot
-show. The renderer SHALL mark it, and — new at v1.1 — **quantify** it.
+When an object's raw maximum exceeds the fleet roof, the renderer SHALL mark the
+column with a red triangle at the roof (a 2-pixel tick in a narrow column) and
+show the raw maximum above it. Both marks remain when the topping is empty.
 
-- **v1.0:** a red caret at the roof over the object's column (a 2-pixel tick when the slot
-  is too narrow for a caret). The reference draws this even in curves-only mode, because it
-  describes the data, not the glyph.
-- **v1.1 additions:**
-  1. A **numeric label** of the object's raw `max` above the roof, so the reader learns
-     *how far* past the clip it goes, not merely *that* it does.
-  2. A **roof carpet** is a continuation above the top edge of the plot. It is
-     drawn with the width and colour of the topping when present, otherwise of the
-     highest occupied body band. Its percentage is the share in that source region.
-     The existing payload does not give the count of samples beyond the pooled roof.
+The following rules apply in both profiles when the maximum exceeds the roof
+and glyphs are visible.
+
+- If `topping > 0`, the renderer SHALL draw a **roof carpet** above the roof
+  with the width and colour of the topping. Its share is `topping / n`.
+- If `topping == 0`, the renderer SHALL leave the roof carpet blank. It SHALL
+  NOT extend a body band above the roof.
+
+The fleet roof and the object's own upper boundary can differ. A maximum above
+the roof can still lie within the object's upper boundary. The payload does
+not include a count of samples above the fleet roof.
 
 The reference viewer draws each continuation 8 pixels high. A continuation
 marks a display limit, while a 4-pixel tail cap marks a distribution's own
@@ -369,16 +371,15 @@ boundary (§6). A single object can have both marks.
 The roof breach test SHALL be `max > roof + ε`, evaluated against the current
 `clipMultiple`-derived roof and answered from the contract's `max` field (§2).
 
-The **basement is the exact mirror**: when `min < basement − ε`, draw a downward caret
+When `min < basement − ε`, draw a downward caret at the **basement**
 (or a 2-pixel tick in a narrow slot), a numeric label of that object's raw `min` below
 the basement, and a fixed-height **basement carpet** protruding below it. It uses the
 width and colour of the seat pad when present, otherwise of the lowest occupied band.
 In both profiles a continuation repeats its source region and adds no samples to
-the population total. If there is no occupied region on that side to repeat, draw
-only the breach caret (or tick) and raw-extreme label. These markers remain visible
-in curves-only mode, except the carpets, which belong to the hidden glyphs. The numeric
-labels are the single labels of the raw max and min; the respective overlay curves add
-no duplicate numbers. Breach tests use payload fields and do not recompute extrema.
+the population total. If neither the seat pad nor any band is occupied, leave
+the basement carpet blank. In curves-only mode, keep the triangles (or ticks)
+and the labels for the maximum and minimum. Omit both carpets. The overlay curves
+must not duplicate these labels. Use the extrema from the payload for both tests.
 
 In the [example with six array controllers](specification_swi_iceberg.md#131-six-pv-array-controllers),
 C64 has 1,773 confirmation times above its own upper boundary and 1,455 above the
@@ -506,7 +507,8 @@ preserve the selected profile.
 | Dashed line | pooled median |
 | Pooled reference | Faint background in **Population by width**, labelled adjacent column in **Population by colour** (§10). |
 | Red border edge | pooled samples exceed that edge's clip |
-| **Roof caret + numeric max + roof carpet** | **this object's raw max exceeds the roof, and by how much** |
+| **Roof triangle and maximum** | The object's maximum exceeds the fleet roof. The label gives the maximum. |
+| **Roof carpet** | The share of samples in the topping. Empty toppings leave this space blank (§9). |
 | **Basement caret + numeric min + basement carpet** | **this object's raw min passes the basement, and by how much (v1.2)** |
 | **Out-of-window median point** | **an object’s median exceeds the visible window; its actual value is marked with a point** |
 | **Dashed placeholder box with `n`** | **object below the sample minimum (v1.1)** |
@@ -540,6 +542,9 @@ A conforming renderer satisfies:
 11. In both profiles, pooled and individual caps have the same fixed height at
     every vertical zoom and clip setting. Only nonempty tails with visible
     boundaries receive caps (§6).
+12. When the maximum exceeds the roof, the triangle or tick and maximum label
+    are independent of the topping. With glyphs visible, a roof carpet appears
+    only for a breach with a nonempty topping and represents `topping / n` (§9).
 
 ---
 
@@ -638,6 +643,12 @@ Pooled tails now use the same fixed-height caps as individual tails (§§6 and 1
 This replaces the fill from each pooled boundary to the display limit. The
 percentage scales, raw extrema, display limits and JSON schema `1.1` are unchanged.
 
+### 16.7 Display release v1.3.2
+
+An empty topping now leaves the roof carpet blank in both profiles. The triangle
+or tick at the roof and the maximum above it remain visible (§9). The basement
+rule, statistical calculations and JSON schema `1.1` are unchanged.
+
 ## 17. Reference-implementation mapping
 
 The reference fleet viewer implements both display profiles. The Python rendering
@@ -646,12 +657,12 @@ helpers provide text and bitmap representations of a single object.
 - **Statistics:** `src/swi_iceberg/core.py` → `build_iceberg`, `IcebergGlyph` (frozen).
 - **Handoff and the two version axes:** `src/swi_iceberg/render.py` → `to_json` (gains
   `min`, `max` at v1.1; gains `display_version` at v1.1.1), `SPEC_VERSION = "1.1"`,
-  `DISPLAY_VERSION = "1.3.1"`. `src/swi_iceberg/__init__.py` re-exports both constants
-  and sets `__version__ = "1.3.1"`.
+  `DISPLAY_VERSION = "1.3.2"`. `src/swi_iceberg/__init__.py` re-exports both constants
+  and sets `__version__ = "1.3.2"`.
 - **Fleet renderer (reference):** `private/verify/src/devices-svg.ts` → `layoutOf`,
   `fullDomain`, `renderDevices`, `RenderOptions` (paired clip, roof and basement carpets,
   numeric raw-extreme labels, open-ended overlay curves with median annotations and
-  silent max/min curves). Exports `DISPLAY_VERSION = "1.3.1"`. `main.ts` reads the payload's
+  silent max/min curves). Exports `DISPLAY_VERSION = "1.3.2"`. `main.ts` reads the payload's
   `display_version` and shows an amber banner on mismatch.
 - **Separate SCADA implementation.** In `nextjs_ws`, IEC-104 and GOOSE share
   `SCADA/components/swi_view/iceberg-fleet.tsx`. Check `PINNED_SPEC_VERSION` and
@@ -669,4 +680,4 @@ naming which path falls under which license.
 > swi_iceberg Visual Specification — © 2026 Sven Pauline (copyright owner), associated with
 > Sheer Will Industry (SWI). Used under CC BY 4.0.
 
-**End of visual specification v1.3.1**
+**End of visual specification v1.3.2**

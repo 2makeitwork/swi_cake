@@ -1,6 +1,6 @@
 # swi_iceberg — User Manual
 
-**Software package usage · library version 1.3.1 (display 1.3.1, JSON schema 1.1)**
+**Software package usage · library version 1.3.2 (display 1.3.2, JSON schema 1.1)**
 
 **Package:** `swi_iceberg` (Python 3.10+, NumPy; no other runtime dependency)
 **Code license:** Apache-2.0 ([LICENSE-CODE](../LICENSE-CODE))
@@ -389,6 +389,11 @@ above C64’s own upper boundary, or 34.31% of 5,168. The dark red bar at the
 plot edge repeats that share. See the [worked comparison](../specification_swi_iceberg.md#131-six-pv-array-controllers)
 for the counts above a common time limit.
 
+A maximum can exceed the fleet roof and still be within the controller’s own
+upper boundary. In that case the topping is empty. The red triangle and the
+maximum remain visible, and the space for the roof carpet is blank in both
+profiles.
+
 ### 7.2 Choosing a display profile and reading tooltips
 
 On a 32-inch 4K monitor, try **Population by width** (the default) for about
@@ -493,6 +498,7 @@ range. Use the fleet chart to compare absolute times across array controllers.
 
 From the repository root, run `PYTHONPATH=src python -m pytest tests -q` to check
 the captured examples, the zero-MAD case, JSON versions and both single-object rendering profiles.
+Run `node --test tests/roof-carpet.mjs` to check empty and occupied toppings in both profiles.
 Run `node --test tests/fleet-profiles.mjs` to check the built viewer, including
 profile selection, saved view settings and switching datasets. The browser test
 uses Chrome. Set `CHROME_BIN` to use another Chromium executable.
