@@ -53,11 +53,24 @@ async function verifyProfiles(recorded) {
       return left + width / 2;
     };
     const spacing = centre(".3") - centre(".2");
-    expect(element("#tgl-ultraw").max === "25" && element("#ultraw-readout").textContent === slot + "px" &&
+    expect(element("#tgl-ultraw").max === "100" && element("#ultraw-readout").textContent === slot + "px" &&
       Math.abs(spacing - slot) < 0.01, mw + " MW " + profile() + " drew " + spacing + " px, expected " + slot);
     const labels = [...frame.contentDocument.querySelectorAll("#chart svg text")].map(t => t.textContent.trim());
     for (const label of mw === 180 ? [".2", ".15", ".32", ".36"] : [".21"]) {
       expect(labels.includes(label), mw + " MW is missing device label " + label);
+    }
+    if (slot === 100) {
+      const names = [...frame.contentDocument.querySelectorAll("#chart svg text")]
+        .filter(t => /^\.\d+$/.test(t.textContent));
+      expect(names.length === (mw === 180 ? 48 : 72), "Missing device labels at 100 px");
+      const chart = element("#chart");
+      chart.scrollLeft = chart.scrollWidth;
+      const last = names.at(-1).getBoundingClientRect();
+      const bounds = chart.getBoundingClientRect();
+      expect(chart.scrollLeft > 0 && last.left >= bounds.left && last.right <= bounds.right &&
+        Math.abs(last.left + last.width / 2 - centre(names.at(-1).textContent)) < 0.1,
+        "The last device label should be reachable and centred below its column");
+      chart.scrollLeft = 0;
     }
     expect(!/NaN|undefined/.test(element("#chart svg").outerHTML), "Invalid chart value at " + mw + " MW");
     expect(!element("[data-replies]"), "Paper datasets should show summaries only");
@@ -176,19 +189,29 @@ async function verifyProfiles(recorded) {
   select("#display-profile", "colour");
   await checkPlant(180, "colour", 3, 25);
   checkInspection();
+  select("#tgl-ultraw", "100");
+  await checkPlant(180, "colour", 3, 100);
+  select("#display-profile", "width");
+  await checkPlant(180, "width", 3, 100);
+  select("#display-profile", "colour");
+  checkInspection();
   select("#sel-data", "250MW.json");
   await checkPlant(250, "width", 5, 12);
+  select("#tgl-ultraw", "100");
+  await checkPlant(250, "width", 5, 100);
   select("#display-profile", "colour");
+  await checkPlant(250, "colour", 5, 100);
   const upper = paperMark(".21", "topping");
   expect(upper && +upper.dataset.share === 1034 / 5138, "Wrong .21 topping at 250 MW");
+  select("#tgl-ultraw", "12");
   select("#display-profile", "width");
   select("#tgl-clip", "6");
   select("#sel-data", "180MW.json");
-  await checkPlant(180, "colour", 3, 25);
+  await checkPlant(180, "colour", 3, 100);
   select("#sel-data", "250MW.json");
   await checkPlant(250, "width", 6, 12);
   await openSource("180MW.json");
-  await checkPlant(180, "colour", 3, 25);
+  await checkPlant(180, "colour", 3, 100);
   select("#tgl-ultraw", "14");
   await checkPlant(180, "colour", 3, 14);
   checkInspection();

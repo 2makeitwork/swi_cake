@@ -463,7 +463,8 @@ maxima. Each curve changes value at the next array controller’s position.
 
 Open **Column width, measuring line, display limits and filters** in either
 plant view. Enable **ultra compact view** and set **px per object** from
-1 to 25. The number beside the slider includes horizontal zoom. Under
+1 to 100. The number beside the slider includes horizontal zoom. Use the
+horizontal scrollbar to reach devices beyond the right edge. Under
 **Display profile**, switch between **Population by width** and **Heat map**
 without changing the spacing.
 
