@@ -35,6 +35,76 @@ async function verifyProfiles(recorded) {
   async function waitForSource(name) {
     await waitFor(() => element("#chart svg") && element("#fleet-name").textContent.includes(name));
   }
+  async function openSource(name) {
+    const loaded = new Promise(resolve => frame.addEventListener("load", resolve, { once: true }));
+    frame.src = "/fleet/?data=" + name;
+    await loaded;
+  }
+  async function checkPlant(mw, expectedProfile, clip, slot) {
+    await waitFor(() => element("#sel-data")?.value === mw + "MW.json" && element("#chart svg"));
+    const option = element("#sel-data").selectedOptions[0].textContent;
+    expect(option.replace(/\s/g, "").toLowerCase().includes(mw + "mw"), "Wrong plant label: " + option);
+    expect(profile() === expectedProfile && element("#tgl-clip").value === String(clip) &&
+      element("#tgl-ultra").checked && element("#tgl-ultraw").value === String(slot),
+      mw + " MW should show " + expectedProfile + " with clip " + clip + " and slot " + slot);
+    const labels = [...frame.contentDocument.querySelectorAll("#chart svg text")].map(t => t.textContent.trim());
+    for (const label of mw === 180 ? [".2", ".15", ".32", ".36"] : [".21"]) {
+      expect(labels.includes(label), mw + " MW is missing device label " + label);
+    }
+    expect(!/NaN|undefined/.test(element("#chart svg").outerHTML), "Invalid chart value at " + mw + " MW");
+    expect(!element("[data-replies]"), "Paper datasets should show summaries only");
+  }
+  function paperMark(device, region) {
+    return element('#chart [data-device="' + device + '"][data-region="' + region + '"]');
+  }
+  function checkInspection() {
+    const topping = paperMark(".2", "topping");
+    const roof = paperMark(".2", "roof");
+    const band = paperMark(".15", "2");
+    expect(topping && roof && +topping.dataset.share === 94 / 493 && +roof.dataset.share === 94 / 493,
+      ".2 should have 94 of 493 samples in its topping and roof carpet");
+    expect(band && +band.dataset.share === 242 / 494, "Wrong .15 lower inner band");
+    expect(!paperMark(".15", "topping") && !paperMark(".15", "roof"),
+      "An empty .15 topping should leave the roof carpet blank");
+    const tooltip = element("#tooltip");
+    function checkTip(action) {
+      const text = tooltip.textContent.toLowerCase();
+      expect(!tooltip.classList.contains("hidden") &&
+        [".2", "topping", "94", "493", "19.07%", "ms"].every(word => text.includes(word)),
+        action + " should show the .2 topping in " + profile() + ": " + text);
+    }
+    expect(topping.tabIndex === 0, "The topping should be reachable by keyboard");
+    topping.focus();
+    checkTip("Keyboard focus");
+    band.focus();
+    expect(tooltip.textContent.includes(".15") && tooltip.textContent.includes("242"),
+      "Focus should move to the .15 band");
+    band.blur();
+    expect(tooltip.classList.contains("hidden"), "Blur should dismiss the tooltip");
+    // Hit-test the painted mark so a transparent layer cannot silently intercept the pointer.
+    topping.scrollIntoView({ block: "center", inline: "nearest" });
+    const { left, top, width, height } = topping.getBoundingClientRect();
+    const clientX = left + width / 2, clientY = top + height / 2;
+    const target = frame.contentDocument.elementFromPoint(clientX, clientY);
+    expect(target, ".2 topping is outside the visible chart");
+    target.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX, clientY }));
+    checkTip("Hover");
+    const outer = paperMark(".2", "5");
+    expect(outer.getAttribute("aria-label").includes("322.757–328.218 ms"),
+      "Hover should give the observed range, not the interval boundaries");
+    const gapY = (top + height + outer.getBoundingClientRect().top) / 2;
+    const gap = frame.contentDocument.elementFromPoint(clientX, gapY);
+    gap.dispatchEvent(new MouseEvent("mousemove", {bubbles: true, clientX, clientY: gapY}));
+    expect(tooltip.classList.contains("hidden"), "No samples occupy the gap below .2’s topping");
+    if (profile() === "colour") {
+      expect(element("#display-profile").selectedOptions[0].textContent === "Heat map",
+        "Use the heat map name from the paper");
+      expect(element("#colour-key .share-gradient").style.background.includes("255, 248, 195"),
+        "The key should use the heat map colours from the paper");
+      expect(roof.getAttribute("fill") === topping.getAttribute("fill"),
+        "Carpet and topping must show the same share");
+    }
+  }
   function region(label) {
     const mark = [...frame.contentDocument.querySelectorAll("#chart rect")].find(rect =>
       rect.querySelector("title")?.textContent.startsWith(label + " · "));
@@ -91,6 +161,27 @@ async function verifyProfiles(recorded) {
     }
   }
 
+  await checkPlant(180, "width", 3, 16);
+  checkInspection();
+  select("#display-profile", "colour");
+  checkInspection();
+  select("#tgl-ultraw", "14");
+  select("#sel-data", "250MW.json");
+  await checkPlant(250, "width", 5, 12);
+  select("#display-profile", "colour");
+  const upper = paperMark(".21", "topping");
+  expect(upper && +upper.dataset.share === 1034 / 5138, "Wrong .21 topping at 250 MW");
+  select("#display-profile", "width");
+  select("#tgl-clip", "6");
+  select("#sel-data", "180MW.json");
+  await checkPlant(180, "colour", 3, 14);
+  select("#sel-data", "250MW.json");
+  await checkPlant(250, "width", 6, 12);
+  await openSource("180MW.json");
+  await checkPlant(180, "colour", 3, 14);
+  checkInspection();
+
+  await openSource("array_controllers.json");
   await waitForSource("array_controllers.json");
   expect(profile() === "width", "A new dataset should open in the width profile");
   expect(recorded.length === 58 && element("#reply-summary").textContent.includes("58 replies from 27 array controllers"),
@@ -230,13 +321,11 @@ async function verifyProfiles(recorded) {
   expect(profile() === "colour" && element("#tgl-curve-median").checked, "Saved settings were lost");
   expect(saved().min === min && saved().max === max, "Switching datasets changed the vertical range");
   // Start a new document with no profile or controls in the URL.
-  const loaded = new Promise(resolve => frame.addEventListener("load", resolve, { once: true }));
-  frame.src = "/fleet/?data=devices.json";
-  await loaded;
+  await openSource("devices.json");
   await waitForSource("devices.json");
   expect(profile() === "colour" && element("#tgl-curve-median").checked, "Refresh lost the saved choices");
   expect(saved().min === min && saved().max === max, "Refresh changed the vertical range");
-  frame.src = "/fleet/?data=collectors.json";
+  await openSource("collectors.json");
   await waitForSource("array_controllers.json");
   expect(element("#tgl-clip").value === "5" && element("#chart").scrollLeft === 300,
     "Previous preview link lost display settings " + localStorage.getItem("swi-iceberg-view:collectors.json"));
@@ -246,6 +335,7 @@ async function verifyProfiles(recorded) {
 test("both fleet profiles use the same data and preserve the selected view", async t => {
   const contentTypes = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".css": "text/css" };
   let deviceRequests = 0;
+  let requests180 = 0, requests250 = 0;
   const times = JSON.parse(gunzipSync(await readFile(
     new URL("../examples/array_controller_confirmation_times_us.json.gz", import.meta.url))));
   const recorded = Object.entries(times).flatMap(([label, values]) =>
@@ -261,6 +351,8 @@ test("both fleet profiles use the same data and preserve the selected view", asy
     }
     if (!/^\/fleet\/[\w./-]*$/.test(path)) { response.writeHead(404).end(); return; }
     if (path === "/fleet/devices.json") deviceRequests++;
+    if (path === "/fleet/180MW.json") requests180++;
+    if (path === "/fleet/250MW.json") requests250++;
     const file = path.endsWith("/") ? path + "index.html" : path;
     try {
       const data = await readFile(new URL("../docs" + file, import.meta.url));
@@ -279,4 +371,6 @@ test("both fleet profiles use the same data and preserve the selected view", asy
   ], { timeout: 45000 });
   assert.equal(stdout.match(/<output id="result">([^<]*)<\/output>/)?.[1], "PASS");
   assert.equal(deviceRequests, 2, "Only initial load and full refresh should fetch devices.json");
+  assert.equal(requests180, 2, "Only initial load and full refresh should fetch 180MW.json");
+  assert.equal(requests250, 1, "Switching back to the 250 MW plant should reuse its data");
 });

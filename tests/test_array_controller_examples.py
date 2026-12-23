@@ -26,13 +26,40 @@ def confirmation_times():
         return {label: np.asarray(values) for label, values in json.load(source).items()}
 
 
-def test_rebuild_all_fleets_table_and_histogram(tmp_path):
+def test_rebuild_recorded_examples_table_and_histogram(tmp_path):
     subprocess.run([sys.executable, "examples/array_controllers.py", str(tmp_path)],
                    cwd=ROOT, check=True)
     files = {path.relative_to(DOCS) for path in (DOCS / "fleet").rglob("*.json")}
-    assert {path.relative_to(tmp_path) for path in tmp_path.rglob("*.json")} == files
-    for path in [*files, Path(CSV), Path(HISTOGRAM)]:
+    # The viewer also serves two independent summary files from the paper.
+    paper = {Path("fleet/180MW.json"), Path("fleet/250MW.json")}
+    generated = {path.relative_to(tmp_path) for path in tmp_path.rglob("*.json")}
+    assert generated.isdisjoint(paper) and generated | paper == files
+    for path in [*generated, Path(CSV), Path(HISTOGRAM)]:
         assert (tmp_path / path).read_bytes() == (DOCS / path).read_bytes(), path
+
+
+def test_plant_examples_contain_only_fleet_and_device_summaries():
+    fields = set("""
+        band_hi band_lo bottoming display_version edges lower madn max median min mode
+        n normalized population resolution spec_version topping upper value z_max z_min
+    """.split())
+    for mw, count, total in [(180, 48, 23705), (250, 72, 371650)]:
+        fleet = payload(f"{mw}MW.json")
+        assert set(fleet) == {"description", "devices", "global", "display_version",
+                              "resolution", "z_max", "z_min"}
+        assert fleet["description"] == f"{mw} MW PV plant · ACT–ACTCON delay (ms)"
+        devices = fleet["devices"]
+        assert len(devices) == len({d["label"] for d in devices}) == count
+        assert sum(d["n"] for d in devices) == fleet["global"]["n"] == total
+        assert set(fleet["global"]) == fields
+        for d in devices:
+            assert set(d) == fields | {"label", "description"}
+            assert d["label"].startswith(".") and d["label"][1:].isdigit()
+            assert d["description"] == "Device " + d["label"]
+        for d in [*devices, fleet["global"]]:
+            assert len(d["population"]) == 6
+            assert d["bottoming"] + sum(d["population"]) + d["topping"] == d["n"]
+            np.testing.assert_allclose(d["normalized"], np.array(d["population"]) / d["n"])
 
 
 def test_capture_and_pooled_references():

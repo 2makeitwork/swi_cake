@@ -314,7 +314,27 @@ repository root, then open <http://127.0.0.1:8123/fleet/>.
 python -m http.server 8123 --bind 127.0.0.1 --directory docs
 ```
 
-The viewer reads static files. To reproduce the JSON files, profile CSV
+The viewer opens on the **180 MW PV plant** with 48 devices and 23,705 samples.
+Select **250 MW PV plant** for 72 devices and 371,650 samples. Under
+**Display profile**, choose **Population by width** or **Heat map**.
+The two plants use the same colour scale. Each percentage uses the sample
+count for that device. The **Pooled** column uses all samples in that fleet.
+
+In the [180 MW heat map](https://swi-iceberg.swi-energy.com/fleet/?data=180MW.json&profile=colour),
+hover over the topping at .2 or its roof carpet. Both show 94 of 493 samples
+(19.07%). The upper band below the gap has just two samples (0.41%).
+At .15 the maximum exceeds the fleet roof, but the topping is empty.
+Only the triangle and maximum appear there. The roof carpet stays blank.
+
+Hover, tap or use Tab to read a band’s observed range. A topping or seat pad
+shows its cutoff. The full range and median refer to the entire device or
+pooled sample. In the body, the pointer reading gives the value at the
+cursor and its distance from the median in MADN units. The band count and
+share stay the same when you zoom. The plant files contain summaries only.
+
+### Earlier examples with individual replies
+
+The viewer reads static files. To reproduce the earlier examples, profile CSV
 and full-range histogram from the saved confirmation times, use the installed
 package and the [example script](../examples/array_controllers.py).
 
@@ -339,7 +359,7 @@ record is proxied through Cloudflare, set SSL/TLS to "Full (strict)" and enable
 "Always Use HTTPS"; GitHub issues its own certificate for the hostname, so leave the
 record un-proxied until that certificate exists.
 
-The viewer opens on **All 72 array controllers**. In the [full fleet](https://swi-iceberg.swi-energy.com/fleet/?data=array_controllers.json&ultra=1&slot=8&clip=5),
+In the [earlier example with all 72 array controllers](https://swi-iceberg.swi-energy.com/fleet/?data=array_controllers.json&ultra=1&slot=8&clip=5),
 the upper chart shows **58 individual replies from 27 array controllers**.
 Each took at least **11.545 ms**, ten times C19’s median. The three red
 dots belong to C19. Hover over a dot or focus it with Tab to read the
@@ -354,13 +374,12 @@ Hiding a controller also hides its dots and updates the reply count.
 Vertical zoom, the measuring line and the display limits apply to the
 lower chart. The upper chart keeps its own time scale.
 
-The [full fleet file](fleet/array_controllers.json) and the other examples
-of measured confirmation times include the qualifying replies in
+The [earlier full fleet file](fleet/array_controllers.json) and its subsets include the qualifying replies in
 `long_replies.times_us`, grouped by column label in integer microseconds.
 The 300-column view places each reply above its group. The charts of
 changes and offsets show derived values and omit the dots.
 
-**Random subset** chooses one of the [15 saved subsets](fleet/fleets/index.json).
+In these earlier examples, **Random subset** chooses one of the [15 saved subsets](fleet/fleets/index.json).
 Twelve files each contain six consecutive array controllers. The other three each
 omit a different group of 24 from the full fleet. All subsets keep the same
 array controller identifiers and recalculate their pooled distribution. The page

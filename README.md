@@ -1,5 +1,7 @@
 # swi_iceberg — the iceberg fleet
 
+[Open Iceberg Fleet](https://swi-iceberg.swi-energy.com/fleet/) or go straight to the heat map for the [180 MW plant](https://swi-iceberg.swi-energy.com/fleet/?data=180MW.json&profile=colour) or the [250 MW plant](https://swi-iceberg.swi-energy.com/fleet/?data=250MW.json&profile=colour). Hover over a band or use Tab to read its delay range, count and percentage.
+
 **Should I send someone to service array controller C19?** In five hours I recorded 5,138 replies from C19. Three took more than ten times its median confirmation time.
 
 At this photovoltaic (PV) plant, the automatic generation control system sends each of **72 array controllers** its own power target. Think of a ping. I measure **confirmation time** from the moment each command goes out until the matching positive reply comes back.
