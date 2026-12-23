@@ -48,7 +48,7 @@ print(glyph.n, glyph.median, glyph.population.tolist(), glyph.topping)
 | Argument | Meaning | Default |
 |---|---|---|
 | `values` | any array-like of numbers (signed domains allowed) | — |
-| `resolution` | band width in MADN (σ̂) units | `1.0` → six bands over ±3 |
+| `resolution` | band width in MADN (Δ) units | `1.0` → six bands over ±3 |
 | `z_min`, `z_max` | clipping envelope in MADN units | `-3.0`, `3.0` |
 
 Returns an immutable `IcebergGlyph`:

@@ -151,7 +151,7 @@ Define the median absolute deviation
 and normalize it for consistency under a Gaussian reference:
 
 \[
-\hat{\sigma}_i = \operatorname{MADN}_i = 1.4826 \cdot \operatorname{MAD}_i.
+\Delta_i = \operatorname{MADN}_i = 1.4826 \cdot \operatorname{MAD}_i.
 \]
 
 The factor \(1.4826\) makes MADN a consistent estimator of the standard deviation
@@ -161,7 +161,7 @@ breakdown point and does not assume normality. Each observation receives a robus
 score
 
 \[
-z = \frac{x - m_i}{\hat{\sigma}_i} \qquad (\hat{\sigma}_i > 0).
+z = \frac{x - m_i}{\Delta_i} \qquad (\Delta_i > 0).
 \]
 
 > Where this quantity carries a local name — for example the historical **"SWI
@@ -173,7 +173,7 @@ z = \frac{x - m_i}{\hat{\sigma}_i} \qquad (\hat{\sigma}_i > 0).
 The central body is bounded by the \(\pm 3\) MADN interval
 
 \[
-L_i \equiv m_i - 3\hat{\sigma}_i, \qquad U_i \equiv m_i + 3\hat{\sigma}_i.
+L_i \equiv m_i - 3\Delta_i, \qquad U_i \equiv m_i + 3\Delta_i.
 \]
 
 These limits are the iceberg's waterline: observations inside are placed by their
@@ -293,7 +293,7 @@ X_G = X_1 \mathbin{\Vert} X_2 \mathbin{\Vert} \cdots \mathbin{\Vert} X_K,
 \]
 \[
 M = \operatorname{median}(X_G), \qquad
-\hat{\Sigma} = 1.4826 \cdot \operatorname{median}_{x \in X_G}|x - M|.
+\Delta = 1.4826 \cdot \operatorname{median}_{x \in X_G}|x - M|.
 \]
 
 The display model uses the pooled median, pooled MADN and pooled raw extremes to
@@ -398,7 +398,7 @@ These are the invariants of the **statistical model**; the invariants a conformi
    \(\pm3\)). Each band records its count and, when occupied, its observed value range.
 5. The body is clipped to the envelope; out-of-envelope observations are retained
    as bottoming/topping, never discarded.
-6. Bands are positioned at absolute value \(m_i + z\hat{\sigma}_i\), so swi_icebergs
+6. Bands are positioned at absolute value \(m_i + z\Delta_i\), so swi_icebergs
    float on a shared axis.
 7. Each region's normalized population is its count divided by \(N_i\), the total
    sample count for that object.
@@ -442,7 +442,7 @@ These are the invariants of the **statistical model**; the invariants a conformi
 |---|---|
 | \(N_i = 0\) (empty category) | Draw nothing or a placeholder; never divide by zero. |
 | \(N_i < 100\) | Below the canonical minimum: no swi_iceberg, prompt the user (MADN is unstable for small \(n\)). |
-| \(\hat{\sigma}_i = 0\) | Collapse to a single line at the median; count samples strictly above and below it in topping and bottoming. Do not inject an artificial epsilon. |
+| \(\Delta_i = 0\) | Collapse to a single line at the median; count samples strictly above and below it in topping and bottoming. Do not inject an artificial epsilon. |
 | Empty body band | \(p=0\). Both profiles leave a gap (an explicit gap marker is optional). |
 | Occupied tail | The cap at the object's corresponding envelope boundary uses the tail's share of all its samples. |
 | Strongly multimodal data | A band stores population and occupied range but not internal gaps; two clusters at opposite ends of a band read the same as continuous fill there. The swi_iceberg is a robust summary, not a full density estimate. |
@@ -497,7 +497,7 @@ formal literature and patent search should accompany any strong novelty claim.
 > **Figure X.** swi_iceberg comparison of latency distributions across \(K\)
 > categories. Each vertical stack is a six-band swi_iceberg centered on its category
 > median (solid black line). Bands are signed deviations in units of MADN
-> (\(\hat\sigma\)): **seat pad** (the low tail, \(<-3\); field `bottoming`), **lower outer /
+> (\(\Delta\)): **seat pad** (the low tail, \(<-3\); field `bottoming`), **lower outer /
 > mid / inner** (\(-3\) to \(0\)), **upper inner / mid / outer** (\(0\) to \(+3\)), **topping**
 > (the high tail, \(>+3\)). A band's **horizontal width** is proportional to the percentage of the
 > category's samples in it (shared scale \(W_{\max}\)); its **vertical height** is

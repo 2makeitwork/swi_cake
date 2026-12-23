@@ -195,7 +195,7 @@ A diverging green → amber → orange → red ramp keyed to band position, low 
 
 ```
 #166534  #15803d  #65a30d  #ca8a04  #ea580c  #dc2626
- -3σ̂     -2σ̂      -1σ̂      +1σ̂      +2σ̂      +3σ̂
+ -3Δ     -2Δ      -1Δ      +1Δ      +2Δ      +3Δ
 ```
 
 Tail caps use dedicated deep tones: `#14532d` (seat pad), `#7f1d1d` (topping).
@@ -454,9 +454,9 @@ the reference harness:
   from the slider.
 - **Auto-fit** of the lineup to the container width, with horizontal pan once the fleet
   outgrows it; a resize SHALL re-fit.
-- **Per-band show/hide** toggles that hide individual σ̂ bands inside every mark while the
+- **Per-band show/hide** toggles that hide individual Δ bands inside every mark while the
   pooled reference stays complete.
-- **Cursor tooltip** that names the σ̂ zone under the pointer, that zone's sample count and
+- **Cursor tooltip** that names the Δ zone under the pointer, that zone's sample count and
   share, the robust score `z = (value − median) / madn`, and the object's raw `min…max`.
 - **Overlay curves** (median / max / min) drawn through the visible objects, each open-ended
   at both value edges. A median beyond the roof or basement marks its vertex with a dot;
@@ -491,12 +491,12 @@ preserve the selected profile.
 
 ## 13. Axis ticks and label collision (relocated from statistical §10)
 
-- Value-axis ticks SHALL sit on the σ̂ band edges of the **complete fleet sample** (every
+- Value-axis ticks SHALL sit on the Δ band edges of the **complete fleet sample** (every
   object's samples pooled into one reference distribution) so the numbering matches the
   pooled bands, plus explicit readings at the roof and basement clip.
 - When two labels would print on top of each other, the **grid line stays and the later
   label is dropped**; priority is roof/basement, then the pooled-median tick (named, e.g.
-  "Pooled median 392.4"), then the other σ̂ edges.
+  "Pooled median 392.4"), then the other Δ edges.
 - The median zone edge (z = 0) carries **no solid line** — the dashed global-median line is
   already at that value; a second line there would double up.
 - Numeric labels SHALL use two decimal places for ordinary millisecond readings. A nonzero
