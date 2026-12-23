@@ -1,19 +1,25 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "swi_iceberg"
 version = "1.4.0"
 description = "swi_iceberg: a median-centered, MADN-scaled six-band robust distribution glyph for comparing distributions across categories."
-readme = "README.md"
+readme = "PYPI.md"
 requires-python = ">=3.10"
-license = { text = "Apache-2.0 (code) / CC-BY-4.0 (specification)" }
+license = "CC-BY-4.0 AND Apache-2.0"
+license-files = ["LICENSE", "LICENSE-CODE", "LICENSE-SPEC"]
 authors = [{ name = "Sven Pauline" }]
 keywords = ["statistical visualization", "robust statistics", "median absolute deviation", "distribution comparison"]
 dependencies = [
     "numpy>=1.24",
 ]
+
+[project.urls]
+Repository = "https://github.com/2makeitwork/swi_cake"
+Documentation = "https://github.com/2makeitwork/swi_cake/blob/main/docs/swi_iceberg_User_Manual.md"
+Demo = "https://swi-iceberg.swi-energy.com/fleet/"
 
 [project.optional-dependencies]
 plot = ["matplotlib>=3.7"]

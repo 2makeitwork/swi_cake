@@ -1,0 +1,7 @@
+include PYPI.md
+# Public input and reference files used by the tests shipped in the source archive.
+include examples/array_controllers.py examples/array_controller_confirmation_times_us.json.gz
+include examples/plot_fleet.py
+include docs/fleet/*.json docs/fleet/fleets/*.json
+include docs/figures/swi_iceberg_display_profiles.csv
+include docs/figures/swi_iceberg_confirmation_times.svg
