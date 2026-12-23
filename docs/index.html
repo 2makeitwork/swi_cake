@@ -217,8 +217,29 @@
         <p>The capture covers about five hours on 7 December 2026 UTC. Each measurement pairs an IEC 60870-5-104 setpoint command with its positive activation confirmation. The wait includes communication and processing at the array controller. Determining when power output settled would require separate power measurements.</p>
         <p>For 27 other commands, SWI View found no confirmation within the matching window. SWI View flagged confirmation times below 1 ms when the command and reply came from different capture files. Clock alignment for those pairs remains unverified. The calculations retain all recorded values, including 41 measurements of zero. <a href="https://github.com/2makeitwork/swi_cake/blob/main/docs/swi_iceberg_User_Manual.md#21-measuring-confirmation-time">Data and selection method</a></p>
         <h2>Install and use</h2>
-        <p>From the repository root, install the Python package with <code>pip install -e .</code> (Python 3.10+ and NumPy). The package is version 1.3.3 and writes JSON schema 1.1. <a href="https://github.com/2makeitwork/swi_cake/blob/main/docs/swi_iceberg_User_Manual.md">User manual and Python examples</a> · <a href="https://github.com/2makeitwork/swi_cake/blob/main/specification_swi_iceberg.md">Statistical specification</a></p>
-        <p>For a custom heat map, pass a light-to-dark RGB <code>palette</code> to Python’s <code>to_raster</code> or the SVG module’s <code>renderDevices</code> with the colour profile. Both use the existing blue scale when you omit the palette. <a href="https://github.com/2makeitwork/swi_cake/blob/main/docs/swi_iceberg_User_Manual.md#31-choosing-heat-map-colours">Python and JavaScript examples</a></p>
+        <p>Install <a href="https://pypi.org/project/swi-iceberg/">swi_iceberg</a> from PyPI with Python 3.10 or later. For fleet plots, include the <code>plot</code> extra to install Matplotlib.</p>
+        <pre><code class="language-bash">python -m pip install &quot;swi_iceberg[plot]&quot;
+</code></pre>
+        <p>For statistics and single-object rasters only, use the base package.</p>
+        <pre><code class="language-bash">python -m pip install swi_iceberg
+</code></pre>
+        <p>With the <code>plot</code> extra installed, pass a mapping of labels to measurements in display order. Each object needs at least 100 samples. This example draws a heat map and writes the counts and percentages to <code>delays.csv</code>.</p>
+        <pre><code class="language-python">import numpy as np
+from swi_iceberg import plot_fleet
+
+rng = np.random.default_rng(10)
+delays = {f&quot;Device {i}&quot;: rng.lognormal(mean, 0.35, 500)
+          for i, mean in enumerate([0, 0.1, 0.8, 0.05, 0.1], 1)}
+plot = plot_fleet(delays, profile=&quot;colour&quot;, unit=&quot;ms&quot;)
+plot.savefig(&quot;delays.pdf&quot;)
+</code></pre>
+        <p>Omit <code>profile</code> for Population by width. For an interactive figure, pass <code>interactive=True</code> and call <code>matplotlib.pyplot.show()</code>. Hover or press Tab to inspect a region. Press T to switch profiles and M to toggle the measuring line.</p>
+        <p>To reproduce the plots from both plants, <a href="https://github.com/2makeitwork/swi_cake/archive/refs/tags/pypi-v1.4.0.zip">download the example scripts and data</a> and unzip the archive. With the <code>plot</code> extra installed, run this command from the extracted folder.</p>
+        <pre><code class="language-bash">python examples/plot_fleet.py figures
+</code></pre>
+        <p>The <a href="https://github.com/2makeitwork/swi_cake/blob/main/examples/plot_fleet.py">example</a> uses the public 250 MW and 180 MW fleet summaries. It writes a detail of .21 and all six panels as SVG files, plus a CSV for each heat map. It needs neither Node.js nor the original measurements.</p>
+        <p>The base package requires only NumPy. Version 1.4.0 uses JSON schema 1.1 and visual specification 1.3.3. <a href="https://github.com/2makeitwork/swi_cake/blob/main/docs/swi_iceberg_User_Manual.md">User manual and Python examples</a> · <a href="https://github.com/2makeitwork/swi_cake/blob/main/specification_swi_iceberg.md">Statistical specification</a></p>
+        <p>For a custom heat map, pass a light-to-dark RGB <code>palette</code> to Python’s <code>plot_fleet</code> or <code>to_raster</code>, or to the SVG module’s <code>renderDevices</code> with the colour profile. Both use the existing blue scale when you omit the palette. <a href="https://github.com/2makeitwork/swi_cake/blob/main/docs/swi_iceberg_User_Manual.md#31-choosing-heat-map-colours">Python and JavaScript examples</a></p>
         <p>© 2026 Sven Pauline, associated with Sheer Will Industry (SWI). <a href="https://github.com/2makeitwork/swi_cake/blob/main/CITATION.cff">Citation</a> · <a href="https://github.com/2makeitwork/swi_cake/blob/main/LICENSE-SPEC">Specification and figures (CC BY 4.0)</a> · <a href="https://github.com/2makeitwork/swi_cake/blob/main/LICENSE-CODE">Code (Apache-2.0)</a></p>
 
       </article>

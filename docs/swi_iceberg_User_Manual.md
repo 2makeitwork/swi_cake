@@ -14,9 +14,16 @@ builds is published under [fleet/](fleet/) — see section 7.
 
 ## 1. Install
 
+Install [swi_iceberg](https://pypi.org/project/swi-iceberg/) from PyPI with Python 3.10 or later. For fleet plots, include the `plot` extra to install Matplotlib.
+
 ```bash
-python -m pip install ".[plot]"     # from the repository root
-# For statistics and single-object rasters only, use python -m pip install .
+python -m pip install "swi_iceberg[plot]"
+```
+
+For statistics and single-object rasters only, use the base package.
+
+```bash
+python -m pip install swi_iceberg
 ```
 
 ```python
@@ -32,13 +39,18 @@ unit. It uses their insertion order. Each object needs at least 100 finite sampl
 its result or an existing fleet JSON payload to draw several views without
 recomputing the statistics.
 
+This example downloads the 180 MW plant summary from the swi_cake 1.4.0 release on GitHub.
+Run it in any writable folder after installing `swi_iceberg[plot]`.
+
 ```python
 import json
-from pathlib import Path
+from urllib.request import urlopen
 from matplotlib import pyplot as plt
 from swi_iceberg import plot_fleet
 
-fleet = json.loads(Path("docs/fleet/180MW.json").read_text(encoding="utf-8"))
+url = "https://raw.githubusercontent.com/2makeitwork/swi_cake/pypi-v1.4.0/docs/fleet/180MW.json"
+with urlopen(url, timeout=30) as source:
+    fleet = json.load(source)
 chart = plot_fleet(fleet, profile="colour", curves=("median",))
 chart.savefig("plant.svg")
 chart.set_profile("width")
@@ -92,7 +104,15 @@ measurement source.
 
 ### 1.3 Reproduce the plant plots
 
-From the repository root, run `python examples/plot_fleet.py figures`.
+The example scripts and data are separate from the installed package.
+[Download the swi_cake 1.4.0 source archive](https://github.com/2makeitwork/swi_cake/archive/refs/tags/pypi-v1.4.0.zip)
+and unzip it. With the `plot` extra installed, run this command from the
+extracted `swi_cake-pypi-v1.4.0` folder.
+
+```bash
+python examples/plot_fleet.py figures
+```
+
 The [script](../examples/plot_fleet.py) uses [250MW.json](fleet/250MW.json)
 and [180MW.json](fleet/180MW.json). It exports .21 with the full pooled reference,
 then Population by width, Heat map and Curves only for each plant.
@@ -102,7 +122,7 @@ The paper uses its own typography and adds the table beside .21.
 
 ## 2. Batch API: `build_iceberg`
 
-Run the Python examples in order from the repository root. This one reads
+Run the Python examples in order from the folder in section 1.3. This one reads
 the recorded confirmation times for array controller `C64` and converts microseconds to
 milliseconds before calling `build_iceberg`.
 
