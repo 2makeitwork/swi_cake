@@ -1,8 +1,8 @@
 # swi_iceberg — User Manual
 
-**Software package usage · library version 1.3.3 (display 1.3.3, JSON schema 1.1)**
+**Software package usage · library version 1.4.0 (display 1.3.3, JSON schema 1.1)**
 
-**Package:** `swi_iceberg` (Python 3.10+, NumPy; no other runtime dependency)
+**Package:** `swi_iceberg` (Python 3.10+, NumPy, optional Matplotlib for fleet plots)
 **Code license:** Apache-2.0 ([LICENSE-CODE](../LICENSE-CODE))
 **Design specification:** [specification_swi_iceberg.md](../specification_swi_iceberg.md)
 (CC BY 4.0) — the *iceberg fleet* design lives there; this manual covers only how to
@@ -15,13 +15,88 @@ builds is published under [fleet/](fleet/) — see section 7.
 ## 1. Install
 
 ```bash
-pip install -e .            # from the repository root
+python -m pip install ".[plot]"     # from the repository root
+# For statistics and single-object rasters only, use python -m pip install .
 ```
 
 ```python
 from swi_iceberg import build_iceberg, IcebergFeed, IcebergPipeline
 from swi_iceberg import to_ascii, to_json, to_raster, global_zone_index
 ```
+
+### 1.1 Plot a fleet in Python
+
+`plot_fleet` accepts a mapping of labels to one-dimensional arrays in the same
+unit. It uses their insertion order. Each object needs at least 100 finite samples.
+`build_fleet` computes the pooled reference from the concatenated samples. Pass
+its result or an existing fleet JSON payload to draw several views without
+recomputing the statistics.
+
+```python
+import json
+from pathlib import Path
+from matplotlib import pyplot as plt
+from swi_iceberg import plot_fleet
+
+fleet = json.loads(Path("docs/fleet/180MW.json").read_text(encoding="utf-8"))
+chart = plot_fleet(fleet, profile="colour", curves=("median",))
+chart.savefig("plant.svg")
+chart.set_profile("width")
+chart.savefig("plant.pdf")
+plt.close(chart.figure)
+```
+
+`chart.savefig` writes a CSV beside each colour chart. A row gives the region,
+sample count, denominator, percentage and known observed limits. A carpet
+repeats its tail's share, so the table counts that tail once. Use
+`fleet_table(fleet)` for the same records in memory.
+
+- `profile="width"` shows the pooled distribution in the background.
+  `profile="colour"` puts it in a separate Pooled column. A custom
+  `palette` uses the same RGB format as `to_raster` in section 3.1.
+- `clip_multiple=3` sets the paired limits from the complete fleet. The
+  250 MW example uses 5 to keep every upper cap visible. `unit` labels
+  the value axis and defaults to `"ms"`. It performs no conversion.
+- `curves` accepts `"median"`, `"max"` and `"min"`. Set `curves_only=True`
+  to retain the reference, step curves and breach labels while hiding
+  individual bars and carpets. All three curves appear if none are named.
+- `slot_px` sets the nominal horizontal space for each object. Pass `ax`
+  to use a dedicated Matplotlib axes. The result exposes `ax`, `figure`,
+  `regions` (including their artists and counts) and `curves`.
+  With `decorate=False`, the caller supplies outer labels, extrema and legends.
+
+### 1.2 Inspect a region or measure a delay
+
+Use an interactive Matplotlib backend. A static notebook image or a saved PDF
+can only show the exported view.
+
+```python
+settings = {}
+chart = plot_fleet(fleet, interactive=True, settings=settings,
+                   view_id="180MW/confirmation-time")
+plt.show()
+```
+
+Hover over a band, cap or carpet, or use Tab and Shift+Tab to move between
+regions. The tooltip shows the count, percentage, median and range. For an
+object with nonzero MADN, the pointer score `z` is the distance from its
+median divided by its MADN. Press Escape to dismiss the tooltip.
+
+Press T to switch profiles. Press M to show or hide the measuring line.
+Drag the line or press + or − to move it by one percent of the visible range.
+A reading outside the current axis limits remains available above or below
+the view. Reuse the same settings mapping and view ID to restore the profile,
+axis limits, measurement and visibility. The application saves and reloads this mapping
+if settings need to survive a restart. Use a separate ID for each view and
+measurement source.
+
+### 1.3 Reproduce the plant plots
+
+From the repository root, run `python examples/plot_fleet.py figures`.
+The [script](../examples/plot_fleet.py) uses [250MW.json](fleet/250MW.json)
+and [180MW.json](fleet/180MW.json). It exports .21 with the full pooled reference,
+then Population by width, Heat map and Curves only for each plant.
+The paper uses its own typography and adds the table beside .21.
 
 ---
 

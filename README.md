@@ -71,8 +71,38 @@ For 27 other commands, SWI View found no confirmation within the matching window
 
 ## Install and use
 
-From the repository root, install the Python package with `pip install -e .` (Python 3.10+ and NumPy). The package is version 1.3.3 and writes JSON schema 1.1. [User manual and Python examples](docs/swi_iceberg_User_Manual.md) · [Statistical specification](specification_swi_iceberg.md)
+Install from GitHub with Python 3.10 or later. The `plot` extra installs Matplotlib.
 
-For a custom heat map, pass a light-to-dark RGB `palette` to Python’s `to_raster` or the SVG module’s `renderDevices` with the colour profile. Both use the existing blue scale when you omit the palette. [Python and JavaScript examples](docs/swi_iceberg_User_Manual.md#31-choosing-heat-map-colours)
+```bash
+python -m pip install "swi_iceberg[plot] @ https://github.com/2makeitwork/swi_cake/archive/refs/heads/main.zip"
+```
+
+Pass a mapping of labels to measurements in display order. Each object needs at least 100 samples. This example draws a heat map and writes the counts and percentages to `delays.csv`.
+
+```python
+import numpy as np
+from swi_iceberg import plot_fleet
+
+rng = np.random.default_rng(10)
+delays = {f"Device {i}": rng.lognormal(mean, 0.35, 500)
+          for i, mean in enumerate([0, 0.1, 0.8, 0.05, 0.1], 1)}
+plot = plot_fleet(delays, profile="colour", unit="ms")
+plot.savefig("delays.pdf")
+```
+
+Omit `profile` for Population by width. For an interactive figure, pass `interactive=True` and call `matplotlib.pyplot.show()`. Hover or press Tab to inspect a region. Press T to switch profiles and M to toggle the measuring line.
+
+To reproduce the plots from both plants, run these commands from the repository root.
+
+```bash
+python -m pip install ".[plot]"
+python examples/plot_fleet.py figures
+```
+
+The [example](examples/plot_fleet.py) uses the public 250 MW and 180 MW fleet summaries. It writes a detail of .21 and all six panels as SVG files, plus a CSV for each heat map. It needs neither Node.js nor the original measurements.
+
+The core package still requires only NumPy. Version 1.4.0 uses JSON schema 1.1 and visual specification 1.3.3. [User manual and Python examples](docs/swi_iceberg_User_Manual.md) · [Statistical specification](specification_swi_iceberg.md)
+
+For a custom heat map, pass a light-to-dark RGB `palette` to Python’s `plot_fleet` or `to_raster`, or to the SVG module’s `renderDevices` with the colour profile. Both use the existing blue scale when you omit the palette. [Python and JavaScript examples](docs/swi_iceberg_User_Manual.md#31-choosing-heat-map-colours)
 
 © 2026 Sven Pauline, associated with Sheer Will Industry (SWI). [Citation](CITATION.cff) · [Specification and figures (CC BY 4.0)](LICENSE-SPEC) · [Code (Apache-2.0)](LICENSE-CODE)

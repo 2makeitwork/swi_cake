@@ -673,14 +673,19 @@ downward triangle or tick at the basement and the minimum below it remain visibl
 
 ## 17. Reference-implementation mapping
 
-The reference fleet viewer implements both display profiles. The Python rendering
-helpers provide text and bitmap representations of a single object.
+The web viewer and the Python Matplotlib renderer implement both display profiles.
+The Python package also provides text and bitmap representations of one object.
 
 - **Statistics:** `src/swi_iceberg/core.py` → `build_iceberg`, `IcebergGlyph` (frozen).
 - **Handoff and the two version axes:** `src/swi_iceberg/render.py` → `to_json` (gains
   `min`, `max` at v1.1; gains `display_version` at v1.1.1), `SPEC_VERSION = "1.1"`,
   `DISPLAY_VERSION = "1.3.3"`. `src/swi_iceberg/__init__.py` re-exports both constants
-  and sets `__version__ = "1.3.3"`.
+  and identifies the Python package separately as version 1.4.0.
+- **Matplotlib fleet renderer:** [plot.py](src/swi_iceberg/plot.py) draws the
+  summaries from [fleet.py](src/swi_iceberg/fleet.py). The optional interaction
+  layer supports pointer and keyboard inspection, profile selection and a
+  measuring line. The [plant example](examples/plot_fleet.py) exports static
+  plots and the tables of shares for both heat maps.
 - **Fleet renderer (reference):** `private/verify/src/devices-svg.ts` → `layoutOf`,
   `fullDomain`, `renderDevices`, `RenderOptions` (paired clip, roof and basement carpets,
   numeric raw-extreme labels, open-ended overlay curves with median annotations and
