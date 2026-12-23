@@ -47,6 +47,14 @@ async function verifyProfiles(recorded) {
     expect(profile() === expectedProfile && element("#tgl-clip").value === String(clip) &&
       element("#tgl-ultra").checked && element("#tgl-ultraw").value === String(slot),
       mw + " MW should show " + expectedProfile + " with clip " + clip + " and slot " + slot);
+    // At 1× zoom the slider sets the distance between device centres in both profiles.
+    const centre = device => {
+      const { left, width } = paperMark(device, "2").getBoundingClientRect();
+      return left + width / 2;
+    };
+    const spacing = centre(".3") - centre(".2");
+    expect(element("#tgl-ultraw").max === "25" && element("#ultraw-readout").textContent === slot + "px" &&
+      Math.abs(spacing - slot) < 0.01, mw + " MW " + profile() + " drew " + spacing + " px, expected " + slot);
     const labels = [...frame.contentDocument.querySelectorAll("#chart svg text")].map(t => t.textContent.trim());
     for (const label of mw === 180 ? [".2", ".15", ".32", ".36"] : [".21"]) {
       expect(labels.includes(label), mw + " MW is missing device label " + label);
@@ -163,9 +171,11 @@ async function verifyProfiles(recorded) {
 
   await checkPlant(180, "width", 3, 16);
   checkInspection();
+  select("#tgl-ultraw", "25");
+  await checkPlant(180, "width", 3, 25);
   select("#display-profile", "colour");
+  await checkPlant(180, "colour", 3, 25);
   checkInspection();
-  select("#tgl-ultraw", "14");
   select("#sel-data", "250MW.json");
   await checkPlant(250, "width", 5, 12);
   select("#display-profile", "colour");
@@ -174,10 +184,12 @@ async function verifyProfiles(recorded) {
   select("#display-profile", "width");
   select("#tgl-clip", "6");
   select("#sel-data", "180MW.json");
-  await checkPlant(180, "colour", 3, 14);
+  await checkPlant(180, "colour", 3, 25);
   select("#sel-data", "250MW.json");
   await checkPlant(250, "width", 6, 12);
   await openSource("180MW.json");
+  await checkPlant(180, "colour", 3, 25);
+  select("#tgl-ultraw", "14");
   await checkPlant(180, "colour", 3, 14);
   checkInspection();
 

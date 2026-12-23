@@ -461,6 +461,12 @@ maxima. Each curve changes value at the next array controller’s position.
 
 ### 7.5 Ultra compact view (large fleets)
 
+Open **Column width, measuring line, display limits and filters** in either
+plant view. Enable **ultra compact view** and set **px per object** from
+1 to 25. The number beside the slider includes horizontal zoom. Under
+**Display profile**, switch between **Population by width** and **Heat map**
+without changing the spacing.
+
 Select [300 groups from six array controllers](https://swi-iceberg.swi-energy.com/fleet/?data=devices300.json&ultra=1&slot=2&profile=colour).
 Each array controller contributes 50 consecutive groups of 102 to 104 measurements.
 For example, `C10/01` contains C10’s first 104 confirmation times. The groups
