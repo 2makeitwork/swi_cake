@@ -1,6 +1,6 @@
 # swi_iceberg — User Manual
 
-**Software package usage · library version 1.4.1 (display 1.3.3, JSON schema 1.1)**
+**Software package usage · library version 1.5.0 (display 1.3.3, JSON schema 1.1)**
 
 **Package:** `swi_iceberg` (Python 3.10+, NumPy, optional Matplotlib for fleet plots)
 **Code license:** Apache-2.0 ([LICENSE-CODE](../LICENSE-CODE))
@@ -89,16 +89,31 @@ chart = plot_fleet(fleet, interactive=True, settings=settings,
 plt.show()
 ```
 
+A standalone window has controls for the profile, curves, measuring line and
+paired display limits. If you supply your own axes, the keyboard and pointer
+controls work inside those axes and the surrounding layout stays yours.
+The [100 MW web example](https://swi-iceberg.swi-energy.com/fleet/?data=100MW.json&profile=width&ultra=1&slot=16&clip=3)
+uses 16 pixels per device and a clip multiplier of 3. For the 250 MW example,
+use `slot_px=12, clip_multiple=5`. The Python library chooses the initial
+spacing from the number of devices. It defaults to a clip multiplier of 3
+regardless of the input file.
+
 Hover over a band, cap or carpet, or use Tab and Shift+Tab to move between
-regions. The tooltip shows the count, percentage, median and range. For an
-object with nonzero MADN, the pointer score `z` is the distance from its
-median divided by its MADN. Press Escape to dismiss the tooltip.
+regions. Even a narrow band responds across its column at that height.
+The tooltip reports the observed range for a band and the cutoff for a tail.
+It also shows the count, percentage, median and full range. For a band with
+nonzero MADN, the pointer score `z` is the distance from the device median
+divided by its MADN. Press Escape to dismiss the tooltip.
+
+Roll the wheel to zoom around the pointed value. Hold Shift and roll to zoom
+across columns. Use the Matplotlib pan tool to move the view. Press 0 or
+choose **Reset zoom** to show the full display range.
 
 Press T to switch profiles. Press M to show or hide the measuring line.
 Drag the line or press + or − to move it by one percent of the visible range.
 A reading outside the current axis limits remains available above or below
 the view. Reuse the same settings mapping and view ID to restore the profile,
-axis limits, measurement and visibility. The application saves and reloads this mapping
+curves, clip multiplier, axis limits, measurement and visibility. The application saves and reloads this mapping
 if settings need to survive a restart. Use a separate ID for each view and
 measurement source.
 
@@ -306,12 +321,16 @@ image = to_raster(glyph, height_px=120, width_px=24, profile="colour")
 
 ### 3.1 Choosing heat map colours
 
+Interactive Python plots and the web viewer share the same yellow, teal and
+navy scale. Static plots and rasters default to blue. To use the interactive
+colours in a static plot, import `FLEET_PALETTE` from `swi_iceberg` and pass
+`palette=FLEET_PALETTE`.
+
 Pass `palette` with `profile="colour"` to set the colours for one drawing.
 Supply at least two RGB triples with integer channels from 0 to 255.
 Choose colours from light to dark so larger shares appear darker. Keep the
 lightest colour visible on white. Use the same palette for all groups you
-want to compare. Omitting it keeps the original blue scale. The default
-width profile ignores this option.
+want to compare. The width profile ignores this option.
 
 ```python
 palette = [(246, 230, 140), (106, 202, 136), (15, 143, 135),
@@ -539,7 +558,9 @@ Hover over that cap to read 7,598 measurements, 24.51% of 30,994.
 ### 7.3 Vertical zoom and panning
 
 Roll the mouse wheel over the chart to zoom around the pointer. Use the
-vertical scrollbar to pan. The axis here shows 0.46 to 1.72 ms.
+vertical scrollbar to pan. With the chart focused, press 0 to reset zoom,
+T to switch profiles, M to toggle the measuring line or + and − to move it.
+The axis here shows 0.46 to 1.72 ms.
 The red numbers continue to show the recorded maxima.
 
 ![Zooming around the median range makes differences between the six array controllers more visible.](figures/manual_vzoom.png)

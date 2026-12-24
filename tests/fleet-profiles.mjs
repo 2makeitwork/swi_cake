@@ -188,6 +188,24 @@ async function verifyProfiles(recorded) {
 
   await checkPlant(100, "width", 3, 16);
   checkInspection();
+  function key(key) {
+    frame.contentDocument.activeElement.dispatchEvent(new KeyboardEvent("keydown", {key, bubbles: true}));
+  }
+  paperMark(".2", "topping").focus();
+  key("t");
+  expect(profile() === "colour" && frame.contentDocument.activeElement === paperMark(".2", "topping"),
+    "Switching profiles should keep focus on the same tail");
+  const reading = +element("#measure-slider").value;
+  key("m");
+  expect(!element("#measure-visible").checked && !element("[data-measure-line]"), "M hides the line");
+  key("+");
+  expect(+element("#measure-slider").value > reading && element("[data-measure-line]"),
+    "+ shows the line and moves it up");
+  key("-");
+  expect(Math.abs(+element("#measure-slider").value - reading) < 1e-7, "- moves the line back");
+  key("0");
+  key("t");
+  expect(profile() === "width", "T restores Population by width");
   select("#tgl-ultraw", "25");
   await checkPlant(100, "width", 3, 25);
   select("#display-profile", "colour");

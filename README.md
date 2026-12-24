@@ -96,7 +96,7 @@ plot = plot_fleet(delays, profile="colour", unit="ms")
 plot.savefig("delays.pdf")
 ```
 
-Omit `profile` for Population by width. For an interactive figure, pass `interactive=True` and call `matplotlib.pyplot.show()`. Hover or press Tab to inspect a region. Press T to switch profiles and M to toggle the measuring line.
+Omit `profile` for Population by width. For an interactive figure, pass `interactive=True` and call `matplotlib.pyplot.show()`. The interactive figure and the web viewer use the same heat map colours and measuring line. Hover or press Tab to inspect a region. Press T to switch profiles and M to toggle the measuring line. Roll the wheel to zoom the value axis or hold Shift and roll to zoom across devices. Press 0 to reset zoom.
 
 To reproduce the plots from both plants, [download the example scripts and data](https://github.com/2makeitwork/swi_cake/archive/refs/heads/main.zip) and unzip the archive. With the `plot` extra installed, run this command from the extracted folder.
 
@@ -106,8 +106,8 @@ python examples/plot_fleet.py figures
 
 The [example](examples/plot_fleet.py) uses the public summaries for the 250 MW plant and the 100 MW PV section. It writes a detail of .21 and all six panels as SVG files, plus a CSV for each heat map. It needs neither Node.js nor the original measurements.
 
-The base package requires only NumPy. Version 1.4.1 uses JSON schema 1.1 and visual specification 1.3.3. [User manual and Python examples](docs/swi_iceberg_User_Manual.md) · [Statistical specification](specification_swi_iceberg.md)
+The base package requires only NumPy. Version 1.5.0 uses JSON schema 1.1 and visual specification 1.3.3. [User manual and Python examples](docs/swi_iceberg_User_Manual.md) · [Statistical specification](specification_swi_iceberg.md)
 
-For a custom heat map, pass a light-to-dark RGB `palette` to Python’s `plot_fleet` or `to_raster`, or to the SVG module’s `renderDevices` with the colour profile. Both use the existing blue scale when you omit the palette. [Python and JavaScript examples](docs/swi_iceberg_User_Manual.md#31-choosing-heat-map-colours)
+For a custom heat map, pass a light-to-dark RGB `palette` to Python’s `plot_fleet` or `to_raster`, or to the SVG module’s `renderDevices` with the colour profile. Static plots and rasters default to the blue scale. Use `palette=swi_iceberg.FLEET_PALETTE` to give static Python plots the interactive colours. [Python and JavaScript examples](docs/swi_iceberg_User_Manual.md#31-choosing-heat-map-colours)
 
 © 2026 Sven Pauline, associated with Sheer Will Industry (SWI). [Citation](CITATION.cff) · [Specification and figures (CC BY 4.0)](LICENSE-SPEC) · [Code (Apache-2.0)](LICENSE-CODE)

@@ -82,7 +82,7 @@
 <path d="M 218 106 l -4 7 l 8 0 z" fill="#dc2626" stroke="white" stroke-width="0.8"><title>C16 maximum 10.32 &gt; display limit 0.25</title></path>
 <path d="M 218 482 l -4 -7 l 8 0 z" fill="#dc2626" stroke="white" stroke-width="0.8"><title>C16 minimum -0.85 &lt; display limit -0.25</title></path>
 <path d="M 274 106 l -4 7 l 8 0 z" fill="#dc2626" stroke="white" stroke-width="0.8"><title>C17 maximum 10.47 &gt; display limit 0.25</title></path>
-<path d="M 274 482 l -4 -7 l 8 0 z" fill="#dc2626" stroke="white" stroke-width="0.8"><title>C17 minimum -0.85 &lt; display limit -0.25</title></path>
+<path d="M 274 482 l -4 -7 l 8 0 z" fill="#dc2626" stroke="white" stroke-width="0.8"><title>C17 minimum -0.86 &lt; display limit -0.25</title></path>
 <path d="M 330 106 l -4 7 l 8 0 z" fill="#dc2626" stroke="white" stroke-width="0.8"><title>C18 maximum 11.41 &gt; display limit 0.25</title></path>
 <path d="M 330 482 l -4 -7 l 8 0 z" fill="#dc2626" stroke="white" stroke-width="0.8"><title>C18 minimum -0.86 &lt; display limit -0.25</title></path>
 <path d="M 386 106 l -4 7 l 8 0 z" fill="#dc2626" stroke="white" stroke-width="0.8"><title>C19 maximum 11.13 &gt; display limit 0.25</title></path>
@@ -98,7 +98,7 @@
 <text x="218" y="90" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">10.32</text>
 <text x="218" y="511" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">-0.85</text>
 <text x="274" y="90" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">10.47</text>
-<text x="274" y="511" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">-0.85</text>
+<text x="274" y="511" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">-0.86</text>
 <text x="330" y="90" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">11.41</text>
 <text x="330" y="511" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">-0.86</text>
 <text x="386" y="90" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">11.13</text>

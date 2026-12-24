@@ -66,7 +66,7 @@
 <rect x="246" y="104" width="56" height="380" fill="transparent" data-obj="3" />
 <rect x="316.2064321062081" y="96" width="27.587135787583726" height="8" fill="#7f1d1d"><title>C59 · roof continuation of upper tail · 1429 samples (27.5% of 5196)</title></rect>
 <text x="330" y="518" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">C59</text>
-<text x="330" y="540" text-anchor="middle" font-size="13" fill="#475569">0.84</text>
+<text x="330" y="540" text-anchor="middle" font-size="13" fill="#475569">0.85</text>
 <rect x="329.5" y="458.86887115165337" width="1" height="24.842265298365646" fill="#15803d" stroke="#fff" stroke-width="0.5"><title>C59 · -2 to -1 MADN · 13 samples (0.2502% of 5196)</title></rect>
 <rect x="305.0576770905821" y="362.0995819080198" width="49.8846458188358" height="89.8365640440897" fill="#65a30d" stroke="#fff" stroke-width="0.5"><title>C59 · -1 to 0 MADN · 2584 samples (49.73% of 5196)</title></rect>
 <rect x="324.903426278571" y="269.8076776890916" width="10.19314744285809" height="92.14747244393772" fill="#ca8a04" stroke="#fff" stroke-width="0.5"><title>C59 · 0 to 1 MADN · 528 samples (10.16% of 5196)</title></rect>

@@ -26,9 +26,9 @@ from .core import (
 from .render import to_ascii, to_json, to_raster, SPEC_VERSION, DISPLAY_VERSION
 from .feed import IcebergFeed, IcebergPipeline
 from .fleet import build_fleet, fleet_table, fleet_limits
-from .plot import FleetPlot, plot_fleet
+from .plot import FLEET_PALETTE, FleetPlot, plot_fleet
 
-__version__ = "1.4.1"
+__version__ = "1.5.0"
 
 __all__ = [
     "build_iceberg",
@@ -49,5 +49,6 @@ __all__ = [
     "fleet_limits",
     "plot_fleet",
     "FleetPlot",
+    "FLEET_PALETTE",
     "__version__",
 ]

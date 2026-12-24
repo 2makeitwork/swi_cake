@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import csv
+import json
 import math
 from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP, localcontext
+from importlib.resources import files
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -17,9 +19,11 @@ from .render import _check_profile, _checked_palette, _share_colour
 if TYPE_CHECKING:
     from matplotlib.patches import Rectangle
 
-BANDS = ("#166534", "#15803d", "#65a30d", "#ca8a04", "#ea580c", "#dc2626")
-CURVES = {"median": "#0284c7", "max": "#dc2626", "min": "#16a34a"}
-TAILS = {"topping": "#7f1d1d", "bottoming": "#14532d"}
+# The SVG viewer imports the same file at build time.
+_STYLE = json.loads(files(__package__).joinpath("fleet-style.json").read_text(encoding="utf-8"))
+_PLOT = _STYLE["plot"]
+BANDS, CURVES, TAILS = _STYLE["bands"], _STYLE["curves"], _STYLE["tails"]
+FLEET_PALETTE = tuple(map(tuple, _STYLE["heatMap"]))
 INK, BORDER, GRID = "#0f172a", "#94a3b8", "#e2e8f0"
 EPSILON = 1e-9
 
@@ -53,8 +57,8 @@ def _largest_share(records):
                for d in records)
 
 
-def plot_fleet(data, *, profile=None, palette=None, clip_multiple=3, curves=(),
-               curves_only=False, slot_px=None, unit="ms", ax=None, decorate=True,
+def plot_fleet(data, *, profile=None, palette=None, clip_multiple=None, curves=None,
+               curves_only=None, slot_px=None, unit="ms", ax=None, decorate=True,
                interactive=False, settings=None, view_id=None):
     """Plot ordered samples or a fleet JSON payload on one shared value axis.
 
@@ -65,7 +69,9 @@ def plot_fleet(data, *, profile=None, palette=None, clip_multiple=3, curves=(),
     the nominal width per object. Pass a dedicated Matplotlib Axes to embed
     the plot, and decorate=False if supplying labels and legends externally.
 
-    Set interactive=True for keyboard and pointer controls. Pass a mutable
+    Set interactive=True for the web viewer's colours, wheel zoom and
+    measuring line. Standalone figures also have on-screen controls.
+    The default clip_multiple is 3. Pass a mutable
     settings mapping and a unique view_id for each measurement source/view.
     The returned FleetPlot exposes ax, figure, regions, curves, set_profile()
     and savefig(). Saving a colour chart also writes its CSV of sample shares.
@@ -76,14 +82,22 @@ def plot_fleet(data, *, profile=None, palette=None, clip_multiple=3, curves=(),
         raise ImportError("Install plotting support with pip install 'swi_iceberg[plot]'") from exc
 
     fleet = as_fleet(data)
+    saved = {}
     if interactive:
-        from ._interaction import FleetInteraction, saved_profile
+        from ._interaction import FleetInteraction, saved_view
         if settings is not None and not view_id:
             raise ValueError("Set a distinct view_id when supplying settings")
-        if profile is None:
-            profile = saved_profile(settings, view_id)
+        saved = saved_view(settings, view_id)
+        if palette is None:
+            palette = FLEET_PALETTE
     if profile is None:
-        profile = "width"
+        profile = saved.get("profile", "width")
+    if clip_multiple is None:
+        clip_multiple = saved.get("clip_multiple", 3)
+    if curves is None:
+        curves = saved.get("curves", ())
+    if curves_only is None:
+        curves_only = saved.get("curves_only", False)
     _check_profile(profile)
     palette = _checked_palette(palette)
     limits = fleet_limits(fleet["global"], clip_multiple)
@@ -94,24 +108,31 @@ def plot_fleet(data, *, profile=None, palette=None, clip_multiple=3, curves=(),
         curves = tuple(CURVES)
     count = len(fleet["devices"])
     if slot_px is None:
-        slot_px = min(70, max(16, 950 // count))
+        slot_px = min(70, max(12, 800 // count)) if interactive else min(70, max(16, 950 // count))
     if not math.isfinite(slot_px) or slot_px <= 0:
         raise ValueError("slot_px must be positive and finite")
     auto_layout = ax is None
     if auto_layout:
         # Reserve space for the labels outside the numeric domain. Switching
         # profiles reuses the same figure, data, and device order.
-        width = max(510, count * slot_px + max(slot_px, 56))
+        width = count * slot_px + max(slot_px, _PLOT["pooledWidth"])
         dpi = plt.rcParams["figure.dpi"]
-        fig = plt.figure(figsize=((width + 155)/dpi, 642/dpi), dpi=dpi)
-        ax = fig.add_axes([124/(width+155), 108/642, width/(width+155), 380/642])
+        if interactive and decorate:
+            width = max(650, width)
+            left, right, top, bottom = _PLOT["left"], _PLOT["right"], 182, 94
+        else:
+            width = max(510, width)
+            left, right, top, bottom = 124, 31, 154, 108
+        w, h = width + left + right, top + bottom + _PLOT["height"]
+        fig = plt.figure(figsize=(w/dpi, h/dpi), dpi=dpi, facecolor="white")
+        ax = fig.add_axes([left/w, bottom/h, width/w, _PLOT["height"]/h])
     elif getattr(ax, "_swi_iceberg", None) is not None:
         previous = ax._swi_iceberg
         if previous.interaction is not None:
             previous.interaction.disconnect()
         ax.clear()
     plot = FleetPlot(fleet, ax, limits, slot_px, profile, palette, curves,
-                     curves_only, unit, decorate, auto_layout)
+                     curves_only, unit, decorate, auto_layout, interactive, clip_multiple)
     if interactive:
         plot.interaction = FleetInteraction(plot, settings, view_id)
     ax._swi_iceberg = plot  # Canvas event callbacks are weak references.
@@ -122,13 +143,17 @@ class FleetPlot:
     """A fleet and its Matplotlib artists. No statistics change on redraw."""
 
     def __init__(self, fleet, ax, limits, slot, profile, palette, curves,
-                 curves_only, unit, decorate, auto_layout):
+                 curves_only, unit, decorate, auto_layout, interactive=False, clip_multiple=3):
         self.data = fleet
         self.ax, self.figure = ax, ax.figure
         self.limits, self.slot_px = limits, slot
         self.unit, self.profile, self.palette = unit, profile, palette
         self._stats, self._only, self._decorate = curves, curves_only, decorate
         self._layout = ax.get_position().frozen() if auto_layout else None
+        self._panel = bool(auto_layout and interactive and decorate)
+        self._interactive = interactive
+        self.clip_multiple = clip_multiple
+        self._reserve = max(slot, _PLOT["pooledWidth"])
         self._devices, self._pooled = fleet["devices"], fleet["global"]
         self._max_share = _largest_share(self._devices)
         self._pooled_share = _largest_share([self._pooled])
@@ -141,14 +166,27 @@ class FleetPlot:
         _check_profile(profile)
         if self.profile == profile:
             return
+        self.profile = profile
+        self._redraw()
+
+    def set_clip_multiple(self, multiple):
+        """Change the paired display limits and show their full range."""
+        limits = fleet_limits(self._pooled, multiple)
+        if self.clip_multiple != multiple:
+            self.clip_multiple, self.limits = multiple, limits
+            self._redraw(reset_y=True)
+
+    def _redraw(self, reset_y=False):
         xlim, ylim = self.ax.get_xlim(), self.ax.get_ylim()
         full_x = np.allclose(xlim, (0, self.plot_width))
-        self.profile = profile
         self.ax.clear()
         self._draw()
         if not full_x:
-            self.ax.set_xlim(xlim)
-        self.ax.set_ylim(ylim)
+            span = min(self.plot_width, xlim[1] - xlim[0])
+            left = max(0, min(xlim[0], self.plot_width - span))
+            self.ax.set_xlim(left, left + span)
+        if not reset_y:
+            self.ax.set_ylim(ylim)
         if self.interaction is not None:
             self.interaction.refresh()
         self.figure.canvas.draw_idle()
@@ -171,12 +209,12 @@ class FleetPlot:
         self._max_width = max(1, slot - (min(6, math.ceil(slot/8)) if self._colour else 6))
         self.centres = slot * (np.arange(len(self._devices)) + .5)
         self.object_width = len(self._devices) * slot
-        self.plot_width = self.object_width + (max(56, slot) if self._colour else 0)
+        self.plot_width = self.object_width + (self._reserve if self._colour else 0)
         self.pooled_x = (self.plot_width + (self.object_width if self._colour else 0)) / 2
         if self._layout is not None:
             # Keep all devices in the same positions when Pooled appears.
             box = self._layout
-            fraction = self.plot_width / (self.object_width + max(56, slot))
+            fraction = self.plot_width / (self.object_width + self._reserve)
             ax.set_position([box.x0, box.y0, box.width*fraction, box.height])
         ax.set_xlim(0, self.plot_width)
         ax.set_ylim(*self.limits)
@@ -219,23 +257,33 @@ class FleetPlot:
                 self._ticks.append(t)
                 ax.axhline(t, color=GRID, lw=self._pt, zorder=1)
         ax.axhline(m, color=INK, lw=self._pt, linestyle=(0, (6, 4)), alpha=.55, zorder=5)
-        ax.set_yticks(self._ticks)
         self._tick_labels()
-        ax.tick_params(axis="both", labelsize=9, colors="#475569", length=3)
+        if self._interactive:
+            ax.tick_params(axis="y", labelsize=14*self._pt, colors="#475569",
+                           length=0, pad=8*self._pt)
+        else:
+            ax.tick_params(axis="both", labelsize=9, colors="#475569", length=3)
 
-    def _tick_labels(self):
+    def _tick_labels(self, measurement=None):
+        from matplotlib.ticker import FixedFormatter, FixedLocator
         ax = self.ax
         used, labels = [], []
         lo, hi = sorted(ax.get_ylim())
         scale = ax.bbox.height / (hi-lo)
-        for t in self._ticks:
-            if not lo <= t <= hi or any(abs(t-v)*scale < 14 for v in used):
+        ticks = self._ticks
+        if self._interactive:
+            ticks = [lo, hi, *[t for t in ticks[2:] if lo < t < hi]]
+        for t in ticks:
+            crowded = measurement is not None and abs(t-measurement)*scale < 19
+            if crowded or not lo <= t <= hi or any(abs(t-v)*scale < 14 for v in used):
                 labels.append("")
             else:
                 used.append(t)
-                prefix = "Pooled " if t == self._pooled["median"] else ""
+                prefix = "Pooled " if not self._panel and t == self._pooled["median"] else ""
                 labels.append(prefix + format_value(t))
-        ax.set_yticklabels(labels)
+        # set_yticks expands the view if a tick is outside the current zoom.
+        ax.yaxis.set_major_locator(FixedLocator(ticks))
+        ax.yaxis.set_major_formatter(FixedFormatter(labels))
 
     def _update_limits(self, ax):
         # A pan may move the window, but never past the paired clip (§7).
@@ -339,7 +387,8 @@ class FleetPlot:
         else:
             self.ax.plot([x, x], [0, -6*sign], lw=2*self._pt, color=CURVES["max"],
                          transform=tr, zorder=7)
-        if self._decorate:
+        if self._decorate and (not self._interactive or self.slot_px >= 12 or
+                               int(x // self.slot_px) % math.ceil(12 / self.slot_px) == 0):
             # Leave the true median vertex and step clear on overshoot.
             offset = 0
             if "median" in self._stats:
@@ -348,9 +397,13 @@ class FleetPlot:
                     offset = shift
                 elif previous is not None and (previous-bound)*sign > 0:
                     offset = -shift
-            self.ax.text(x-offset, sign*12, format_value(value), rotation=90, ha="center",
-                         va="bottom" if upper else "top", fontsize=8, transform=tr,
-                         color=CURVES["max"], zorder=8)
+            text = format_value(value)
+            if self._interactive:
+                text = text.replace(",", "")
+            self.ax.text(x-offset, sign*(13 if self._interactive else 12), text,
+                         rotation=90*sign if self._interactive else 90, ha="center",
+                         va="bottom" if upper else "top", fontsize=11*self._pt if self._interactive else 8,
+                         transform=tr, color="#c21c24" if self._interactive else CURVES["max"], zorder=8)
 
     def _draw_curves(self):
         from matplotlib.transforms import Bbox, TransformedBbox, blended_transform_factory
@@ -388,12 +441,25 @@ class FleetPlot:
         if self._colour:
             labels.append("Pooled")
             xs.append(self.pooled_x)
-        ax.set_xticks(xs, labels, rotation=90 if self.slot_px < 55 else 0)
+        if self._interactive and self.slot_px < 12:
+            step = math.ceil(12/self.slot_px)
+            labels = [s if i % step == 0 or i == len(self._devices) else ""
+                      for i, s in enumerate(labels)]
+        ax.set_xticks(xs, labels, rotation=90 if self.slot_px < 56 else 0)
         below = self._pooled["min"] < self.limits[0]-EPSILON
-        ax.tick_params(axis="x", length=0, pad=48 if below else 6)
+        if self._interactive:
+            ax.tick_params(axis="x", length=0, pad=(76 if below else 14)*self._pt,
+                           labelsize=min(12, max(10, self.slot_px - 1))*self._pt, colors="#334155")
+            if self._colour:
+                ax.get_xticklabels()[-1].set_rotation(0)
+        else:
+            ax.tick_params(axis="x", length=0, pad=48 if below else 6)
         ax.set_ylabel(self.unit, rotation=0, ha="right", color=INK)
         ax.yaxis.set_label_coords(-.012, 1.04)
-        if self.curves:
+        if self._panel:
+            ax.yaxis.label.set_fontsize(14*self._pt)
+            ax.yaxis.label.set_color("#334155")
+        if self.curves and not self._panel:
             ax.legend(loc="lower left", bbox_to_anchor=(0, 1.22), ncols=len(self.curves),
                       frameon=False, fontsize=9, borderaxespad=0)
         if self._colour:
@@ -401,11 +467,22 @@ class FleetPlot:
 
     def _legend(self):
         from matplotlib.colors import LinearSegmentedColormap
-        ramp = self.ax.inset_axes([.56, 1.26, .44, .025])
+        if self._panel:
+            # Reserve a fixed spot above the extrema in either profile.
+            w, h = self.figure.bbox.size
+            ramp = self.ax.inset_axes([.5-164/w, 1-109/h, 328/w, 12/h],
+                                      transform=self.figure.transFigure)
+        else:
+            ramp = self.ax.inset_axes([.56, 1.26, .44, .025])
         cmap = LinearSegmentedColormap.from_list("shares", self.palette/255)
         ramp.imshow(np.linspace(0, 1, 512)[None, :], extent=(0, 1, 0, 1), aspect="auto", cmap=cmap)
-        ramp.set_title("Share of each object's samples", fontsize=9, color=INK, pad=4)
-        ramp.set_xticks(np.sqrt([0, .05, .2, .5, 1]), ["0%", "5%", "20%", "50%", "100%"])
+        if self._panel:
+            ramp.set_title("Share of each device’s samples", fontsize=12*self._pt, color="#334155",
+                           loc="left", fontweight="bold", pad=4*self._pt)
+        else:
+            ramp.set_title("Share of each object's samples", fontsize=9, color=INK, pad=4)
+        ticks = _STYLE["percentTicks"]
+        ramp.set_xticks(np.sqrt(np.array(ticks)/100), [f"{t}%" for t in ticks])
         ramp.set_yticks([])
         ramp.tick_params(axis="x", labelsize=8, length=0, pad=2)
         for edge in ramp.spines.values():

@@ -42,8 +42,11 @@ chart = plot_fleet(fleet, interactive=True)
 plt.show()
 ```
 
-Hover over a band to see its sample count and percentage. Press **T** to
-switch between width and colour. Press **M** to show or hide the measuring line.
+Compare the [same devices in the web viewer](https://swi-iceberg.swi-energy.com/fleet/?data=100MW.json&profile=width&ultra=1&slot=16&clip=3).
+Hover over a band to read its range, sample count and percentage. Press
+**T** to switch between width and heat map or **M** to toggle the measuring
+line. Roll the wheel to zoom around a value. Hold **Shift** and roll to
+zoom across devices. Press **0** to reset zoom.
 
 ## Draw a heat map with simulated data
 

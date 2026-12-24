@@ -5,18 +5,28 @@ from __future__ import annotations
 from math import isfinite
 
 from matplotlib.backend_bases import MouseButton
-from matplotlib.transforms import Bbox
+from matplotlib.patches import Rectangle
+from matplotlib.transforms import Bbox, ScaledTranslation
 
-from .plot import format_value
+from .plot import _STYLE, format_value
 
 
 def _saved(settings, view_id):
     return settings.get(view_id, {}) if settings is not None and view_id is not None else {}
 
 
-def saved_profile(settings, view_id) -> str | None:
-    profile = _saved(settings, view_id).get("profile")
-    return profile if profile in ("width", "colour") else None
+def saved_view(settings, view_id):
+    saved = dict(_saved(settings, view_id))
+    if saved.get("profile") not in ("width", "colour"):
+        saved.pop("profile", None)
+    return saved
+
+
+def _detail(value):
+    """Match the viewer's precision for observed endpoints and tail cutoffs."""
+    if 0 < abs(value) < .0005:
+        return format_value(value)
+    return f"{value:,.3f}".rstrip("0").rstrip(".")
 
 
 class FleetInteraction:
@@ -34,17 +44,24 @@ class FleetInteraction:
             if key in saved:
                 low, high = saved[key]
                 left, right = read()
+                if key == "ylim" and saved.get("clip_multiple", plot.clip_multiple) != plot.clip_multiple:
+                    continue
                 if left <= low < high <= right:
                     apply(low, high)
         self.measure_value = float(saved.get("measure_value", sum(self.ax.get_ylim()) / 2))
         self.measure_visible = bool(saved.get("measure_visible", True))
         self._dragging = False
         self._selected = None
+        self.controls = None
+        if plot._panel:
+            from ._controls import FleetControls
+            self.controls = FleetControls(self)
         self._connections = [
             self.canvas.mpl_connect(name, handler) for name, handler in (
                 ("motion_notify_event", self._motion),
                 ("button_press_event", self._press),
                 ("button_release_event", self._release),
+                ("scroll_event", self._scroll),
                 ("key_press_event", self._key),
                 ("figure_leave_event", self._leave),
             )
@@ -57,6 +74,9 @@ class FleetInteraction:
             self.settings[self.view_id] = {
                 **_saved(self.settings, self.view_id),
                 "profile": self.plot.profile,
+                "clip_multiple": self.plot.clip_multiple,
+                "curves": self.plot._stats,
+                "curves_only": self.plot._only,
                 "xlim": tuple(map(float, self.ax.get_xlim())),
                 "ylim": tuple(map(float, self.ax.get_ylim())),
                 "measure_value": self.measure_value,
@@ -69,6 +89,10 @@ class FleetInteraction:
             self.canvas.mpl_disconnect(cid)
         self._connections.clear()
         self._detach_artists()
+        if self.controls is not None:
+            self.controls.disconnect()
+            self.controls = None
+        self.plot._tick_labels()
         if self.plot.interaction is self:
             self.plot.interaction = None
 
@@ -78,7 +102,7 @@ class FleetInteraction:
             registry.disconnect(x_id)
             registry.disconnect(y_id)
             self._limits = None
-            for artist in (self.line, self.reading, self.tooltip):
+            for artist in (self.line, self.reading, self.tooltip, self.outline):
                 if artist in self.ax.get_children():
                     artist.remove()
 
@@ -87,22 +111,31 @@ class FleetInteraction:
         self._detach_artists()
         self._geometry = None
         ax = self.ax
-        self.line = ax.axhline(self.measure_value, color="#0369a1", lw=1.3,
-                              ls=(0, (5, 2, 1, 2)), zorder=40)
-        self.reading = ax.text(0, 0, "", transform=ax.transAxes, va="center", ha="left",
-                               color="#075985", fontsize=9, zorder=41, parse_math=False,
-                               bbox=dict(fc="#e0f2fe", ec="none", pad=2))
+        style = _STYLE["measure"]
+        pt = self.plot._pt
+        self.line = ax.axhline(self.measure_value, color=style["stroke"], lw=pt*style["width"],
+                              pickradius=7*pt, zorder=40)
+        self.line.set_dashes([length/style["width"] for length in style["dash"]])
+        gutter = ax.transAxes + ScaledTranslation(-8*pt/72, 0, ax.figure.dpi_scale_trans)
+        self.reading = ax.text(0, 0, "", transform=gutter, va="center", ha="right",
+                               color=style["text"], fontsize=14*pt, zorder=41, parse_math=False,
+                               bbox=dict(boxstyle="round,pad=0.23", fc=style["background"], ec="none"))
         self.tooltip = ax.annotate(
             "", xy=(0, 0), xycoords="axes fraction", xytext=(0, 0), textcoords="offset points",
-            annotation_clip=False, color="white", fontsize=9, zorder=42, visible=False,
-            bbox=dict(boxstyle="round,pad=0.45", fc="#172536", ec="white"),
-            arrowprops=dict(arrowstyle="-", color="#475569"), parse_math=False)
-        for artist in (self.line, self.reading, self.tooltip):
+            annotation_clip=False, color="white", fontsize=13*pt, zorder=42, visible=False,
+            bbox=dict(boxstyle="round,pad=0.55", fc="#1e293b", ec="none"),
+            linespacing=1.45, parse_math=False)
+        self.outline = Rectangle((0, 0), 0, 0, transform=ax.transAxes, clip_on=False,
+                                 fill=False, edgecolor="#0f172a", lw=1.5*pt, zorder=41, visible=False)
+        ax.add_patch(self.outline)
+        for artist in (self.line, self.reading, self.tooltip, self.outline):
             artist.set_in_layout(False)
         self._limits = (ax.callbacks,
                         ax.callbacks.connect("xlim_changed", self._limits_changed),
                         ax.callbacks.connect("ylim_changed", self._limits_changed))
         self._update_line()
+        if self.controls is not None:
+            self.controls.refresh()
         self._save()
         if self._selected is not None:
             for region, bounds in self._visible():
@@ -113,6 +146,7 @@ class FleetInteraction:
     def _limits_changed(self, ax):
         self._update_line()
         self.tooltip.set_visible(False)
+        self.outline.set_visible(False)
         self._save()
 
     def set_measure(self, value, visible=True):
@@ -126,7 +160,7 @@ class FleetInteraction:
         self.canvas.draw_idle()
 
     def _value(self, value):
-        return f"{format_value(value)} {self.plot.unit}".rstrip()
+        return f"{_detail(value)} {self.plot.unit}".rstrip()
 
     def _update_line(self):
         lo, hi = self.ax.get_ylim()
@@ -134,12 +168,17 @@ class FleetInteraction:
         self.line.set_ydata([self.measure_value] * 2)
         self.line.set_visible(self.measure_visible and 0 <= y <= 1)
         self.reading.set_visible(self.measure_visible)
-        value = self._value(self.measure_value)
+        value = format_value(self.measure_value)
+        self.plot._tick_labels(self.measure_value if self.line.get_visible() else None)
+        if self.controls is not None:
+            self.controls.update_measure()
         if y > 1:
             value, y = value + " above view", 0.96
         elif y < 0:
             value, y = value + " below view", 0.04
-        self.reading.set_position((0.004, y))
+        outside = not self.line.get_visible()
+        self.reading.set_ha("left" if outside else "right")
+        self.reading.set_position((.025 if outside else 0, y))
         self.reading.set_text(value)
 
     def _visible(self):
@@ -156,6 +195,15 @@ class FleetInteraction:
                     continue
                 box = region.artist.get_tightbbox()
                 if box is not None and box.width and box.height:
+                    if self.plot.profile == "width":
+                        # The SVG provides a transparent target across the slot.
+                        # The height stays exactly that of the painted band.
+                        patch = region.artist
+                        x = patch.get_x() + patch.get_width()/2
+                        half = self.plot.slot_px/2
+                        left, right = self.ax.transData.transform([(x-half, 0), (x+half, 0)])[:, 0]
+                        box = Bbox.from_extents(max(self.ax.bbox.x0, left), box.y0,
+                                                min(self.ax.bbox.x1, right), box.y1)
                     self._boxes.append((region, box))
         return self._boxes
 
@@ -173,13 +221,23 @@ class FleetInteraction:
         if region.index is not None:
             lo, hi = record["band_lo"][region.index], record["band_hi"][region.index]
             if lo is not None and hi is not None:
-                lines.append(f"Band {format_value(lo)} to {self._value(hi)}")
+                lines.append(f"Band {_detail(lo)}–{self._value(hi)}")
+        elif "upper tail" in region.name:
+            lines.append(f"Above {self._value(record['upper'])}")
+        else:
+            lines.append(f"Below {self._value(record['lower'])}")
         lines.append(f"Median {self._value(record['median'])} · "
-                     f"Range {format_value(record['min'])} to {self._value(record['max'])}")
-        if pointer is not None and record["madn"]:
+                     f"Range {_detail(record['min'])}–{self._value(record['max'])}")
+        if pointer is not None and region.index is not None and record["madn"]:
             z = (pointer - record["median"]) / record["madn"]
-            lines.append(f"Pointer {self._value(pointer)} · z = {z:.2f}")
-        x, y = self.ax.transAxes.inverted().transform(box.get_points().mean(axis=0))
+            unit = self.plot.unit
+            lines.append(f"Pointer {format_value(pointer)} {unit}".rstrip() + f" · z = {z:.2f}")
+        axes = self.ax.transAxes.inverted()
+        painted = region.artist.get_tightbbox()
+        if painted is not None:
+            self.outline.set_bounds(*painted.padded(1).transformed(axes).bounds)
+        self.outline.set_visible(painted is not None)
+        x, y = axes.transform(box.get_points().mean(axis=0))
         tip = self.tooltip
         tip.xy = (x, y)
         tip.set_position((12 if x < 0.5 else -12, 12 if y < 0.5 else -12))
@@ -193,9 +251,13 @@ class FleetInteraction:
         self._selected = None
         if self.tooltip.get_visible():
             self.tooltip.set_visible(False)
+            self.outline.set_visible(False)
             self.canvas.draw_idle()
 
     def _motion(self, event):
+        if self.ax.get_navigate_mode():
+            self._hide()
+            return
         if self._dragging:
             if event.inaxes is self.ax and event.ydata is not None:
                 self.set_measure(event.ydata)
@@ -226,14 +288,45 @@ class FleetInteraction:
         self._release(event)
         self._hide()
 
+    def _scroll(self, event):
+        """Wheel zoom inside the current axes, keeping the pointed value fixed."""
+        if event.inaxes is not self.ax or self._dragging or not event.step:
+            return
+        zoom = _STYLE["zoom"]
+        horizontal = "shift" in (event.key or "").lower() or "shift" in getattr(event, "modifiers", ())
+        if horizontal:
+            bounds, window, anchor = (0, self.plot.plot_width), self.ax.get_xlim(), event.xdata
+            step, maximum, apply = zoom["horizontalStep"], zoom["horizontalMax"], self.ax.set_xlim
+        else:
+            bounds, window, anchor = self.plot.limits, self.ax.get_ylim(), event.ydata
+            step, maximum, apply = zoom["verticalStep"], zoom["verticalMax"], self.ax.set_ylim
+        if anchor is None:
+            return
+        full, span = bounds[1] - bounds[0], window[1] - window[0]
+        factor = step if event.step > 0 else 1/step
+        target = min(full, max(full/maximum, span/factor))
+        start = anchor - (anchor-window[0]) * target/span
+        start = max(bounds[0], min(start, bounds[1] - target))
+        apply(start, start + target)
+        self.canvas.draw_idle()
+
+    def reset_zoom(self):
+        """Show all devices and the current paired display limits."""
+        self.ax.set_xlim(0, self.plot.plot_width)
+        self.ax.set_ylim(*self.plot.limits)
+        self.canvas.draw_idle()
+
     def _key(self, event):
-        if event.inaxes is not self.ax and not (event.inaxes is None and len(self.plot.figure.axes) == 1):
+        if self.controls is None and event.inaxes is not self.ax and not (
+                event.inaxes is None and len(self.plot.figure.axes) == 1):
             return
         key = (event.key or "").lower()
         if key == "t":
             self.plot.set_profile("colour" if self.plot.profile == "width" else "width")
         elif key == "m":
             self.set_measure(self.measure_value, not self.measure_visible)
+        elif key == "0":
+            self.reset_zoom()
         elif key in ("+", "=", "-"):
             lo, hi = self.ax.get_ylim()
             self.set_measure(self.measure_value + (hi - lo) / (100 if key != "-" else -100))

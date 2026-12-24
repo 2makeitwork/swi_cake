@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "swi_iceberg"
-version = "1.4.1"
+version = "1.5.0"
 description = "swi_iceberg: a median-centered, MADN-scaled six-band robust distribution glyph for comparing distributions across categories."
 readme = "PYPI.md"
 requires-python = ">=3.10"
@@ -30,3 +30,6 @@ package-dir = { "" = "src" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+swi_iceberg = ["fleet-style.json"]
