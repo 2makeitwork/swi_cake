@@ -1,6 +1,6 @@
 # swi_iceberg — User Manual
 
-**Software package usage · library version 1.4.0 (display 1.3.3, JSON schema 1.1)**
+**Software package usage · library version 1.4.1 (display 1.3.3, JSON schema 1.1)**
 
 **Package:** `swi_iceberg` (Python 3.10+, NumPy, optional Matplotlib for fleet plots)
 **Code license:** Apache-2.0 ([LICENSE-CODE](../LICENSE-CODE))
@@ -556,10 +556,10 @@ maxima. Each curve changes value at the next array controller’s position.
 
 ### 7.5 Ultra compact view (large fleets)
 
-Open **Column width, measuring line, display limits and filters** in either
-plant view. Enable **ultra compact view** and set **px per object** from
-1 to 100. The number beside the slider includes horizontal zoom. Use the
-horizontal scrollbar to reach devices beyond the right edge. Under
+Both plant views show the controls above the chart. Enable
+**ultra compact view** and set **px per object** from 1 to 100.
+The number beside the slider includes horizontal zoom. Use the horizontal
+scrollbar to reach devices beyond the right edge. Under
 **Display profile**, switch between **Population by width** and **Heat map**
 without changing the spacing.
 

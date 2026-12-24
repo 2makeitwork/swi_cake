@@ -680,7 +680,7 @@ The Python package also provides text and bitmap representations of one object.
 - **Handoff and the two version axes:** `src/swi_iceberg/render.py` → `to_json` (gains
   `min`, `max` at v1.1; gains `display_version` at v1.1.1), `SPEC_VERSION = "1.1"`,
   `DISPLAY_VERSION = "1.3.3"`. `src/swi_iceberg/__init__.py` re-exports both constants
-  and identifies the Python package separately as version 1.4.0.
+  and identifies the Python package separately as version 1.4.1.
 - **Matplotlib fleet renderer:** [plot.py](src/swi_iceberg/plot.py) draws the
   summaries from [fleet.py](src/swi_iceberg/fleet.py). The optional interaction
   layer supports pointer and keyboard inspection, profile selection and a

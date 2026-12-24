@@ -42,6 +42,10 @@ async function verifyProfiles(recorded) {
   }
   async function checkPlant(mw, expectedProfile, clip, slot) {
     await waitFor(() => element("#sel-data")?.value === mw + "MW.json" && element("#chart svg"));
+    expect(!element("#controls details, #controls summary"), "Plant controls must not collapse");
+    for (const selector of ["#tgl-ultraw", "#measure-visible", "#tgl-clip", "[data-zone]", "#tgl-collapse"]) {
+      expect(element(selector)?.getClientRects().length, mw + " MW should always show " + selector);
+    }
     const option = element("#sel-data").selectedOptions[0].textContent;
     expect(option.replace(/\s/g, "").toLowerCase().includes(mw + "mw"), "Wrong plant label: " + option);
     expect(profile() === expectedProfile && element("#tgl-clip").value === String(clip) &&
@@ -214,7 +218,8 @@ async function verifyProfiles(recorded) {
   const currentKey = "swi-iceberg-view:100MW.json";
   const oldView = localStorage.getItem(currentKey);
   expect(oldView, "The current PV view should be saved");
-  localStorage.setItem("swi-iceberg-view:180MW.json", oldView);
+  localStorage.setItem("swi-iceberg-view:180MW.json",
+    JSON.stringify({ ...JSON.parse(oldView), expanded: false }));
   localStorage.removeItem(currentKey);
   await openSource("180MW.json&profile=colour#legacy");
   await checkPlant(100, "colour", 3, 100);

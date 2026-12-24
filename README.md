@@ -106,7 +106,7 @@ python examples/plot_fleet.py figures
 
 The [example](examples/plot_fleet.py) uses the public summaries for the 250 MW plant and the 100 MW PV section. It writes a detail of .21 and all six panels as SVG files, plus a CSV for each heat map. It needs neither Node.js nor the original measurements.
 
-The base package requires only NumPy. Version 1.4.0 uses JSON schema 1.1 and visual specification 1.3.3. [User manual and Python examples](docs/swi_iceberg_User_Manual.md) · [Statistical specification](specification_swi_iceberg.md)
+The base package requires only NumPy. Version 1.4.1 uses JSON schema 1.1 and visual specification 1.3.3. [User manual and Python examples](docs/swi_iceberg_User_Manual.md) · [Statistical specification](specification_swi_iceberg.md)
 
 For a custom heat map, pass a light-to-dark RGB `palette` to Python’s `plot_fleet` or `to_raster`, or to the SVG module’s `renderDevices` with the colour profile. Both use the existing blue scale when you omit the palette. [Python and JavaScript examples](docs/swi_iceberg_User_Manual.md#31-choosing-heat-map-colours)
 

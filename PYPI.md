@@ -20,7 +20,32 @@ python -m pip install "swi_iceberg[plot]"
 
 For statistics alone, run `python -m pip install swi_iceberg`.
 
-## Draw a heat map
+## Explore the 100 MW PV section in Python
+
+This example downloads the [sample data](https://raw.githubusercontent.com/2makeitwork/swi_cake/main/docs/fleet/100MW.json)
+for 48 devices and opens an interactive chart of their confirmation delays.
+The file contains summaries of 23,705 replies. Run the example with an
+internet connection and an interactive Matplotlib backend.
+
+```python
+import json
+from urllib.request import urlopen
+
+from matplotlib import pyplot as plt
+from swi_iceberg import plot_fleet
+
+url = "https://raw.githubusercontent.com/2makeitwork/swi_cake/main/docs/fleet/100MW.json"
+with urlopen(url, timeout=30) as source:
+    fleet = json.load(source)
+
+chart = plot_fleet(fleet, interactive=True)
+plt.show()
+```
+
+Hover over a band to see its sample count and percentage. Press **T** to
+switch between width and colour. Press **M** to show or hide the measuring line.
+
+## Draw a heat map with simulated data
 
 Pass a mapping of labels to samples in the same unit. Each series needs at
 least 100 finite values. This example uses simulated delays in milliseconds.
@@ -37,8 +62,7 @@ plot.savefig("delays.pdf")
 ```
 
 The heat map also writes the counts and percentages to `delays.csv`. Omit
-`profile` for Population by width. To explore a chart, pass `interactive=True`
-and call `matplotlib.pyplot.show()` with an interactive backend.
+`profile` for Population by width.
 
 [Reproduce the two plant examples](https://github.com/2makeitwork/swi_cake/blob/main/examples/plot_fleet.py) ·
 [Visual specification](https://github.com/2makeitwork/swi_cake/blob/main/specification_swi_iceberg_visual.md) ·
