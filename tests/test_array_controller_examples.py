@@ -31,7 +31,7 @@ def test_rebuild_recorded_examples_table_and_histogram(tmp_path):
                    cwd=ROOT, check=True)
     files = {path.relative_to(DOCS) for path in (DOCS / "fleet").rglob("*.json")}
     # The viewer also serves two independent summary files from the paper.
-    paper = {Path("fleet/180MW.json"), Path("fleet/250MW.json")}
+    paper = {Path("fleet/100MW.json"), Path("fleet/250MW.json")}
     generated = {path.relative_to(tmp_path) for path in tmp_path.rglob("*.json")}
     assert generated.isdisjoint(paper) and generated | paper == files
     for path in [*generated, Path(CSV), Path(HISTOGRAM)]:
@@ -43,11 +43,11 @@ def test_plant_examples_contain_only_fleet_and_device_summaries():
         band_hi band_lo bottoming display_version edges lower madn max median min mode
         n normalized population resolution spec_version topping upper value z_max z_min
     """.split())
-    for mw, count, total in [(180, 48, 23705), (250, 72, 371650)]:
+    for mw, site, count, total in [(100, "section", 48, 23705), (250, "plant", 72, 371650)]:
         fleet = payload(f"{mw}MW.json")
         assert set(fleet) == {"description", "devices", "global", "display_version",
                               "resolution", "z_max", "z_min"}
-        assert fleet["description"] == f"{mw} MW PV plant · ACT–ACTCON delay (ms)"
+        assert fleet["description"] == f"{mw} MW PV {site} · ACT–ACTCON delay (ms)"
         devices = fleet["devices"]
         assert len(devices) == len({d["label"] for d in devices}) == count
         assert sum(d["n"] for d in devices) == fleet["global"]["n"] == total

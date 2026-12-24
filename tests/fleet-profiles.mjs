@@ -56,13 +56,13 @@ async function verifyProfiles(recorded) {
     expect(element("#tgl-ultraw").max === "100" && element("#ultraw-readout").textContent === slot + "px" &&
       Math.abs(spacing - slot) < 0.01, mw + " MW " + profile() + " drew " + spacing + " px, expected " + slot);
     const labels = [...frame.contentDocument.querySelectorAll("#chart svg text")].map(t => t.textContent.trim());
-    for (const label of mw === 180 ? [".2", ".15", ".32", ".36"] : [".21"]) {
+    for (const label of mw === 100 ? [".2", ".15", ".32", ".36"] : [".21"]) {
       expect(labels.includes(label), mw + " MW is missing device label " + label);
     }
     if (slot === 100) {
       const names = [...frame.contentDocument.querySelectorAll("#chart svg text")]
         .filter(t => /^\.\d+$/.test(t.textContent));
-      expect(names.length === (mw === 180 ? 48 : 72), "Missing device labels at 100 px");
+      expect(names.length === (mw === 100 ? 48 : 72), "Missing device labels at 100 px");
       const chart = element("#chart");
       chart.scrollLeft = chart.scrollWidth;
       const last = names.at(-1).getBoundingClientRect();
@@ -182,17 +182,17 @@ async function verifyProfiles(recorded) {
     }
   }
 
-  await checkPlant(180, "width", 3, 16);
+  await checkPlant(100, "width", 3, 16);
   checkInspection();
   select("#tgl-ultraw", "25");
-  await checkPlant(180, "width", 3, 25);
+  await checkPlant(100, "width", 3, 25);
   select("#display-profile", "colour");
-  await checkPlant(180, "colour", 3, 25);
+  await checkPlant(100, "colour", 3, 25);
   checkInspection();
   select("#tgl-ultraw", "100");
-  await checkPlant(180, "colour", 3, 100);
+  await checkPlant(100, "colour", 3, 100);
   select("#display-profile", "width");
-  await checkPlant(180, "width", 3, 100);
+  await checkPlant(100, "width", 3, 100);
   select("#display-profile", "colour");
   checkInspection();
   select("#sel-data", "250MW.json");
@@ -206,14 +206,28 @@ async function verifyProfiles(recorded) {
   select("#tgl-ultraw", "12");
   select("#display-profile", "width");
   select("#tgl-clip", "6");
-  select("#sel-data", "180MW.json");
-  await checkPlant(180, "colour", 3, 100);
+  select("#sel-data", "100MW.json");
+  await checkPlant(100, "colour", 3, 100);
   select("#sel-data", "250MW.json");
   await checkPlant(250, "width", 6, 12);
-  await openSource("180MW.json");
-  await checkPlant(180, "colour", 3, 100);
+  // Reopen a bookmark saved before the PV capacity was corrected.
+  const currentKey = "swi-iceberg-view:100MW.json";
+  const oldView = localStorage.getItem(currentKey);
+  expect(oldView, "The current PV view should be saved");
+  localStorage.setItem("swi-iceberg-view:180MW.json", oldView);
+  localStorage.removeItem(currentKey);
+  await openSource("180MW.json&profile=colour#legacy");
+  await checkPlant(100, "colour", 3, 100);
+  const canonical = new URL(frame.contentWindow.location.href);
+  expect(canonical.searchParams.get("data") === "100MW.json" &&
+    canonical.searchParams.get("profile") === "colour" && canonical.hash === "#legacy",
+    "Opening an old PV link should update only the filename");
+  expect(element("#sel-data").selectedOptions[0].textContent.includes("100 MW PV section"),
+    "The viewer should identify the PV section");
   select("#tgl-ultraw", "14");
-  await checkPlant(180, "colour", 3, 14);
+  await checkPlant(100, "colour", 3, 14);
+  await openSource("100MW.json");
+  await checkPlant(100, "colour", 3, 14);
   checkInspection();
 
   await openSource("array_controllers.json");
@@ -370,7 +384,7 @@ async function verifyProfiles(recorded) {
 test("both fleet profiles use the same data and preserve the selected view", async t => {
   const contentTypes = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".css": "text/css" };
   let deviceRequests = 0;
-  let requests180 = 0, requests250 = 0;
+  let requests100 = 0, requests250 = 0;
   const times = JSON.parse(gunzipSync(await readFile(
     new URL("../examples/array_controller_confirmation_times_us.json.gz", import.meta.url))));
   const recorded = Object.entries(times).flatMap(([label, values]) =>
@@ -386,7 +400,7 @@ test("both fleet profiles use the same data and preserve the selected view", asy
     }
     if (!/^\/fleet\/[\w./-]*$/.test(path)) { response.writeHead(404).end(); return; }
     if (path === "/fleet/devices.json") deviceRequests++;
-    if (path === "/fleet/180MW.json") requests180++;
+    if (path === "/fleet/100MW.json") requests100++;
     if (path === "/fleet/250MW.json") requests250++;
     const file = path.endsWith("/") ? path + "index.html" : path;
     try {
@@ -406,6 +420,6 @@ test("both fleet profiles use the same data and preserve the selected view", asy
   ], { timeout: 45000 });
   assert.equal(stdout.match(/<output id="result">([^<]*)<\/output>/)?.[1], "PASS");
   assert.equal(deviceRequests, 2, "Only initial load and full refresh should fetch devices.json");
-  assert.equal(requests180, 2, "Only initial load and full refresh should fetch 180MW.json");
+  assert.equal(requests100, 3, "Only initial load and two full refreshes should fetch 100MW.json");
   assert.equal(requests250, 1, "Switching back to the 250 MW plant should reuse its data");
 });

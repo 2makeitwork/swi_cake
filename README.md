@@ -1,6 +1,6 @@
 # swi_iceberg — the iceberg fleet
 
-[Open Iceberg Fleet](https://swi-iceberg.swi-energy.com/fleet/) or go straight to the heat map for the [180 MW plant](https://swi-iceberg.swi-energy.com/fleet/?data=180MW.json&profile=colour) or the [250 MW plant](https://swi-iceberg.swi-energy.com/fleet/?data=250MW.json&profile=colour). Hover over a band or use Tab to read its delay range, count and percentage.
+[Open Iceberg Fleet](https://swi-iceberg.swi-energy.com/fleet/) or go straight to the heat map for the [100 MW PV section](https://swi-iceberg.swi-energy.com/fleet/?data=100MW.json&profile=colour) or the [250 MW plant](https://swi-iceberg.swi-energy.com/fleet/?data=250MW.json&profile=colour). Hover over a band or use Tab to read its delay range, count and percentage.
 
 **Should I send someone to service array controller C19?** In five hours I recorded 5,138 replies from C19. Three took more than ten times its median confirmation time.
 
@@ -98,13 +98,13 @@ plot.savefig("delays.pdf")
 
 Omit `profile` for Population by width. For an interactive figure, pass `interactive=True` and call `matplotlib.pyplot.show()`. Hover or press Tab to inspect a region. Press T to switch profiles and M to toggle the measuring line.
 
-To reproduce the plots from both plants, [download the example scripts and data](https://github.com/2makeitwork/swi_cake/archive/refs/tags/pypi-v1.4.0.zip) and unzip the archive. With the `plot` extra installed, run this command from the extracted folder.
+To reproduce the plots from both plants, [download the example scripts and data](https://github.com/2makeitwork/swi_cake/archive/refs/heads/main.zip) and unzip the archive. With the `plot` extra installed, run this command from the extracted folder.
 
 ```bash
 python examples/plot_fleet.py figures
 ```
 
-The [example](examples/plot_fleet.py) uses the public 250 MW and 180 MW fleet summaries. It writes a detail of .21 and all six panels as SVG files, plus a CSV for each heat map. It needs neither Node.js nor the original measurements.
+The [example](examples/plot_fleet.py) uses the public summaries for the 250 MW plant and the 100 MW PV section. It writes a detail of .21 and all six panels as SVG files, plus a CSV for each heat map. It needs neither Node.js nor the original measurements.
 
 The base package requires only NumPy. Version 1.4.0 uses JSON schema 1.1 and visual specification 1.3.3. [User manual and Python examples](docs/swi_iceberg_User_Manual.md) · [Statistical specification](specification_swi_iceberg.md)
 

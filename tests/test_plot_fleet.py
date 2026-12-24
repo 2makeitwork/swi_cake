@@ -63,7 +63,7 @@ def test_width_profile_uses_observed_endpoints_and_the_complete_fleet_axis():
 
 @pytest.mark.parametrize("profile", ["width", "colour"])
 def test_distinct_roof_and_device_boundary(profile):
-    plot = plot_fleet(fleet("180MW"), profile=profile, slot_px=25)
+    plot = plot_fleet(fleet("100MW"), profile=profile, slot_px=25)
     plot.figure.canvas.draw()
     np.testing.assert_allclose(plot.ax.get_ylim(), [1.142, 560.292])
     a, b = regions(plot, ".2"), regions(plot, ".15")

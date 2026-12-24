@@ -44,7 +44,7 @@ def test_public_fleets_and_tails():
             continue
         payload = json.loads(path.read_text())
         assert as_fleet(payload) is payload
-    payload = json.loads((DATA / "180MW.json").read_text())
+    payload = json.loads((DATA / "100MW.json").read_text())
     assert fleet_limits(payload["global"]) == pytest.approx((1.142, 560.292))
     rows = fleet_table(payload)
     assert len(rows) == 8 * 49

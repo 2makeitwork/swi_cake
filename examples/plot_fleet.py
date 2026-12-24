@@ -40,7 +40,7 @@ def main():
 
     # Figure 2 uses five times the fleet median so all 72 upper caps fit.
     # Figure 3 uses the default of three times the fleet median.
-    for figure, mw, clip, slot in [(2, 250, 5, 12), (3, 180, 3, 16)]:
+    for figure, mw, clip, slot in [(2, 250, 5, 12), (3, 100, 3, 16)]:
         fleet = json.loads((DATA / f"{mw}MW.json").read_text(encoding="utf-8"))
         if mw == 250:
             # Keep the pooled reference from all 72 devices when enlarging .21.

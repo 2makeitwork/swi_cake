@@ -39,7 +39,7 @@ unit. It uses their insertion order. Each object needs at least 100 finite sampl
 its result or an existing fleet JSON payload to draw several views without
 recomputing the statistics.
 
-This example downloads the 180 MW plant summary from the swi_cake 1.4.0 release on GitHub.
+This example downloads the 100 MW PV section summary from the Iceberg Fleet website.
 Run it in any writable folder after installing `swi_iceberg[plot]`.
 
 ```python
@@ -48,7 +48,7 @@ from urllib.request import urlopen
 from matplotlib import pyplot as plt
 from swi_iceberg import plot_fleet
 
-url = "https://raw.githubusercontent.com/2makeitwork/swi_cake/pypi-v1.4.0/docs/fleet/180MW.json"
+url = "https://swi-iceberg.swi-energy.com/fleet/100MW.json"
 with urlopen(url, timeout=30) as source:
     fleet = json.load(source)
 chart = plot_fleet(fleet, profile="colour", curves=("median",))
@@ -85,7 +85,7 @@ can only show the exported view.
 ```python
 settings = {}
 chart = plot_fleet(fleet, interactive=True, settings=settings,
-                   view_id="180MW/confirmation-time")
+                   view_id="100MW/confirmation-time")
 plt.show()
 ```
 
@@ -105,16 +105,16 @@ measurement source.
 ### 1.3 Reproduce the plant plots
 
 The example scripts and data are separate from the installed package.
-[Download the swi_cake 1.4.0 source archive](https://github.com/2makeitwork/swi_cake/archive/refs/tags/pypi-v1.4.0.zip)
+[Download the current swi_cake source archive](https://github.com/2makeitwork/swi_cake/archive/refs/heads/main.zip)
 and unzip it. With the `plot` extra installed, run this command from the
-extracted `swi_cake-pypi-v1.4.0` folder.
+extracted `swi_cake-main` folder.
 
 ```bash
 python examples/plot_fleet.py figures
 ```
 
 The [script](../examples/plot_fleet.py) uses [250MW.json](fleet/250MW.json)
-and [180MW.json](fleet/180MW.json). It exports .21 with the full pooled reference,
+and [100MW.json](fleet/100MW.json). It exports .21 with the full pooled reference,
 then Population by width, Heat map and Curves only for each plant.
 The paper uses its own typography and adds the table beside .21.
 
@@ -409,13 +409,13 @@ repository root, then open <http://127.0.0.1:8123/fleet/>.
 python -m http.server 8123 --bind 127.0.0.1 --directory docs
 ```
 
-The viewer opens on the **180 MW PV plant** with 48 devices and 23,705 samples.
+The viewer opens on the **100 MW PV section** with 48 devices and 23,705 samples.
 Select **250 MW PV plant** for 72 devices and 371,650 samples. Under
 **Display profile**, choose **Population by width** or **Heat map**.
 The two plants use the same colour scale. Each percentage uses the sample
 count for that device. The **Pooled** column uses all samples in that fleet.
 
-In the [180 MW heat map](https://swi-iceberg.swi-energy.com/fleet/?data=180MW.json&profile=colour),
+In the [100 MW heat map](https://swi-iceberg.swi-energy.com/fleet/?data=100MW.json&profile=colour),
 hover over the topping at .2 or its roof carpet. Both show 94 of 493 samples
 (19.07%). The upper band below the gap has just two samples (0.41%).
 At .15 the maximum exceeds the fleet roof, but the topping is empty.
