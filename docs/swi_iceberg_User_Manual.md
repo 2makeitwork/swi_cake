@@ -39,7 +39,7 @@ unit. It uses their insertion order. Each object needs at least 100 finite sampl
 its result or an existing fleet JSON payload to draw several views without
 recomputing the statistics.
 
-This example downloads the 100 MW PV section summary from the Iceberg Fleet website.
+This example downloads the 100 MW PV section summary from the swi_cake repository on GitHub.
 Run it in any writable folder after installing `swi_iceberg[plot]`.
 
 ```python
@@ -48,7 +48,7 @@ from urllib.request import urlopen
 from matplotlib import pyplot as plt
 from swi_iceberg import plot_fleet
 
-url = "https://swi-iceberg.swi-energy.com/fleet/100MW.json"
+url = "https://raw.githubusercontent.com/2makeitwork/swi_cake/main/docs/fleet/100MW.json"
 with urlopen(url, timeout=30) as source:
     fleet = json.load(source)
 chart = plot_fleet(fleet, profile="colour", curves=("median",))
