@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import bisect
 import threading
-from typing import Iterable, Union
+from typing import Iterable, Sequence, Union
 
 import numpy as np
 
@@ -31,6 +31,8 @@ from .core import (
     MIN_SAMPLES,
     IcebergGlyph,
     InsufficientDataError,
+    _check_bands,
+    _decimal_midpoint,
     build_iceberg,
 )
 
@@ -39,6 +41,9 @@ __all__ = ["IcebergFeed", "IcebergPipeline"]
 
 class IcebergFeed:
     """Incremental swi_iceberg feeder: initial batch, then single-value updates.
+
+    Optional band_offsets are copied once and applied to the current median
+    on each call to glyph().
 
     Examples
     --------
@@ -54,11 +59,10 @@ class IcebergFeed:
         z_min: float = -3.0,
         z_max: float = 3.0,
         min_samples: int = MIN_SAMPLES,
+        *,
+        band_offsets: Sequence[float] | np.ndarray | None = None,
     ) -> None:
-        if not (resolution > 0):
-            raise ValueError("resolution must be > 0 MADN")
-        if not (z_max > z_min):
-            raise ValueError("z_max must be > z_min")
+        self._band_offsets = _check_bands(resolution, z_min, z_max, band_offsets)
         self._resolution = float(resolution)
         self._z_min = float(z_min)
         self._z_max = float(z_max)
@@ -100,6 +104,8 @@ class IcebergFeed:
             raise ValueError("no samples fed yet")
         if n % 2:
             return self._xs[n // 2]
+        if self._band_offsets is not None:
+            return _decimal_midpoint(self._xs[n // 2 - 1], self._xs[n // 2])
         return 0.5 * (self._xs[n // 2 - 1] + self._xs[n // 2])
 
     @property
@@ -120,6 +126,7 @@ class IcebergFeed:
             resolution=self._resolution,
             z_min=self._z_min,
             z_max=self._z_max,
+            band_offsets=self._band_offsets,
         )
 
 
@@ -148,11 +155,13 @@ class IcebergPipeline:
         z_max: float = 3.0,
         min_samples: int = MIN_SAMPLES,
         autostart: bool = False,
+        band_offsets: Sequence[float] | np.ndarray | None = None,
     ) -> None:
         if not (flush_interval > 0):
             raise ValueError("flush_interval must be > 0 seconds")
         self._feed = IcebergFeed(
-            resolution=resolution, z_min=z_min, z_max=z_max, min_samples=min_samples
+            resolution=resolution, z_min=z_min, z_max=z_max, min_samples=min_samples,
+            band_offsets=band_offsets,
         )
         self._flush_interval = float(flush_interval)
         self._buffer: list[float] = []

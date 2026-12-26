@@ -1,5 +1,5 @@
 {
-  "description": "Each confirmation time minus the median across all 72 array controllers (0.856 ms). The display limits use the eight selected array controllers.",
+  "description": "Each sample is the latency minus the median across all 72 array controllers (0.856 ms). The display limits use the eight selected controllers.",
   "resolution": 1.0,
   "z_min": -3.0,
   "z_max": 3.0,

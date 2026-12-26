@@ -1,4 +1,7 @@
 """Exercise Matplotlib's real event bindings without opening a GUI window."""
+import json
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -48,6 +51,57 @@ def test_pointer_and_keyboard_read_the_device_and_pooled_shares():
         assert controls.tooltip.get_text().splitlines()[:2] == tip.splitlines()[:2]
     key(plot, "escape")
     assert not controls.tooltip.get_visible()
+
+
+def test_pointer_reports_distance_from_median_in_the_sample_unit():
+    plot = chart(band_offsets=(-35, -15, -5, 10, 20, 40), unit="µs")
+    band = next(r for r in plot.regions if r.label == "A" and r.index == 4)
+    mouse(plot, "motion_notify_event", band.artist.get_window_extent().get_points().mean(axis=0))
+    tip = plot.interaction.tooltip.get_text()
+    assert "10 to 20 µs above median" in tip
+    assert "Pointer " in tip and "µs from median" in tip and "z =" not in tip
+
+
+def test_offset_carpet_tooltip_keeps_the_exact_threshold_when_the_cap_is_clipped():
+    data = json.loads((Path(__file__).parents[1] / "docs/fleet/band-offsets.json").read_text())
+    plot = plot_fleet(data, interactive=True)
+    for clip in (3, 5):
+        plot.set_clip_multiple(clip)
+        plot.figure.canvas.draw()
+        regions = {r.name: r for r in plot.regions if r.label == "C19"}
+        assert ("upper tail" in regions) == (clip == 5)
+        carpet = regions["roof continuation of upper tail"]
+        if clip == 5:
+            assert carpet.artist.get_width() == regions["upper tail"].artist.get_width()
+        mouse(plot, "motion_notify_event", carpet.artist.get_window_extent().get_points().mean(axis=0))
+        tip = plot.interaction.tooltip.get_text()
+        assert plot.interaction.tooltip.get_visible() and "1,332 of 5,138 samples (25.92%)" in tip
+        assert "Above 3.1545 ms" in tip and "Median 1.1545 ms" in tip
+
+
+def test_tooltip_decimals_only_change_the_text_of_the_selected_measurements():
+    data = json.loads((Path(__file__).parents[1] / "docs/fleet/band-offsets.json").read_text())
+    plot = plot_fleet(data, interactive=True, tooltip_decimals=3)
+    plot.figure.canvas.draw()
+    carpet = next(r for r in plot.regions if r.label == "C19" and r.name.startswith("roof"))
+    before = carpet.artist.get_window_extent().bounds
+    mouse(plot, "motion_notify_event", carpet.artist.get_window_extent().get_points().mean(axis=0))
+    assert plot.tooltip_decimals == 3
+    for places, cutoff, median in [(3, "3.155", "1.155"), (0, "3", "1"),
+                                   (6, "3.154500", "1.154500"), (None, "3.1545", "1.1545")]:
+        plot.set_tooltip_decimals(places)
+        tip = plot.interaction.tooltip.get_text()
+        assert f"Above {cutoff} ms" in tip and f"Median {median} ms" in tip
+        assert "1,332 of 5,138 samples (25.92%)" in tip
+        assert carpet.record["upper"] == 3.1545
+        assert carpet.artist.get_window_extent().bounds == before
+        assert plot.data is data
+
+
+@pytest.mark.parametrize("places", [-1, 7, 1.5, True, "4"])
+def test_tooltip_decimals_require_an_integer_from_zero_to_six(places):
+    with pytest.raises(ValueError, match="tooltip_decimals"):
+        chart(tooltip_decimals=places)
 
 
 def test_profile_and_measurement_stay_with_their_view_and_source():

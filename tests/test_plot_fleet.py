@@ -139,6 +139,47 @@ def test_zero_mad_has_no_body_or_tail_caps():
                for line in ax.lines)
 
 
+def test_sample_offsets_survive_profile_switch_and_csv_export(tmp_path):
+    data = {"A": [4, 5, 7, 8, 9, 10, 11, 13, 19, 20, 21] * 10}
+    plot = plot_fleet(data, band_offsets=(-5, -2, -1, 1, 3, 10), unit="µs")
+    saved = json.loads(json.dumps(plot.data))
+    assert plot.limits == plot_fleet(data).limits == (4, 21)
+    for profile in ("width", "colour"):
+        plot.set_profile(profile)
+        assert plot.data == saved
+        np.testing.assert_array_equal(sorted(plot.ax.get_yticks()), [4, 5, 8, 9, 10, 11, 13, 20, 21])
+        band = regions(plot, "A")["2 to 5 µs below median"]
+        assert (band.count, band.artist.get_y(), band.artist.get_height()) == (20, 5, 2)
+        assert regions(plot, "Pooled")["upper tail"].count == 10
+    plot.savefig(tmp_path / "offsets.svg")
+    with (tmp_path / "offsets.csv").open(encoding="utf-8") as stream:
+        rows = list(csv.DictReader(stream))
+    assert rows[6]["region"] == "3 to 10 µs above median" and rows[6]["count"] == "30"
+    restored = plot_fleet(saved, unit="µs", interactive=True)
+    assert restored.data is saved
+    assert regions(restored, "A")["3 to 10 µs above median"].count == 30
+    with pytest.raises(ValueError, match="raw samples"):
+        plot_fleet(saved, band_offsets=(-5, -2, -1, 1, 3, 10))
+
+
+def test_rendered_offset_carpets_preserve_the_order_of_nearly_equal_shares():
+    plot = plot_fleet(fleet("band-offsets"), interactive=True)
+    plot.figure.canvas.draw()
+    pixels = np.asarray(plot.figure.canvas.buffer_rgba())
+    widths = []
+    for label, share in [("C54", 1457 / 5180), ("C64", 1455 / 5168)]:
+        carpet = regions(plot, label)["roof continuation of upper tail"].artist
+        box = carpet.get_window_extent()
+        # Measure fractional coverage on white at the carpet's midline.
+        row = pixels[-1 - round(box.y0 + box.height / 2), int(box.x0)-1:int(box.x1)+2, 1]
+        painted = ((255.0 - row) / (255 * (1 - carpet.get_facecolor()[1]))).sum()
+        expected = (plot.slot_px - 6) * share / (2235 / 5165)
+        assert carpet.get_width() == pytest.approx(expected)
+        assert painted == pytest.approx(box.width, abs=0.03)
+        widths.append(painted)
+    assert widths[0] < widths[1]
+
+
 def test_small_positive_delays_are_distinct_from_zero():
     plot = plot_fleet({"A": np.linspace(.002, .1, 101)})
     plot.figure.canvas.draw()

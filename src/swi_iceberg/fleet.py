@@ -3,25 +3,27 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from numbers import Real
 
 import numpy as np
 
-from .core import MIN_SAMPLES, InsufficientDataError, build_iceberg
-from .render import DISPLAY_VERSION, SPEC_VERSION, to_json
+from .core import MIN_SAMPLES, InsufficientDataError, _sample_limits, build_iceberg
+from .render import DISPLAY_VERSION, OFFSET_SPEC_VERSION, SPEC_VERSION, _offset_label, to_json
 
 
-def _summary(values):
-    glyph = build_iceberg(values)
+def _summary(values, band_offsets):
+    glyph = build_iceberg(values, band_offsets=band_offsets)
     return to_json(glyph, data_min=values.min(), data_max=values.max())
 
 
-def build_fleet(data: Mapping) -> dict:
+def build_fleet(data: Mapping, *, band_offsets: Sequence[float] | np.ndarray | None = None) -> dict:
     """Summarize a mapping of object labels to one-dimensional samples in order.
 
     Each series needs at least MIN_SAMPLES finite observations in the same units.
     The pooled distribution uses every observation, including both tails.
+    The six optional band_offsets apply to each object's own median and
+    separately to the pooled median, in the same units as the observations.
     The result can be saved with json.dump and reused by both display profiles.
     """
     if not isinstance(data, Mapping) or not data:
@@ -35,30 +37,39 @@ def build_fleet(data: Mapping) -> dict:
         if values.size < MIN_SAMPLES:
             raise InsufficientDataError(f"{label}: need {MIN_SAMPLES} samples, got {values.size}")
         arrays.append(values)
-        devices.append(dict(_summary(values), label=str(label)))
+        devices.append(dict(_summary(values, band_offsets), label=str(label)))
 
-    pooled = _summary(np.concatenate(arrays))
-    return {
+    pooled = _summary(np.concatenate(arrays), band_offsets)
+    fleet = {
         "resolution": pooled["resolution"], "z_min": pooled["z_min"], "z_max": pooled["z_max"],
         "display_version": DISPLAY_VERSION, "global": pooled, "devices": devices,
     }
+    if band_offsets is not None:
+        fleet.update(spec_version=pooled["spec_version"], edge_unit=pooled["edge_unit"])
+    return fleet
 
 
-def _check_versions(record, label, *, optional=False):
-    for key, expected in (("spec_version", SPEC_VERSION), ("display_version", DISPLAY_VERSION)):
+def _check_versions(record, label, spec, *, optional=False):
+    for key, expected in (("spec_version", spec), ("display_version", DISPLAY_VERSION)):
         if optional and key not in record:
             continue
         if record.get(key) != expected:
             raise ValueError(f"{label}: expected {key} {expected}, got {record.get(key)!r}")
+    if spec == OFFSET_SPEC_VERSION:
+        if (record.get("edge_unit") != "sample"
+                or any(record.get(k, 0) is not None for k in ("resolution", "z_min", "z_max"))):
+            raise ValueError(f"{label}: sample offsets require edge_unit='sample' and null MADN settings")
+    elif "edge_unit" in record or "band_limits" in record:
+        raise ValueError(f"{label}: unexpected sample offsets for schema {spec}")
 
 
 def _finite(value):
     return isinstance(value, Real) and math.isfinite(value)
 
 
-def _check_summary(record, label):
+def _check_summary(record, label, spec):
     """Reject incompatible or incomplete summaries before drawing any marks."""
-    _check_versions(record, label)
+    _check_versions(record, label, spec)
     for key in ("min", "max", "median", "madn", "lower", "upper"):
         if not _finite(record.get(key)):
             raise ValueError(f"{label}: missing or non-finite {key}")
@@ -74,7 +85,8 @@ def _check_summary(record, label):
         raise ValueError(f"{label}: invalid sample counts")
     mode = record.get("mode")
     collapsed = mode == "collapsed"
-    if mode not in ("normal", "collapsed") or collapsed != (record["madn"] == 0):
+    should_collapse = spec == SPEC_VERSION and record["madn"] == 0
+    if mode not in ("normal", "collapsed") or collapsed != should_collapse:
         raise ValueError(f"{label}: inconsistent mode and MADN")
     edges = record["edges"]
     if (collapsed != (len(counts) == 0)
@@ -83,6 +95,13 @@ def _check_summary(record, label):
             or any(a >= b for a, b in zip(edges, edges[1:]))
             or any(len(record[k]) != len(counts) for k in ("normalized", "band_lo", "band_hi"))):
         raise ValueError(f"{label}: inconsistent mode or band arrays")
+    if spec == OFFSET_SPEC_VERSION:
+        if len(edges) != 7 or edges[3] != 0:
+            raise ValueError(f"{label}: expected three offsets on each side of zero")
+        limits = _sample_limits(record["median"], np.asarray(edges, dtype=float))
+        if (not np.array_equal(record.get("band_limits"), limits)
+                or record["lower"] != limits[0] or record["upper"] != limits[-1]):
+            raise ValueError(f"{label}: band limits disagree with the offsets")
     if not collapsed and below + sum(counts) + above != n:
         raise ValueError(f"{label}: population and tail counts must sum to n")
     for count, share, low, high in zip(counts, record["normalized"],
@@ -95,23 +114,28 @@ def _check_summary(record, label):
             raise ValueError(f"{label}: empty bands have no observed endpoints")
 
 
-def as_fleet(data: Mapping) -> Mapping:
+def as_fleet(data: Mapping, *, band_offsets=None) -> Mapping:
     """Accept raw samples or validate an existing fleet without rebuilding it.
 
     The caller may select a subset of columns and retain the complete pooled
     reference. Each distribution pins the schema and display versions (§2).
     """
     if not isinstance(data, Mapping) or not isinstance(data.get("global"), Mapping):
-        return build_fleet(data)
-    _check_versions(data, "fleet", optional=True)
-    _check_summary(data["global"], "Pooled")
+        return build_fleet(data, band_offsets=band_offsets)
+    if band_offsets is not None:
+        raise ValueError("band_offsets requires raw samples, not a saved fleet summary")
+    spec = OFFSET_SPEC_VERSION if data.get("spec_version") == OFFSET_SPEC_VERSION else SPEC_VERSION
+    _check_versions(data, "fleet", spec, optional=spec == SPEC_VERSION)
+    _check_summary(data["global"], "Pooled", spec)
     devices = data.get("devices")
     if not isinstance(devices, (list, tuple)) or not devices:
         raise ValueError("Expected at least one device")
     for record in devices:
         if not isinstance(record, Mapping) or "label" not in record:
             raise ValueError("Each device needs a label")
-        _check_summary(record, record["label"])
+        _check_summary(record, record["label"], spec)
+        if spec == OFFSET_SPEC_VERSION and record["edges"] != data["global"]["edges"]:
+            raise ValueError(f"{record['label']}: offsets must match the pooled offsets")
     return data
 
 
@@ -132,13 +156,24 @@ def fleet_limits(pooled: Mapping, clip_multiple: float = 3) -> tuple[float, floa
     return basement, roof
 
 
-def fleet_table(payload: Mapping) -> list[dict]:
+def _band_name(record, index, unit=""):
+    a, b = record["edges"][index:index + 2]
+    if record.get("edge_unit") == "sample":
+        start, end, side = (abs(b), abs(a), "below") if b <= 0 else (a, b, "above")
+        distance = f"{_offset_label(start)} to {_offset_label(end)} {unit}".rstrip()
+        return f"{distance} {side} median"
+    return f"{a:g} to {b:g} MADN"
+
+
+def fleet_table(payload: Mapping, *, band_offsets=None, unit="") -> list[dict]:
     """Return counts and percentages for static figures (§4.2), low to high.
 
     Each tail appears once, even when a carpet repeats it. A missing observed
     endpoint is None. The payload has no measurement for the inner end of a tail.
+    Supply band_offsets only with raw samples. The optional unit labels
+    distances from the median without converting them.
     """
-    fleet = as_fleet(payload)
+    fleet = as_fleet(payload, band_offsets=band_offsets)
     rows = []
     for record in [*fleet["devices"], fleet["global"]]:
         label = "Pooled" if record is fleet["global"] else record["label"]
@@ -155,8 +190,7 @@ def fleet_table(payload: Mapping) -> list[dict]:
             add("median", n - below - above, record["median"], record["median"])
         else:
             for k, count in enumerate(record["population"]):
-                a, b = record["edges"][k:k + 2]
-                add(f"{a:g} to {b:g} MADN", count, record["band_lo"][k],
+                add(_band_name(record, k, unit), count, record["band_lo"][k],
                     record["band_hi"][k], record["normalized"][k])
         add("topping", above, None, record["max"] if above else None)
     return rows

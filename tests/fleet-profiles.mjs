@@ -10,8 +10,32 @@ import test from "node:test";
 import { promisify } from "node:util";
 import { gunzipSync } from "node:zlib";
 
+// Count the six bands and both tails in the original integer microseconds.
+// This keeps the expected widths independent of the JSON being rendered.
+function offsetTailReference(times) {
+  const groups = ["C10", "C18", "C19", "C54", "C59", "C64"].map(id => {
+    const samples = [...times[id]].sort((a, b) => a - b);
+    const n = samples.length;
+    const median = (samples[Math.floor((n-1)/2)] + samples[Math.floor(n/2)]) / 2;
+    const counts = Array(8).fill(0);
+    for (const sample of samples) {
+      const offset = sample - median;
+      const band = offset > 2000 ? 7 : [-1000, -500, -250, 0, 500, 1000].filter(v => v <= offset).length;
+      counts[band]++;
+    }
+    return {id, n, median: median / 1000, upper: (median + 2000) / 1000,
+      count: counts[7], peak: Math.max(...counts) / n};
+  });
+  const highestShare = Math.max(...groups.map(group => group.peak));
+  // Independently interpolated from the interactive heat map at sqrt(count/n).
+  const shades = {C19: "rgb(26,103,156)", C64: "rgb(29,97,152)"};
+  return groups.filter(({id}) => id in shades).map(group => ({
+    ...group, shade: shades[group.id], width: 50 * (group.count / group.n) / highestShare,
+  }));
+}
+
 // This function runs in a same-origin page containing the distributed fleet viewer.
-async function verifyProfiles(recorded) {
+async function verifyProfiles(recorded, offsetTails) {
   const frame = document.querySelector("iframe");
   const element = selector => frame.contentDocument.querySelector(selector);
   const delay = () => new Promise(resolve => setTimeout(resolve, 30));
@@ -48,6 +72,10 @@ async function verifyProfiles(recorded) {
     }
     const option = element("#sel-data").selectedOptions[0].textContent;
     expect(option.replace(/\s/g, "").toLowerCase().includes(mw + "mw"), "Wrong plant label: " + option);
+    expect(element("h1").textContent === "Iceberg Fleet · Array controller latency" &&
+      element("#fleet-name").textContent.includes("latency samples") &&
+      element("#app").textContent.includes("Latency is the time from sending a command"),
+      "Both plant charts should explain the latency measurement");
     expect(profile() === expectedProfile && element("#tgl-clip").value === String(clip) &&
       element("#tgl-ultra").checked && element("#tgl-ultraw").value === String(slot),
       mw + " MW should show " + expectedProfile + " with clip " + clip + " and slot " + slot);
@@ -81,6 +109,14 @@ async function verifyProfiles(recorded) {
   }
   function paperMark(device, region) {
     return element('#chart [data-device="' + device + '"][data-region="' + region + '"]');
+  }
+  function hoverBand(device, index) {
+    const mark = paperMark(device, index);
+    mark.scrollIntoView({block: "center", inline: "nearest"});
+    const box = mark.getBoundingClientRect();
+    const clientX = box.left + box.width / 2, clientY = box.top + box.height / 2;
+    mark.dispatchEvent(new MouseEvent("mousemove", {bubbles: true, clientX, clientY}));
+    return element("#tooltip").textContent;
   }
   function checkInspection() {
     const topping = paperMark(".2", "topping");
@@ -186,7 +222,60 @@ async function verifyProfiles(recorded) {
     }
   }
 
+  function checkOffsetTails(clip) {
+    const limit = Number(element("#measure-slider").max);
+    expect(Math.abs(limit - clip * .877) < 1e-9, "Wrong pooled roof at ×" + clip);
+    // With 56 px between centres the widest region spans 50 px in this view.
+    expect(element("#ultraw-readout").textContent === "56px", "Unexpected offset chart spacing");
+    const tooltip = element("#tooltip");
+    for (const {id, count, n, median, upper, width, shade} of offsetTails) {
+      const cap = paperMark(id, "topping"), carpet = paperMark(id, "roof");
+      expect(carpet && !!cap === (upper <= limit), id + " cap or carpet visibility at ×" + clip);
+      const fraction = count / n;
+      const summary = count.toLocaleString("en-US") + " of " + n.toLocaleString("en-US") +
+        " samples (" + (100 * fraction).toFixed(2) + "%)";
+      for (const mark of [carpet, cap].filter(Boolean)) {
+        const isCarpet = mark === carpet;
+        const name = id + (isCarpet ? " · Roof carpet · Topping" : " · Topping");
+        const size = mark.getBBox();
+        const expectedWidth = profile() === "width" ? width : 50;
+        expect(size.height === (isCarpet ? 8 : 4) && Math.abs(size.width - expectedWidth) < 1e-4,
+          name + " measured " + size.width + "×" + size.height + " in " + profile() + " at ×" + clip);
+        expect(+mark.dataset.share === fraction &&
+          mark.getAttribute("fill") === (profile() === "width" ? "#7f1d1d" : shade),
+          name + " has the wrong share or colour at ×" + clip);
+        const checkTip = action => {
+          const text = tooltip.textContent;
+          expect(!tooltip.classList.contains("hidden") &&
+            [name, summary, "Above " + upper + " ms", "Median " + median + " ms"].every(s => text.includes(s)),
+            action + " on " + name + " showed " + text);
+        };
+        mark.focus();
+        checkTip("Focus");
+        mark.blur();
+        expect(tooltip.classList.contains("hidden"), "Blur should clear the previous reading");
+        mark.scrollIntoView({block: "center", inline: "nearest"});
+        const box = mark.getBoundingClientRect();
+        const clientX = box.left + box.width / 2, clientY = box.top + box.height / 2;
+        const target = frame.contentDocument.elementFromPoint(clientX, clientY);
+        expect(target, "Missing pointer target for " + name);
+        target.dispatchEvent(new MouseEvent("mousemove", {bubbles: true, clientX, clientY}));
+        checkTip("Hover");
+      }
+    }
+  }
+
   await checkPlant(100, "width", 3, 16);
+  checkInspection();
+  const decimals = "#tooltip-decimals";
+  expect([...element(decimals).options].map(o => o.text).join() === "Auto,0,1,2,3,4,5,6",
+    "Expected Auto and zero through six fixed decimal places");
+  select(decimals, "6");
+  const defaultTip = hoverBand(".2", "5");
+  expect(defaultTip.includes("Band 322.757000–328.218000 ms") &&
+    defaultTip.includes("Median 194.476000 ms") && /Pointer \d+\.\d{6} ms · z = \d+\.\d{2}$/.test(defaultTip),
+    "Fixed decimals should format MADN measurements, leaving the z-score alone. " + defaultTip);
+  select(decimals, "auto");
   checkInspection();
   function key(key) {
     frame.contentDocument.activeElement.dispatchEvent(new KeyboardEvent("keydown", {key, bubbles: true}));
@@ -256,8 +345,10 @@ async function verifyProfiles(recorded) {
   await openSource("array_controllers.json");
   await waitForSource("array_controllers.json");
   expect(profile() === "width", "A new dataset should open in the width profile");
-  expect(recorded.length === 58 && element("#reply-summary").textContent.includes("58 replies from 27 array controllers"),
-    "The full fleet should identify the 58 replies from 27 controllers");
+  expect(recorded.length === 58 && element("#reply-summary").textContent.includes("58 samples from 27 array controllers") &&
+    element("#reply-summary").textContent.includes("Latency of at least 11.545 ms") &&
+    element("#chart").textContent.includes("All latency samples"),
+    "The full fleet should identify the 58 latency samples from 27 controllers");
   const full = checkReplies(recorded);
   const c19 = full.filter(dot => dot.getAttribute("aria-label").startsWith("C19 "));
   expect(c19.length === 3 && full.filter(d => d.getAttribute("fill") === c19[0].getAttribute("fill")).length === 3,
@@ -303,8 +394,8 @@ async function verifyProfiles(recorded) {
   await waitForSource("devices.json");
   const six = recorded.filter(([id]) => ["C10","C18","C19","C54","C59","C64"].includes(id));
   checkReplies(six);
-  expect(element("#reply-summary").textContent.includes("7 replies from 3 array controllers"), "Incorrect subset count");
-  expect(element("#fleet-name").textContent.includes("30,994 samples"), "Incorrect six-controller count");
+  expect(element("#reply-summary").textContent.includes("7 samples from 3 array controllers"), "Incorrect subset count");
+  expect(element("#fleet-name").textContent.includes("30,994 latency samples"), "Incorrect six-controller count");
   expect(!element('#chart').textContent.includes("Pooled · upper tail"), "Pooled cap lies above 2.631 ms");
   // The pooled upper boundary is 3.128 ms. Bring it inside the 3.508 ms limit.
   select("#tgl-clip", "4");
@@ -329,6 +420,9 @@ async function verifyProfiles(recorded) {
   expect(saved().min === min && saved().max === max, "Switching profiles changed the vertical range");
   select("#sel-data", "signed.json");
   await waitForSource("signed.json");
+  expect(element("#fleet-name").textContent.includes("30,988 latency changes") &&
+    element("#sel-data").selectedOptions[0].textContent === "Changes in latency",
+    "The chart should distinguish changes from the original latency samples");
   expect(!element("[data-replies]") && element("#reply-summary").hidden, "Changes are not raw confirmations");
   expect(profile() === "width", "A new dataset inherited another dataset’s profile");
   // Widen the clip so both pooled boundaries are inside the chart.
@@ -353,7 +447,7 @@ async function verifyProfiles(recorded) {
   await waitForSource("array_controllers.json");
   expect(element("#chart").scrollLeft === 300, "The restored fleet should keep its horizontal position");
   checkReplies(recorded);
-  expect(element("#fleet-name").textContent.includes("72 columns · 371,650 samples"), "Incomplete fleet");
+  expect(element("#fleet-name").textContent.includes("72 columns · 371,650 latency samples"), "Incomplete fleet");
   expect(element("#fleet-name").textContent.includes("median 0.856 ms") &&
     element("#chart").textContent.includes("0.86"), "Full fleet median or axis rounding is incorrect");
   expect(element("#sel-data").selectedOptions[0].textContent === "All 72 array controllers",
@@ -380,11 +474,62 @@ async function verifyProfiles(recorded) {
     "Incorrect readout for a single recorded sample");
   select("#sel-data", "overshoot.json");
   await waitForSource("overshoot.json");
+  expect(element("#fleet-name").textContent.includes("41,238 latency offsets"),
+    "The offset chart should identify deviations from the fleet median");
   expect(!element("[data-replies]"), "Median offsets should have no confirmation dots");
   select("#tgl-clip", "3");
   if (!element("#tgl-curve-median").checked) element("#tgl-curve-median").click();
   expect(element("#chart circle") && element("#chart circle").cy.baseVal.value < 104,
     "The C19 median should be drawn above the 0.246 ms display limit");
+  select("#sel-data", "band-offsets.json");
+  await waitForSource("band-offsets.json");
+  expect(element("#sel-data").selectedOptions[0].textContent === "Six array controllers · bands in milliseconds",
+    "The offset example should identify the units");
+  for (const mode of ["width", "colour"]) {
+    select("#display-profile", mode);
+    for (const clip of [5, 3]) {
+      select("#tgl-clip", String(clip));
+      checkOffsetTails(clip);
+    }
+  }
+  select("#tgl-clip", "5");
+  expect(paperMark("C18", "1").getAttribute("aria-label").includes("1,104 of 5,147"),
+    "The 0.578 ms replies should count in the second C18 band");
+  expect(paperMark("C64", "2").getAttribute("aria-label").includes("0 to 0.25 ms below median"),
+    "The viewer should describe the bands in milliseconds");
+  const carpetStyle = () => {
+    const mark = paperMark("C19", "roof");
+    return [mark.getBBox().width, mark.getAttribute("fill"), mark.dataset.share].join();
+  };
+  const originalCarpet = carpetStyle();
+  select(decimals, "3");
+  for (const key of ["roof", "topping"]) {
+    paperMark("C19", key).focus();
+    const text = element("#tooltip").textContent;
+    expect(text.includes("1,332 of 5,138 samples (25.92%)") && text.includes("Above 3.155 ms") &&
+      text.includes("Median 1.155 ms · Range 0.002–11.986 ms"), "Incorrectly rounded " + key + ": " + text);
+  }
+  const offsetTip = hoverBand("C19", "1");
+  expect(offsetTip.includes("0.25 to 0.5 ms below median") && offsetTip.includes("Band 0.655–0.902 ms") &&
+    /Pointer \d+\.\d{3} ms · -\d+\.\d{3} ms from median$/.test(offsetTip),
+    "The interval must stay exact while pointer readings use three decimals. " + offsetTip);
+  select(decimals, "0");
+  const checkWholeNumbers = () => {
+    expect(element(decimals).value === "0" && carpetStyle() === originalCarpet &&
+      paperMark("C19", "roof").getAttribute("aria-label").includes("Above 3 ms\nMedian 1 ms · Range 0–12 ms"),
+      "Zero decimal places must preserve the roof carpet and round the measurements");
+  };
+  checkWholeNumbers();
+  element('[data-zone="2"]').click();
+  expect(!paperMark("C64", "2"), "Hide medians up to 0.25 ms below the pooled median");
+  select("#sel-data", "overshoot.json");
+  await waitForSource("overshoot.json");
+  expect(element(decimals).value === "auto", "Tooltip precision should belong to the dataset");
+  select("#sel-data", "band-offsets.json");
+  await waitForSource("band-offsets.json");
+  checkWholeNumbers();
+  expect(profile() === "colour" && element("#tgl-clip").value === "5" && !paperMark("C64", "2"),
+    "Changing datasets should preserve the offset chart's profile, clip and filter");
   element("#btn-random").click();
   await waitForSource("fleets/fleet-");
   expect(!element("#fleet-name").textContent.includes("seed"), "The viewer should identify measured subsets");
@@ -402,27 +547,35 @@ async function verifyProfiles(recorded) {
   expect(element("#tgl-clip").value === "5" && element("#chart").scrollLeft === 300,
     "Previous preview link lost display settings " + localStorage.getItem("swi-iceberg-view:collectors.json"));
   checkReplies(recorded);
+  await openSource("band-offsets.json");
+  await waitForSource("band-offsets.json");
+  checkWholeNumbers();
+  select(decimals, "auto");
+  expect(paperMark("C19", "roof").getAttribute("aria-label").includes("Above 3.1545 ms"),
+    "Auto should restore the original offset limit");
 }
 
 test("both fleet profiles use the same data and preserve the selected view", async t => {
   const contentTypes = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".css": "text/css" };
-  let deviceRequests = 0;
+  let deviceRequests = 0, offsetRequests = 0;
   let requests100 = 0, requests250 = 0;
   const times = JSON.parse(gunzipSync(await readFile(
     new URL("../examples/array_controller_confirmation_times_us.json.gz", import.meta.url))));
   const recorded = Object.entries(times).flatMap(([label, values]) =>
     values.filter(us => us >= 11545).map(us => [label, us]));
+  const offsetTails = offsetTailReference(times);
   const site = createServer(async (request, response) => {
     const path = new URL(request.url, "http://localhost").pathname;
     if (path === "/") {
       response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(
         '<iframe width="940" height="650" src="/fleet/"></iframe><output id="result"></output><script>(' +
-        verifyProfiles.toString() + ')(' + JSON.stringify(recorded) +
+        verifyProfiles.toString() + ')(' + JSON.stringify(recorded) + ',' + JSON.stringify(offsetTails) +
         ').then(() => result.textContent="PASS", error => result.textContent=String(error))</script>');
       return;
     }
     if (!/^\/fleet\/[\w./-]*$/.test(path)) { response.writeHead(404).end(); return; }
     if (path === "/fleet/devices.json") deviceRequests++;
+    if (path === "/fleet/band-offsets.json") offsetRequests++;
     if (path === "/fleet/100MW.json") requests100++;
     if (path === "/fleet/250MW.json") requests250++;
     const file = path.endsWith("/") ? path + "index.html" : path;
@@ -443,6 +596,7 @@ test("both fleet profiles use the same data and preserve the selected view", asy
   ], { timeout: 45000 });
   assert.equal(stdout.match(/<output id="result">([^<]*)<\/output>/)?.[1], "PASS");
   assert.equal(deviceRequests, 2, "Only initial load and full refresh should fetch devices.json");
+  assert.equal(offsetRequests, 2, "Only initial load and full refresh should fetch band-offsets.json");
   assert.equal(requests100, 3, "Only initial load and two full refreshes should fetch 100MW.json");
   assert.equal(requests250, 1, "Switching back to the 250 MW plant should reuse its data");
 });

@@ -10,15 +10,18 @@
 **License:** Creative Commons Attribution 4.0 International (CC BY 4.0)
 **Status:** Canonical **statistical** specification (language-agnostic, publishable)
 **Companion documents:**
-- [specification_swi_iceberg_visual.md](specification_swi_iceberg_visual.md) — the **display model**
-  (geometry, colour, clipping, roof marking, background, interaction). Version 1.1 moved every
-  rendering-normative section out of this document and into that one.
-- *swi_iceberg User Manual* (`docs/swi_iceberg_User_Manual.md`) — software package usage
-**Document split:** this specification defines the **statistical model** — the numbers and the
-invariants that must hold. The visual specification defines how those numbers are **drawn**. The
-`to_json` payload is the handoff contract between them. The handoff schema and the display
-model are versioned independently (`spec_version` and `display_version` in the payload; see
-visual spec §2), so a rendering-rule change never forces a schema or statistical bump.
+- [Visual specification](specification_swi_iceberg_visual.md) — rules for drawing the glyphs and interacting with the chart.
+- [User manual](docs/swi_iceberg_User_Manual.md) — Python examples and viewer controls.
+
+This specification defines the statistics for each group and for all samples
+combined. The renderer reads them from the JSON summary produced by `to_json`.
+The summary identifies the data format with `spec_version` and the drawing
+rules with `display_version`. The two versions can change independently.
+
+The MADN model below remains the default. The optional
+[boundaries in measurement units](#41-optional-boundaries-in-measurement-units)
+use a separate JSON schema and leave version 1.1 results unchanged.
+
 **DOI:** _reserved — the v1.1 version DOI is minted at the next Zenodo deposit (v1.0: 10.5281/zenodo.22736442)_
 
 ---
@@ -27,16 +30,14 @@ visual spec §2), so a rendering-rule change never forces a schema or statistica
 
 ### 0.1 Name
 
-The individual mark — one object's distribution — is called **a swi_iceberg**,
-pronounced **"sweet iceberg."** A chart that lines up many swi_icebergs on one
-shared value axis is called **the iceberg fleet**; it is the iceberg fleet that
-makes comparison across objects readable.
+One **swi_iceberg**, pronounced **“sweet iceberg,”** is a glyph that shows
+one group’s distribution. **Iceberg Fleet** places these glyphs side by
+side on a shared value axis.
 
-The `swi` prefix associates the swi_iceberg with **Sheer Will Industry (SWI)**; the
-**iceberg** metaphor names its core idea — a compact visible hull whose submerged
-tail mass is still accounted for rather than allowed to dominate the view. The
-underlying statistic is **MADN** (defined in §3). Authorship is carried in the
-citation line (§0.3), not in the name.
+The `swi` prefix refers to **Sheer Will Industry (SWI)**. The name
+*iceberg* refers to the way the chart accounts for samples outside the
+visible range. Even when the display cuts off extreme values, the tail
+percentages still include those samples.
 
 ### 0.2 Provenance
 
@@ -69,19 +70,19 @@ The **swi_iceberg** is a categorical distribution mark for comparing groups
 of observations (devices, servers, cohorts) whose distributions may differ in
 location, spread, skewness, tail weight, and sample size.
 
-Each category is rendered as a vertically stacked **six-band swi_iceberg** centered on
-its median and scaled by the **Median Absolute Deviation Normalized** (MADN).
+Each category occupies one column, called an **iceberg glyph**. By default,
+its six bands are centered on its median and scaled by the **normalized median
+absolute deviation** (MADN). Section 4.1 also allows distances in the measurement unit.
 Each band records the fraction of that category's samples falling within it and
 the observed value range those samples occupy. Both display profiles use that
 range for the band's height. **Population by width** (default) draws wider bands
 for larger fractions. **Population by colour** uses equal horizontal widths and
 draws darker bands for larger fractions.
 
-The six body bands cover the interval from \(-3\) to \(+3\) MADN about the median.
-Observations beyond that robust envelope do not stretch the swi_iceberg toward the raw
-minimum or maximum; their population is instead carried by two additional tail
-regions — the **seat pad** (below \(-3\); the field is `bottoming`) and **topping**
-(above \(+3\)). Both profiles draw the tail caps at a fixed symbolic height and
+The default bands extend three MADN below and above the median. Two additional
+regions count samples outside the outer boundaries. The **seat pad** counts
+samples below the lower boundary (`bottoming`), and the **topping** counts
+samples above the upper boundary. Both profiles draw the tail caps at a fixed height and
 encode their shares using the same population scale as the body bands.
 
 The same statistics are calculated for all samples pooled across the fleet. The
@@ -92,29 +93,24 @@ column beside the objects.
 
 ## 2. Motivation and problem space
 
-The original use case was comparing the response times of real-time controllers
-for gigawatt-scale hybrid renewable power plants. A plant controller coordinates
-hundreds of power converters, typically rated at about 3 MW each. Controller
-tests simulate the devices on a real-time system. At operating plants, engineers
-read command and acknowledgement timestamps from packet captures. In either
-setting, one response time is the elapsed time from a command to its matching
-acknowledgement. Hundreds or thousands of pairs per device provide the samples
-for comparing devices across the fleet.
+Iceberg Fleet was developed to compare latency across hundreds of controllers
+at large renewable power plants. In the photovoltaic (PV) example in §13.1,
+the plant controller sends commands to individual array controllers. Each
+**latency sample** is the time from sending a command to receiving the
+matching reply. The timestamps come from recorded network traffic.
 
-In controller selection, the engineering goal is to find the lowest-cost
-implementation that meets the plant's timing requirements. A project deadline
-and a device's upper band boundary answer different questions. For a deadline,
-compare each paired response time with the specified limit to report the
-percentage of paired commands acknowledged in time and the largest observed overrun. The device's
-upper-tail count measures how many responses exceed its own median plus three
-MADN at the default settings.
+Two controllers can have similar medians and maxima yet differ in how often
+they record high latency. Each band shows the percentage of one controller’s
+latency samples that fall in a given interval. Percentages allow comparisons
+across controllers with different sample counts.
 
-In plant diagnostics, comparing device medians with the pooled median identifies
-devices whose typical response is slow relative to the fleet. Comparing tail
-shares shows how often responses are unusually long for each device. Engineers
-can then inspect individual measurements, for example to investigate a device
-that repeatedly takes about ten times its own median to acknowledge a command.
-The same comparisons apply to other measured quantities on a shared axis.
+The choice of boundaries depends on the question. The default upper tail
+counts latency samples more than three MADN above each controller's median.
+With an upper offset of +2 ms, it counts samples more than 2 ms above each
+median, regardless of the spread. To check a common deadline measured from
+the start of each command, compare every latency sample directly with that
+deadline. This gives the percentage within the deadline and the largest
+observed overrun.
 
 ---
 
@@ -170,34 +166,33 @@ z = \frac{x - m_i}{\Delta_i} \qquad (\Delta_i > 0).
 
 ### 3.4 Robust display envelope (the "waterline")
 
-The central body is bounded by the \(\pm 3\) MADN interval
+The default body boundaries are
 
 \[
 L_i \equiv m_i - 3\Delta_i, \qquad U_i \equiv m_i + 3\Delta_i.
 \]
 
-These limits are the iceberg's waterline: observations inside are placed by their
-actual value; observations outside are accounted for by the tail regions but do
-not dictate the swi_iceberg's vertical extent (§7).
+These limits determine which samples enter the body. The two tails count
+samples outside the limits (§7).
 
 ---
 
 ## 4. Six-band partition
 
-The body partitions the envelope \([L_i, U_i]\) into **six mutually exclusive,
-equal-width bands of one MADN each**, numbered bottom-to-top like floors of a
-building. Two additional tail regions collect the population outside the envelope.
+The default partition divides \([L_i, U_i]\) into **six mutually exclusive
+bands of one MADN each**, numbered from the lowest values to the highest.
+Two additional tail regions count the samples outside the envelope.
 
 | Region | Robust z-range | Name |
 |---|---|---|
-| \(Z_{i,0}\) | \(x < L_i\) (z < −3) | Bottoming (basement) |
+| \(Z_{i,0}\) | \(x < L_i\) (z < −3) | Lower tail (seat pad) |
 | \(Z_{i,1}\) | \([-3, -2)\) | Lower outer |
 | \(Z_{i,2}\) | \([-2, -1)\) | Lower mid |
 | \(Z_{i,3}\) | \([-1, 0)\) | Lower inner |
 | \(Z_{i,4}\) | \([0, +1)\) | Upper inner |
 | \(Z_{i,5}\) | \([+1, +2)\) | Upper mid |
 | \(Z_{i,6}\) | \([+2, +3]\) | Upper outer |
-| \(Z_{i,7}\) | \(x > U_i\) (z > +3) | Topping (roof) |
+| \(Z_{i,7}\) | \(x > U_i\) (z > +3) | Upper tail (topping) |
 
 Equivalently, for the two body-end bands the envelope is closed, and every valid
 observation belongs to exactly one region:
@@ -216,6 +211,26 @@ Let
 \[
 n_{i,k} = |Z_{i,k}|, \qquad N_i = \sum_{k} n_{i,k}.
 \]
+
+### 4.1 Optional boundaries in measurement units
+
+For a tolerance relative to the median, a caller can supply six signed
+distances in the same unit as the measurements. In increasing order they
+must satisfy `d1 < d2 < d3 < 0 < d4 < d5 < d6`. Insert zero, then add the
+seven distances to each object's median. Apply the same calculation to
+the median of all pooled samples. For example, if the largest offset is
++2 ms, the upper boundary is 3.1545 ms for a median of 1.1545 ms and
+2.633 ms for a median of 0.633 ms. A common deadline requires a separate
+comparison of each latency sample with that deadline.
+
+For this option, the supplied boundaries replace the equal MADN intervals
+in §§3.4, 4 and 14. MADN remains a measured statistic. A zero MADN leaves
+all six intervals in place. Each interior boundary belongs to the higher
+band, including the median. Both outer boundaries belong to the body.
+Only observations strictly outside those boundaries enter the tails.
+Observed ranges, denominators and population conservation are unchanged.
+The [visual specification, §2.1](specification_swi_iceberg_visual.md#21-optional-boundaries-in-measurement-units)
+describes how schema 1.2 records these limits.
 
 ---
 
@@ -243,7 +258,7 @@ y^{\min}_{i,k} = \min(Z_{i,k}), \qquad y^{\max}_{i,k} = \max(Z_{i,k}),
 \]
 
 carried in the handoff payload as `band_lo[k]` / `band_hi[k]` (`null` for an empty band).
-Because band membership is constrained by the band's MADN boundaries, these extremes
+Because band membership is constrained by the band's boundaries, these extremes
 cannot leave the band. That the drawn **height** equals this occupied range — and that an
 empty band therefore reads as a gap — is the display model's rule,
 [§3 of the visual specification](specification_swi_iceberg_visual.md).
@@ -252,12 +267,11 @@ empty band therefore reads as a gap — is the display model's rule,
 
 ## 7. Display clipping at ±3 MADN (not winsorization)
 
-An individual swi_iceberg does **not** extend its body to the raw sample minimum or
-maximum; the body is bounded by \([L_i, U_i]\). This is **display clipping**, not
-statistical deletion and not winsorization: the original observations are **not** replaced
-by boundary values — they remain in the distribution and are retained as the
-**bottoming** (\(z < -3\)) and **topping** (\(z > +3\)) counts, so population stays
-conserved (§12).
+The body ends at \([L_i, U_i]\). Samples below \(L_i\) count toward **bottoming**
+and samples above \(U_i\) count toward **topping**. With the default boundaries
+these conditions are \(z < -3\) and \(z > +3\). With explicit offsets (§4.1),
+the smallest and largest offsets set the limits. Display clipping preserves
+the original observations and their counts (§12).
 
 The upper and lower tail counts use the same denominator as each body band. The
 selected profile determines how their shares are drawn. [Visual specification, §6](specification_swi_iceberg_visual.md)
@@ -275,7 +289,7 @@ display model, [§5 of the visual specification](specification_swi_iceberg_visua
 
 ## 9. Color semantics
 
-In **Population by width**, band colour identifies the signed MADN interval.
+In **Population by width**, band colour identifies the interval relative to the median.
 In **Population by colour**, shade indicates the percentage of the object's samples
 in the region. [Visual specification, §4](specification_swi_iceberg_visual.md)
 
@@ -284,7 +298,7 @@ in the region. [Visual specification, §4](specification_swi_iceberg_visual.md)
 ## 10. Global (pooled) reference statistics
 
 The fleet reference uses all observations from all devices, retaining every
-occurrence of a measured value. A device with 2,000 responses contributes twice
+occurrence of a measured value. A device with 2,000 samples contributes twice
 as many observations as one with 1,000. Concatenating the samples gives
 
 \[
@@ -331,10 +345,11 @@ lost from the population accounting — they move into bottoming or topping. Thi
 the key property that distinguishes display clipping from data removal, and it is
 the primary implementation invariant (§14).
 
-When MADN is zero, there are no body bands: samples strictly above or below the
-median are counted in topping or bottoming, and the remaining samples equal the
-median. Their count is `n - topping - bottoming`; it is represented by the median
-line rather than a population band.
+When MADN determines the boundaries and is zero, the body collapses to a
+single line. Samples strictly above or below the median count toward the
+upper or lower tail. The median line represents the remaining
+`n - topping - bottoming` samples. Explicit offsets (§4.1) retain all six
+bands even when MADN is zero.
 
 ---
 
@@ -349,20 +364,23 @@ each occupied body band give the largest and smallest observed values in it.
 
 ### 13.1 Six PV array controllers
 
-The [capture](docs/swi_iceberg_User_Manual.md#21-measuring-confirmation-time) contains
-371,650 IEC 104 setpoint commands with unambiguous positive activation
-confirmations from 72 photovoltaic array controllers. The median confirmation
-time was 0.856 ms across the fleet. Clock alignment across capture files is
-unverified for some measurements below 1 ms.
+The [recorded data](docs/swi_iceberg_User_Manual.md#21-measuring-confirmation-time)
+contain 371,650 latency samples from 72 array controllers at a 250 MW PV plant.
+The anonymous labels C01 through C72 identify the controllers. Each sample
+comes from one command and its uniquely matched positive reply. The pooled
+median is **0.856 ms**. Clock alignment between recording files remains
+unverified for some samples below 1 ms.
 
-The example selects both extremes of the array controller medians, both extremes of
-the maxima and the two medians immediately above and below 0.856 ms. The
-30,994 confirmation times in this subset have a pooled median of **0.877 ms**. The
-default upper display limit is three times that value, **2.631 ms**.
+Six controllers illustrate three comparisons. C64 and C19 have the lowest
+and highest median latency. C54 and C18 have the lowest and highest maximum
+latency. The medians for C59 and C10 are the closest below and above the
+pooled median. The 30,994 latency samples from these six controllers have
+a pooled median of **0.877 ms**. The default upper display limit is three
+times that value, **2.631 ms**.
 
-![Six array controllers in identifier order. All maxima exceed the shared display limit. C18 has the longest confirmation time and C19 the highest median.](docs/figures/swi_iceberg_example.svg)
+![Latency for six array controllers. All maxima exceed the shared display limit. C18 has the highest maximum and C19 the highest median.](docs/figures/swi_iceberg_example.svg)
 
-| Array controller | Matched commands | Median (ms) | Maximum (ms) | Median + 3 MADN (ms) | Above own boundary |
+| Array controller | Latency samples | Median (ms) | Maximum (ms) | Median + 3 MADN (ms) | Samples above this boundary |
 |---|---:|---:|---:|---:|---:|
 | C10 | 5,165 | 0.863 | 11.817 | 2.798 | 1,446 (28.00%) |
 | C18 | 5,147 | 1.078 | 12.262 | 3.511 | 1,137 (22.09%) |
@@ -373,14 +391,20 @@ default upper display limit is three times that value, **2.631 ms**.
 | **Pooled** | **30,994** | **0.877** | **12.262** | **3.128** | **7,598 (24.51%)** |
 
 The table rounds the boundaries after counting. For C64, the upper boundary
-is 0.633 + 3 × 0.4655364 = 2.0296092 ms. There were 1,773 confirmation times above
+is 0.633 + 3 × 0.4655364 = 2.0296092 ms. There were 1,773 latency samples above
 this value and 1,455 above the shared display limit. The pooled row uses the
-median and MADN of all 30,994 confirmation times together.
+median and MADN of all 30,994 latency samples together.
 
-A common threshold changes the comparison. At an illustrative **10 ms**,
-C19 exceeded the threshold 98 times (1.91%) and C64 did so 64 times (1.24%).
-C19 therefore had more confirmation times above 10 ms, even though C64 had the larger
-share above its own boundary. The example assumes no project deadline.
+The [same six controllers with manually assigned bands](docs/fleet/band-offsets.json)
+use offsets of −1, −0.5, −0.25, +0.5, +1 and +2 ms from each median.
+C19's upper boundary becomes 1.1545 + 2 = **3.1545 ms**. Of its 5,138 latency
+samples, 1,332 (25.92%) exceed this boundary. The default upper boundary
+gives 1,034 (20.12%). Both percentages use all 5,138 samples.
+
+For a common threshold of **10 ms** measured from each command, C19 has
+98 latency samples above the threshold (1.91%) and C64 has 64 (1.24%).
+C19 has the larger share above 10 ms, while C64 has the larger share above
+its own default boundary. The 10 ms threshold is illustrative.
 
 [Statistics for six array controllers](docs/fleet/devices.json) · [Histograms](docs/figures/swi_iceberg_vs_distribution.svg) · [All 72 array controllers](docs/fleet/array_controllers.json)
 
@@ -393,22 +417,22 @@ These are the invariants of the **statistical model**; the invariants a conformi
 
 1. The median is always the center of a swi_iceberg.
 2. MADN is \(1.4826 \times \operatorname{median}(|x - \operatorname{median}(x)|)\).
-3. The default envelope is \(\pm 3\) MADN; it is configurable.
-4. The body is partitioned into equal intervals in MADN units (default six over
-   \(\pm3\)). Each band records its count and, when occupied, its observed value range.
-5. The body is clipped to the envelope; out-of-envelope observations are retained
-   as bottoming/topping, never discarded.
-6. Bands are positioned at absolute value \(m_i + z\Delta_i\), so swi_icebergs
-   float on a shared axis.
+3. The default envelope is \(\pm 3\) MADN.
+4. The default partition uses six equal intervals in MADN units. Explicit
+   offsets (§4.1) allow unequal intervals. Each band records its count and,
+   when occupied, its observed value range.
+5. The body ends at the envelope. The tails count all samples outside it.
+6. All objects share the same measurement axis. A boundary lies at
+   \(m_i + z\Delta_i\) for a MADN interval or \(m_i + d\) for a supplied offset \(d\).
 7. Each region's normalized population is its count divided by \(N_i\), the total
    sample count for that object.
 8. Region populations sum to \(N_i\) (equivalently, proportions sum to 1).
 9. The minimum sample size is 100; below that no swi_iceberg is produced and the user is
    prompted.
-10. Zero MAD collapses the swi_iceberg to a single line at the median (no artificial
-    spread).
-11. Signed value domains are supported; the default latency view clamps the visible
-    lower bound at zero.
+10. Zero MAD collapses MADN bands to a single line at the median. Explicit
+    offsets still define six bands.
+11. Signed value domains are supported. For the latency samples in §13.1,
+    the lower display limit is zero because the minimum observed value is zero.
 12. The pooled reference applies the same band and tail calculations to the
     complete fleet sample and uses its total count \(N_G\) for each region's share.
 
@@ -416,22 +440,22 @@ These are the invariants of the **statistical model**; the invariants a conformi
 
 ## 15. Design rationale
 
-- **Median, not mean.** A location estimator resistant to isolated extremes, and it
-  naturally divides the construction into lower and upper halves.
-- **MADN, not standard deviation.** MADN down-weights the very outliers the design
-  is taming, keeping the waterline stable for log-normal or heavy-tailed data. The
-  \(\pm1\) and \(\pm3\) lines are MADN-scale boundaries, not automatically
-  normal-distribution probability intervals.
+- **Median.** The median separates the upper and lower bands and resists
+  isolated extreme values.
+- **MADN.** The median absolute deviation limits the influence of isolated
+  extremes on the default band boundaries. The share within \(\pm1\) or
+  \(\pm3\) MADN depends on the distribution.
+- **Distances in measurement units.** When a timing tolerance specifies
+  a distance from the median, a fixed offset makes the same distance
+  comparable across groups with different spreads.
 - **Population share.** Each region's fraction can be compared across objects with
   different sample counts. Width supports comparison of silhouettes. Colour supports
   comparison when the available width is only a few pixels per object.
-- **Range in height.** Central bands show the actual occupied value range, not just
-  a fixed theoretical block, preserving spread information a pure count encoding
-  would lose.
-- **Tail mass without tail-dominated scale.** Drawing raw extremes preserves
-  severity but destroys vertical resolution; deleting them preserves scale but hides
-  them. The swi_iceberg takes a third path — clip vertical tail magnitude, keep tail
-  population in separate regions.
+- **Observed range.** Band height shows how far apart the lowest and highest
+  observations in the interval are.
+- **Tails.** Separate tail counts show how often measurements cross each
+  outer boundary. Labelling extremes beyond the plot limits preserves room
+  to compare values near the median.
 - **Pooled context.** The pooled reference uses the same band construction as the objects.
 
 ---
@@ -442,7 +466,7 @@ These are the invariants of the **statistical model**; the invariants a conformi
 |---|---|
 | \(N_i = 0\) (empty category) | Draw nothing or a placeholder; never divide by zero. |
 | \(N_i < 100\) | Below the canonical minimum: no swi_iceberg, prompt the user (MADN is unstable for small \(n\)). |
-| \(\Delta_i = 0\) | Collapse to a single line at the median; count samples strictly above and below it in topping and bottoming. Do not inject an artificial epsilon. |
+| \(\Delta_i = 0\) | MADN bands collapse to the median line. The tails count samples strictly above and below it. Explicit offsets retain the six intervals (§4.1). |
 | Empty body band | \(p=0\). Both profiles leave a gap (an explicit gap marker is optional). |
 | Occupied tail | The cap at the object's corresponding envelope boundary uses the tail's share of all its samples. |
 | Strongly multimodal data | A band stores population and occupied range but not internal gaps; two clusters at opposite ends of a band read the same as continuous fill there. The swi_iceberg is a robust summary, not a full density estimate. |
@@ -475,9 +499,8 @@ The comparisons below describe the original **Population by width** profile.
 
 ## 18. Novelty statement
 
-We propose and name this composite visualization; we do **not** claim that no
-visually similar encoding has ever existed. A conservative statement of the
-candidate differentiation for the original width profile follows.
+This specification names the visualization and describes how the original
+width profile combines several encodings. Similar designs may exist.
 
 > The swi_iceberg combines median/MADN robust bands, observed value range in
 > each band's height, normalized per-band population width, a body clipped to
@@ -492,22 +515,18 @@ formal literature and patent search should accompany any strong novelty claim.
 
 ## 19. Recommended figure legend
 
+These legends describe the default MADN boundaries. For manually assigned
+bands, give the six signed distances and their unit in the legend.
+
 **Population by width (default)**
 
-> **Figure X.** swi_iceberg comparison of latency distributions across \(K\)
-> categories. Each vertical stack is a six-band swi_iceberg centered on its category
-> median (solid black line). Bands are signed deviations in units of MADN
-> (\(\Delta\)): **seat pad** (the low tail, \(<-3\); field `bottoming`), **lower outer /
-> mid / inner** (\(-3\) to \(0\)), **upper inner / mid / outer** (\(0\) to \(+3\)), **topping**
-> (the high tail, \(>+3\)). A band's **horizontal width** is proportional to the percentage of the
-> category's samples in it (shared scale \(W_{\max}\)); its **vertical height** is
-> the observed value range those samples occupy. The body is clipped to \(\pm3\)
-> MADN so outliers cannot distort the silhouette; the seat pad and topping carry the
-> clipped tail population as fixed-height, width-encoded caps on the same shared
-> width scale as the body bands. The faint
-> background is the iceberg fleet-wide distribution built from the same rules (dashed line
-> = global median), with its outer regions bounded by the global sky/ground
-> envelope (red border edge where pooled samples exceed it).
+> Each column shows one group’s distribution. The solid line marks its median.
+> Three intervals on either side of the median each span one normalized median
+> absolute deviation (Δ). A band extends from the smallest to the largest
+> observed value in its interval. Its width shows the percentage of the group’s
+> samples in that interval. The two caps use the same width scale for samples
+> more than 3Δ below or above the median. The faint background shows all
+> samples combined, and the dashed line marks their median.
 
 **Population by colour**
 
@@ -524,15 +543,17 @@ formal literature and patent search should accompany any strong novelty claim.
 
 - **swi_iceberg** — the complete per-category mark (six body bands plus
   bottoming/topping).
-- **Body** — the six central bands from \(-3\) to \(+3\) MADN.
-- **Bottoming / Topping** — the optional tail regions below \(-3\) / above \(+3\)
-  object MADN.
+- **Body** — the intervals within the outer boundaries, by default six
+  bands spanning \(-3\) to \(+3\) MADN.
+- **Bottoming / Topping** — counts below the lower boundary and above the
+  upper boundary, respectively.
 - **MAD** — median absolute deviation. **MADN** — normalized MAD, \(1.4826\cdot\text{MAD}\).
 - **SWI sigma** — application-specific alias for MADN when defined identically.
 - **Object median / Global median** — per-category \(m_i\) (solid) and pooled \(M\) (dashed).
 - **Population width** — a region's horizontal width proportional to its share of samples.
 - **Occupied range height** — a body band's vertical extent equal to the observed value range within it.
-- **Display clipping** — bounding the body at \(\pm3\) MADN while retaining out-of-envelope observations as bottoming/topping (distinct from winsorization and from deletion).
+- **Display clipping** — limiting the body to the selected boundaries and
+  retaining counts in both tails.
 
 ---
 
@@ -587,15 +608,14 @@ Version 2.0 (see `LICENSE-CODE`).
 ## 24. Summary of defining properties
 
 1. The object median is the center; MADN is the robust scale.
-2. Six equal 1-MADN body bands span \(-3\) to \(+3\) MADN.
+2. By default, six equal 1-MADN body bands span \(-3\) to \(+3\) MADN. Section 4.1 allows six signed offsets in measurement units instead.
 3. Every region's population share is its count divided by the object's total sample count.
 4. Every body band's **height** is the observed value range within it.
-5. The body is display-clipped to \(\pm3\) MADN; extremes are retained as
-   bottoming and topping counts.
+5. Samples beyond the outer boundaries count toward bottoming and topping.
 6. A solid line marks the object median; a dashed line marks the global median.
 7. A fleet reference applies the same statistics to the pooled sample.
 8. Populations are conserved: regions partition the category.
-9. Minimum \(N = 100\); zero MAD collapses to a median line.
+9. The minimum sample count is \(N = 100\). Zero MAD collapses MADN bands to a median line.
 
 The result separates **location**, **occupied range**, **population**, **robust
 deviation**, and **global context** into distinct but coordinated channels. The channels

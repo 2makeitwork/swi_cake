@@ -1,5 +1,5 @@
 <svg width="568" height="586" viewBox="0 0 568 586" xmlns="http://www.w3.org/2000/svg" font-family="ui-sans-serif, system-ui, sans-serif">
-<desc>Each confirmation time minus the median across all 72 array controllers (0.856 ms). The display limits use the eight selected array controllers. 41238 samples.</desc>
+<desc>Each sample is the latency minus the median across all 72 array controllers (0.856 ms). The display limits use the eight selected controllers. 41238 samples.</desc>
 <rect width="100%" height="100%" fill="white"/>
 <rect x="95.91999999999999" y="231.4390243902439" width="412.16" height="252.5609756097561" fill="#65a30d" opacity="0.13" pointer-events="none"><title>Pooled · -1 to 0 MADN · 20527 samples (49.78% of 41238)</title></rect>
 <rect x="259.9848589662396" y="104" width="84.03028206752084" height="126.66666666666663" fill="#ca8a04" opacity="0.13" pointer-events="none"><title>Pooled · 0 to 1 MADN · 4185 samples (10.15% of 41238)</title></rect>

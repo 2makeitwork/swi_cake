@@ -1,4 +1,4 @@
-"""Cross-check the offline examples with their anonymised IEC 104 confirmation times."""
+"""Cross-check the offline examples with the anonymised latency samples."""
 import csv
 import gzip
 import json
@@ -47,7 +47,7 @@ def test_plant_examples_contain_only_fleet_and_device_summaries():
         fleet = payload(f"{mw}MW.json")
         assert set(fleet) == {"description", "devices", "global", "display_version",
                               "resolution", "z_max", "z_min"}
-        assert fleet["description"] == f"{mw} MW PV {site} · ACT–ACTCON delay (ms)"
+        assert fleet["description"] == f"{mw} MW PV {site} · Latency (ms)"
         devices = fleet["devices"]
         assert len(devices) == len({d["label"] for d in devices}) == count
         assert sum(d["n"] for d in devices) == fleet["global"]["n"] == total
@@ -93,6 +93,25 @@ def test_shared_and_individual_cutoffs():
     assert (sum(counts), np.count_nonzero(counts)) == (58, 27)
     assert min(np.count_nonzero(t >= 10 * np.median(t)) for t in raw.values()) == 3
     assert raw["C18"].max() == max(t.max() for t in raw.values()) == 12262
+
+
+def test_offset_example_uses_the_same_six_controllers_and_ms_limits():
+    raw = confirmation_times()
+    original, offsets = payload("devices.json"), payload("band-offsets.json")
+    devices = {d["label"]: d for d in offsets["devices"]}
+    assert list(devices) == [d["label"] for d in original["devices"]]
+    assert devices["C19"]["population"] == [1654, 692, 212, 405, 282, 550]
+    assert devices["C19"]["bottoming"] == 11 and devices["C19"]["topping"] == 1332
+    assert offsets["global"]["median"] == original["global"]["median"] == 0.877
+    series = [raw[k] for k in devices]
+    for values, record in zip([*series, np.concatenate(series)],
+                              [*devices.values(), offsets["global"]], strict=True):
+        # Check the offsets directly in the recording's integer microseconds.
+        limits = np.median(values) + np.array([-1000, -500, -250, 0, 500, 1000, 2000])
+        counts, _ = np.histogram(values, bins=limits)
+        assert record["population"] == counts.tolist()
+        assert record["topping"] == np.count_nonzero(values > limits[-1])
+        assert record["bottoming"] == np.count_nonzero(values < limits[0])
 
 
 def test_individual_replies_match_the_original_controller_and_group():

@@ -1,4 +1,4 @@
-"""swi_iceberg — a median-centered, MADN-scaled robust band glyph.
+"""swi_iceberg — bands around the median, scaled by MADN or set in sample units.
 
 Public API:
 
@@ -23,7 +23,7 @@ from .core import (
     build_iceberg,
     global_zone_index,
 )
-from .render import to_ascii, to_json, to_raster, SPEC_VERSION, DISPLAY_VERSION
+from .render import to_ascii, to_json, to_raster, SPEC_VERSION, OFFSET_SPEC_VERSION, DISPLAY_VERSION
 from .feed import IcebergFeed, IcebergPipeline
 from .fleet import build_fleet, fleet_table, fleet_limits
 from .plot import FLEET_PALETTE, FleetPlot, plot_fleet
@@ -41,6 +41,7 @@ __all__ = [
     "to_json",
     "to_raster",
     "SPEC_VERSION",
+    "OFFSET_SPEC_VERSION",
     "DISPLAY_VERSION",
     "IcebergFeed",
     "IcebergPipeline",

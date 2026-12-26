@@ -57,7 +57,13 @@ class FleetControls:
                            valfmt="×%g", color="#0284c7")
         self.clip.on_changed(plot.set_clip_multiple)
         self.clip.valtext.set(color="#334155", fontsize=12*self.pt)
-        for slider in (self.clip, self.measure):
+        text(14, 87, "Tooltip decimals")
+        self.decimals = Slider(axes(16, 101, 130, 18), "", -1, 6, valstep=1,
+                               valinit=-1 if plot.tooltip_decimals is None else plot.tooltip_decimals,
+                               valfmt="%d", color="#0284c7")
+        self.decimals.on_changed(lambda v: plot.set_tooltip_decimals(None if v < 0 else int(v)))
+        self.decimals.valtext.set(color="#334155", fontsize=12*self.pt)
+        for slider in (self.clip, self.measure, self.decimals):
             slider.drawon = False
             slider.vline.set_visible(False)
 
@@ -110,6 +116,12 @@ class FleetControls:
         self.reading.set_visible(self.owner.measure_visible)
         self.reading.set_text(f"{format_value(self.owner.measure_value)} {self.plot.unit}")
 
+    def update_decimals(self):
+        value = self.plot.tooltip_decimals
+        self._sync(self.decimals, -1 if value is None else value)
+        if value is None:
+            self.decimals.valtext.set_text("Auto")
+
     def refresh(self):
         for name in ("width", "colour"):
             self._active(name, self.plot.profile == name)
@@ -118,11 +130,12 @@ class FleetControls:
         self._active("only", self.plot._only)
         self._active("reset", False)
         self._sync(self.clip, self.plot.clip_multiple)
+        self.update_decimals()
         self.summary.set_visible(self.plot.profile == "width")
         self.hint.set_visible(self.plot.data["global"]["min"] >= self.plot.limits[0])
 
     def disconnect(self):
-        for widget in (*self.buttons.values(), self.clip, self.measure):
+        for widget in (*self.buttons.values(), self.clip, self.measure, self.decimals):
             widget.disconnect_events()
             widget.ax.remove()
         for text in self.texts:

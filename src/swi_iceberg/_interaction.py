@@ -9,6 +9,7 @@ from matplotlib.patches import Rectangle
 from matplotlib.transforms import Bbox, ScaledTranslation
 
 from .plot import _STYLE, format_value
+from .render import _offset_label
 
 
 def _saved(settings, view_id):
@@ -74,6 +75,7 @@ class FleetInteraction:
             self.settings[self.view_id] = {
                 **_saved(self.settings, self.view_id),
                 "profile": self.plot.profile,
+                "tooltip_decimals": self.plot.tooltip_decimals,
                 "clip_multiple": self.plot.clip_multiple,
                 "curves": self.plot._stats,
                 "curves_only": self.plot._only,
@@ -159,9 +161,6 @@ class FleetInteraction:
         self._update_line()
         self.canvas.draw_idle()
 
-    def _value(self, value):
-        return f"{_detail(value)} {self.plot.unit}".rstrip()
-
     def _update_line(self):
         lo, hi = self.ax.get_ylim()
         y = (self.measure_value - lo) / (hi - lo)
@@ -211,9 +210,33 @@ class FleetInteraction:
     def _identity(region):
         return region.pooled, region.label, region.name
 
+    def update_tooltip_format(self):
+        """Update the current reading without moving or rebuilding any marks."""
+        self._save()
+        if self.controls is not None:
+            self.controls.update_decimals()
+        if self.tooltip.get_visible():
+            for region, bounds in self._visible():
+                if self._selected == self._identity(region):
+                    self._inspect(region, bounds, self._pointer)
+                    return
+        self.canvas.draw_idle()
+
     def _inspect(self, region, box, pointer=None):
         record = region.record
+        decimals = self.plot.tooltip_decimals
+        offsets = record.get("edge_unit") == "sample"
+
+        def detail(x):
+            if decimals is not None:
+                return format_value(x, decimals)
+            return _offset_label(x) if offsets else _detail(x)
+
+        def value(x):
+            return f"{detail(x)} {self.plot.unit}".rstrip()
+
         self._selected = self._identity(region)
+        self._pointer = pointer
         share = region.count / region.total
         percent = "<0.01%" if 0 < share < 0.0001 else f"{share:.2%}"
         lines = [f"{region.label} · {region.name}",
@@ -221,17 +244,21 @@ class FleetInteraction:
         if region.index is not None:
             lo, hi = record["band_lo"][region.index], record["band_hi"][region.index]
             if lo is not None and hi is not None:
-                lines.append(f"Band {_detail(lo)}–{self._value(hi)}")
+                lines.append(f"Band {detail(lo)}–{value(hi)}")
         elif "upper tail" in region.name:
-            lines.append(f"Above {self._value(record['upper'])}")
+            lines.append(f"Above {value(record['upper'])}")
         else:
-            lines.append(f"Below {self._value(record['lower'])}")
-        lines.append(f"Median {self._value(record['median'])} · "
-                     f"Range {_detail(record['min'])}–{self._value(record['max'])}")
-        if pointer is not None and region.index is not None and record["madn"]:
-            z = (pointer - record["median"]) / record["madn"]
-            unit = self.plot.unit
-            lines.append(f"Pointer {format_value(pointer)} {unit}".rstrip() + f" · z = {z:.2f}")
+            lines.append(f"Below {value(record['lower'])}")
+        lines.append(f"Median {value(record['median'])} · "
+                     f"Range {detail(record['min'])}–{value(record['max'])}")
+        if pointer is not None and region.index is not None:
+            reading = f"Pointer {format_value(pointer, decimals)} {self.plot.unit}".rstrip()
+            offset = pointer - record["median"]
+            if offsets:
+                distance = f"{format_value(offset, decimals)} {self.plot.unit}".rstrip()
+                lines.append(f"{reading} · {distance} from median")
+            elif record["madn"]:
+                lines.append(f"{reading} · z = {offset / record['madn']:.2f}")
         axes = self.ax.transAxes.inverted()
         painted = region.artist.get_tightbbox()
         if painted is not None:

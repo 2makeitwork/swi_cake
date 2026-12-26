@@ -8,12 +8,13 @@ import math
 from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP, localcontext
 from importlib.resources import files
+from numbers import Integral
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import numpy as np
 
-from .fleet import as_fleet, fleet_limits, fleet_table
+from .fleet import _band_name, as_fleet, fleet_limits, fleet_table
 from .render import _check_profile, _checked_palette, _share_colour
 
 if TYPE_CHECKING:
@@ -28,15 +29,26 @@ INK, BORDER, GRID = "#0f172a", "#94a3b8", "#e2e8f0"
 EPSILON = 1e-9
 
 
-def format_value(value):
-    """Use scientific notation for small nonzero values (§13)."""
-    if not value:
-        return "0.00"
-    if abs(value) < 0.005:
+def format_value(value, decimals=None):
+    """Use scientific notation for small readings unless the user fixes precision."""
+    if decimals is None and 0 < abs(value) < 0.005:
         return f"{value:.2e}"
+    places = 2 if decimals is None else decimals
     with localcontext() as ctx:
         ctx.rounding = ROUND_HALF_UP
-        return f"{Decimal(str(value)):,.2f}"
+        return f"{Decimal(str(value or 0)):,.{places}f}"
+
+
+def _valid_decimals(value):
+    return isinstance(value, Integral) and not isinstance(value, bool) and 0 <= value <= 6
+
+
+def _tooltip_decimals(value):
+    if value is None:
+        return None
+    if not _valid_decimals(value):
+        raise ValueError("tooltip_decimals must be None or an integer from 0 to 6")
+    return int(value)
 
 
 @dataclass
@@ -59,10 +71,13 @@ def _largest_share(records):
 
 def plot_fleet(data, *, profile=None, palette=None, clip_multiple=None, curves=None,
                curves_only=None, slot_px=None, unit="ms", ax=None, decorate=True,
-               interactive=False, settings=None, view_id=None):
+               interactive=False, settings=None, view_id=None, band_offsets=None,
+               tooltip_decimals=None):
     """Plot ordered samples or a fleet JSON payload on one shared value axis.
 
     Each entry in a raw mapping is a label and at least 100 observations.
+    With raw samples, band_offsets sets three limits below and three above
+    each median in sample units. Saved summaries already contain their edges.
     Use profile="width" (default) or "colour". The latter accepts light-to-dark
     RGB triples. curves selects "median", "max" and/or "min". curves_only
     defaults to all three curves when no selection is supplied. slot_px sets
@@ -71,6 +86,8 @@ def plot_fleet(data, *, profile=None, palette=None, clip_multiple=None, curves=N
 
     Set interactive=True for the web viewer's colours, wheel zoom and
     measuring line. Standalone figures also have on-screen controls.
+    Set tooltip_decimals to 0 through 6 for fixed decimal places on tooltip
+    measurements. Omit it to use the saved choice or automatic formatting.
     The default clip_multiple is 3. Pass a mutable
     settings mapping and a unique view_id for each measurement source/view.
     The returned FleetPlot exposes ax, figure, regions, curves, set_profile()
@@ -81,7 +98,7 @@ def plot_fleet(data, *, profile=None, palette=None, clip_multiple=None, curves=N
     except ImportError as exc:
         raise ImportError("Install plotting support with pip install 'swi_iceberg[plot]'") from exc
 
-    fleet = as_fleet(data)
+    fleet = as_fleet(data, band_offsets=band_offsets)
     saved = {}
     if interactive:
         from ._interaction import FleetInteraction, saved_view
@@ -98,6 +115,9 @@ def plot_fleet(data, *, profile=None, palette=None, clip_multiple=None, curves=N
         curves = saved.get("curves", ())
     if curves_only is None:
         curves_only = saved.get("curves_only", False)
+    if tooltip_decimals is None and _valid_decimals(saved.get("tooltip_decimals")):
+        tooltip_decimals = saved["tooltip_decimals"]
+    tooltip_decimals = _tooltip_decimals(tooltip_decimals)
     _check_profile(profile)
     palette = _checked_palette(palette)
     limits = fleet_limits(fleet["global"], clip_multiple)
@@ -132,7 +152,8 @@ def plot_fleet(data, *, profile=None, palette=None, clip_multiple=None, curves=N
             previous.interaction.disconnect()
         ax.clear()
     plot = FleetPlot(fleet, ax, limits, slot_px, profile, palette, curves,
-                     curves_only, unit, decorate, auto_layout, interactive, clip_multiple)
+                     curves_only, unit, decorate, auto_layout, interactive, clip_multiple,
+                     tooltip_decimals)
     if interactive:
         plot.interaction = FleetInteraction(plot, settings, view_id)
     ax._swi_iceberg = plot  # Canvas event callbacks are weak references.
@@ -143,7 +164,8 @@ class FleetPlot:
     """A fleet and its Matplotlib artists. No statistics change on redraw."""
 
     def __init__(self, fleet, ax, limits, slot, profile, palette, curves,
-                 curves_only, unit, decorate, auto_layout, interactive=False, clip_multiple=3):
+                 curves_only, unit, decorate, auto_layout, interactive=False, clip_multiple=3,
+                 tooltip_decimals=None):
         self.data = fleet
         self.ax, self.figure = ax, ax.figure
         self.limits, self.slot_px = limits, slot
@@ -153,6 +175,7 @@ class FleetPlot:
         self._panel = bool(auto_layout and interactive and decorate)
         self._interactive = interactive
         self.clip_multiple = clip_multiple
+        self.tooltip_decimals = tooltip_decimals
         self._reserve = max(slot, _PLOT["pooledWidth"])
         self._devices, self._pooled = fleet["devices"], fleet["global"]
         self._max_share = _largest_share(self._devices)
@@ -176,6 +199,12 @@ class FleetPlot:
             self.clip_multiple, self.limits = multiple, limits
             self._redraw(reset_y=True)
 
+    def set_tooltip_decimals(self, decimals):
+        """Show 0 to 6 decimal places in tooltips, or use None for automatic formatting."""
+        self.tooltip_decimals = _tooltip_decimals(decimals)
+        if self.interaction is not None:
+            self.interaction.update_tooltip_format()
+
     def _redraw(self, reset_y=False):
         xlim, ylim = self.ax.get_xlim(), self.ax.get_ylim()
         full_x = np.allclose(xlim, (0, self.plot_width))
@@ -196,7 +225,7 @@ class FleetPlot:
         path = Path(path)
         self.figure.savefig(path, **kwargs)
         if self.profile == "colour":
-            rows = fleet_table(self.data)
+            rows = fleet_table(self.data, unit=self.unit)
             with path.with_suffix(".csv").open("w", newline="", encoding="utf-8") as stream:
                 writer = csv.DictWriter(stream, fieldnames=rows[0], lineterminator="\n")
                 writer.writeheader()
@@ -251,9 +280,11 @@ class FleetPlot:
         self._ticks = [low, high]
         if low < m < high:
             self._ticks.append(m)
-        for k in g["edges"]:
-            t = m + k * g["madn"]
-            if k and low < t < high:
+        limits = g.get("band_limits")
+        if limits is None:
+            limits = [m + k * g["madn"] for k in g["edges"]]
+        for t in limits:
+            if t != m and low < t < high:
                 self._ticks.append(t)
                 ax.axhline(t, color=GRID, lw=self._pt, zorder=1)
         ax.axhline(m, color=INK, lw=self._pt, linestyle=(0, (6, 4)), alpha=.55, zorder=5)
@@ -328,8 +359,7 @@ class FleetPlot:
         band = isinstance(key, int)
         width, face, alpha = self._style(d, key, pooled)
         if band:
-            a, b = d["edges"][key:key+2]
-            name = f"{a:g} to {b:g} MADN"
+            name = _band_name(d, key, self.unit)
             count = d["population"][key]
         else:
             name = "upper tail" if key == "topping" else "lower tail"
@@ -337,8 +367,11 @@ class FleetPlot:
                 name = ("roof" if key == "topping" else "basement") + " continuation of " + name
             count = d[key]
         outline = band and not self._colour and not pooled and self.slot_px >= 6
+        # Rounding each edge to a pixel can make a smaller share look wider
+        # than a larger share in another column. Keep fractional coverage.
         patch = Rectangle((x-width/2, y), width, height, facecolor=face,
                           edgecolor="white" if outline else "none", alpha=alpha,
+                          snap=None if self._colour else False,
                           linewidth=.5*self._pt, transform=transform or self.ax.transData,
                           clip_on=band, zorder=.5 if pooled else 3)
         self.ax.add_patch(patch)
@@ -378,7 +411,8 @@ class FleetPlot:
         key = "topping" if upper else "bottoming"
         tr = self._fixed_y(side, at_edge=True)
         if d[key] and not self._only:
-            self._region(d, x, key, 0 if upper else -8, 8, transform=tr, carpet=True)
+            # The SVG leaves two pixels between the basement and its carpet.
+            self._region(d, x, key, 0 if upper else -10, 8, transform=tr, carpet=True)
         if self.slot_px >= 8:
             points = [(x, -2*sign), (x-4, -9*sign), (x+4, -9*sign)]
             marker = Polygon(points, facecolor=CURVES["max"], edgecolor="white",

@@ -48,3 +48,18 @@ python -c "import swi_iceberg; print(swi_iceberg.__version__)"
 ```
 
 For later releases, substitute the new package version in the command.
+
+## Maintain the GitHub Pages site
+
+GitHub Pages serves [`docs/`](docs/) from `main`. The
+[`.nojekyll`](docs/.nojekyll) file disables Jekyll. Edit [`README.md`](README.md)
+and regenerate [`docs/index.html`](docs/index.html) with the local build script
+`node private/verify/scripts/build-landing.mjs`. The script lives outside
+the tracked files. A rebuild overwrites direct edits to the HTML.
+
+[`docs/CNAME`](docs/CNAME) specifies `swi-iceberg.swi-energy.com`. Its DNS
+record in Cloudflare points to `2makeitwork.github.io`. Keep the separate records
+for `swi-energy.com` and `www.swi-energy.com` on the company site. Leave the
+GitHub Pages record unproxied until GitHub issues the certificate for this
+hostname. When using the Cloudflare proxy, select **Full (strict)** for
+SSL/TLS and enable **Always Use HTTPS**.

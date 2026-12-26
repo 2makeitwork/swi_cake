@@ -13,7 +13,7 @@ from matplotlib import pyplot as plt
 from matplotlib.backend_bases import MouseEvent
 from matplotlib.colors import to_hex
 
-from swi_iceberg import plot_fleet
+from swi_iceberg import build_fleet, plot_fleet
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "docs" / "fleet"
@@ -110,6 +110,32 @@ def test_hover_uses_slot_width_and_preserves_gaps_and_reading():
     assert "186.76" in labels()
 
 
+def test_tooltip_slider_saves_zero_and_restores_automatic_precision_per_view():
+    data, settings = fleet(), {}
+    plot = plot_fleet(data, interactive=True, settings=settings, view_id="a")
+    plot.figure.canvas.draw()
+    slider = plot.interaction.controls.decimals
+    assert slider.valtext.get_text() == "Auto"
+    click(slider, 5/7)
+    assert plot.tooltip_decimals == 4 and slider.valtext.get_text() == "4"
+    band = next(r for r in plot.regions if r.label == ".2" and r.index == 5)
+    x, y = band.artist.get_window_extent().get_points().mean(axis=0)
+    canvas = plot.figure.canvas
+    canvas.callbacks.process("motion_notify_event", MouseEvent("motion_notify_event", canvas, x, y))
+    tip = plot.interaction.tooltip.get_text()
+    assert "Band 322.7570–328.2180 ms" in tip and "Pointer 325.4875 ms" in tip
+    click(slider, 1/7)
+    plot.set_profile("colour")
+    assert slider.valtext.get_text() == "0"
+    other = plot_fleet(data, interactive=True, settings=settings, view_id="b")
+    assert other.tooltip_decimals is None
+    restored = plot_fleet(data, interactive=True, settings=settings, view_id="a")
+    assert restored.tooltip_decimals == 0
+    restored.set_tooltip_decimals(None)
+    assert restored.interaction.controls.decimals.valtext.get_text() == "Auto"
+    assert settings["a"]["tooltip_decimals"] is None
+
+
 def test_supplied_palette_and_axes_take_precedence():
     fig, ax = plt.subplots()
     plot = plot_fleet(fleet(), ax=ax, interactive=True, profile="colour",
@@ -121,10 +147,16 @@ def test_supplied_palette_and_axes_take_precedence():
 
 @pytest.mark.skipif(not shutil.which("node") or not (DATA / "devices-svg.mjs").exists(),
                     reason="The browser comparison runs in the repository with Node.js")
-@pytest.mark.parametrize("name,slot,clip", [("100MW", 16, 3), ("250MW", 12, 5)])
+@pytest.mark.parametrize("name,slot,clip", [("100MW", 16, 3), ("250MW", 12, 5), ("signed offsets", 70, 3)])
 @pytest.mark.parametrize("profile", ["width", "colour"])
 def test_svg_and_matplotlib_regions(name, slot, clip, profile):
-    data = fleet(name)
+    if name == "signed offsets":
+        # With a median of 10, only 2 and 10 readings cross the display limits
+        # (-30, 30). The carpets represent all 10 below 5 and all 30 above 17.
+        values = [-60]*2 + [4]*8 + [10]*60 + [20]*20 + [60]*10
+        data = build_fleet({str(i): values for i in range(10)}, band_offsets=(-5, -2, -1, 1, 3, 7))
+    else:
+        data = fleet(name)
     plot = plot_fleet(data, interactive=True, profile=profile, clip_multiple=clip)
     plot.figure.canvas.draw()
     code = """
@@ -147,6 +179,15 @@ def test_svg_and_matplotlib_regions(name, slot, clip, profile):
         assert "301.53" not in [t.get_text() for t in plot.ax.get_yticklabels()]
     targets = {(r.get("data-device"), r.get("data-region")): r
                for r in elements if "data-device" in r.attrib}
+    if name == "signed offsets":
+        for edge, key, count in [("roof", "topping", 30), ("basement", "bottoming", 10)]:
+            carpet, cap = targets["0", edge], targets["0", key]
+            width = 64 * count / 60 if profile == "width" else 64
+            assert float(carpet.get("width")) == pytest.approx(width)
+            assert float(carpet.get("height")) == 8 and float(cap.get("height")) == 4
+            assert carpet.get("width") == cap.get("width") and carpet.get("fill") == cap.get("fill")
+            assert f"{count} of 100 samples ({count}.00%)" in carpet.get("aria-label")
+            assert float(carpet.get("data-share")) == count / 100
     assert plot.slot_px == slot
     for region in plot.regions:
         if region.pooled and profile == "width":

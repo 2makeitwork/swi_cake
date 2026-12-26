@@ -1,5 +1,5 @@
 {
-  "description": "Six array controllers, each split into 50 consecutive groups in command order. C10/01 is the first group for C10. Each confirmation time appears once.",
+  "description": "For each of six array controllers, the latency samples form 50 consecutive groups in command order. C10/01 is the first group for C10. Each sample appears once.",
   "resolution": 1.0,
   "z_min": -3.0,
   "z_max": 3.0,

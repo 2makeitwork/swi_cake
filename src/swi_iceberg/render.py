@@ -16,7 +16,7 @@ import numpy as np
 
 from .core import IcebergGlyph
 
-__all__ = ["to_ascii", "to_json", "to_raster", "SPEC_VERSION", "DISPLAY_VERSION"]
+__all__ = ["to_ascii", "to_json", "to_raster", "SPEC_VERSION", "OFFSET_SPEC_VERSION", "DISPLAY_VERSION"]
 
 # Two independent version axes travel with every payload, so a renderer can tell
 # *what the data means* apart from *how to draw it*:
@@ -31,6 +31,9 @@ __all__ = ["to_ascii", "to_json", "to_raster", "SPEC_VERSION", "DISPLAY_VERSION"
 #                     for a different one, so a display-rule change cannot be silently
 #                     rendered by a stale interpretation.
 SPEC_VERSION = "1.1"
+# Only explicit sample offsets use the extended schema. A 1.1 reader
+# would otherwise multiply these edges by MADN a second time.
+OFFSET_SPEC_VERSION = "1.2"
 DISPLAY_VERSION = "1.3.3"
 
 DisplayProfile = Literal["width", "colour"]
@@ -71,12 +74,19 @@ def _json_float(x: float) -> Any:
     return None if x is None or (isinstance(x, float) and math.isnan(x)) else float(x)
 
 
+def _offset_label(value: float) -> str:
+    """Keep distinct user boundaries distinguishable at any precision."""
+    return str(float(value)).removesuffix(".0")
+
+
 def to_ascii(glyph: IcebergGlyph, width: int = 40, *, profile: DisplayProfile = "width") -> str:
     """Dependency-free textual rendering, for tests and quick eyeballs."""
     _check_profile(profile)
+    bands = ("offsets from median in sample units" if glyph.edge_unit == "sample"
+             else f"res={glyph.resolution:g}")
     lines = [
         f"swi_iceberg  mode={glyph.mode}  N={glyph.n}  median={glyph.median:g}  "
-        f"madn={glyph.madn:g}  res={glyph.resolution:g}",
+        f"madn={glyph.madn:g}  {bands}",
     ]
     if glyph.mode == "collapsed":
         lines.append("  (zero-MAD collapse: a single line at the median)")
@@ -94,14 +104,18 @@ def to_ascii(glyph: IcebergGlyph, width: int = 40, *, profile: DisplayProfile = 
     if profile == "colour":
         lines.append("  Share of object's samples: lighter to darker, 0–100%")
     lines.append(f"  TOPPING    {shaded_region(glyph.topping) if profile == 'colour' else glyph.topping}")
-    for idx in range(len(glyph.population) - 1, -1, -1):  # high MADN at top
+    for idx in range(len(glyph.population) - 1, -1, -1):  # high values at top
         count = int(glyph.population[idx])
         run = int(round(count * scale))
         lo, hi = glyph.edges[idx], glyph.edges[idx + 1]
         olo, ohi = glyph.band_lo[idx], glyph.band_hi[idx]
         obs = "-" if math.isnan(olo) else f"{olo:g}..{ohi:g}"
         bar = shaded_region(count) if profile == "colour" else f"{'█' * run} ({count})"
-        lines.append(f"  [{lo:+g},{hi:+g}) |{bar} obs={obs}")
+        span = f"{lo:+g},{hi:+g}"
+        if glyph.edge_unit == "sample":
+            span = ",".join(("+" if x >= 0 else "") + _offset_label(x) for x in (lo, hi))
+        end = "]" if idx == len(glyph.population) - 1 else ")"
+        lines.append(f"  [{span}{end} |{bar} obs={obs}")
     lines.append(f"  BOTTOMING  {shaded_region(glyph.bottoming) if profile == 'colour' else glyph.bottoming}")
     return "\n".join(lines)
 
@@ -180,7 +194,7 @@ def to_json(
     population = [int(c) for c in glyph.population.tolist()]
     n = int(glyph.n)
     normalized = [pop / n if n else 0.0 for pop in population]
-    return {
+    record = {
         "mode": glyph.mode,
         "n": n,
         "median": glyph.median,
@@ -206,3 +220,7 @@ def to_json(
         # Display-model edition this payload is aligned with (see the two-axis note above).
         "display_version": DISPLAY_VERSION,
     }
+    if glyph.band_limits is not None:
+        record.update(spec_version=OFFSET_SPEC_VERSION, edge_unit=glyph.edge_unit,
+                      band_limits=glyph.band_limits.tolist())
+    return record

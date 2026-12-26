@@ -1,5 +1,5 @@
 {
-  "description": "Think of a ping. We measure the time from sending a command to receiving the array controller’s matching positive reply.",
+  "description": "Latency is the time from sending a command to receiving the array controller’s reply.",
   "resolution": 1.0,
   "z_min": -3.0,
   "z_max": 3.0,

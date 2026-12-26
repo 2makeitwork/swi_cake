@@ -1,14 +1,59 @@
 # swi_iceberg — User Manual
 
-**Software package usage · library version 1.5.0 (display 1.3.3, JSON schema 1.1)**
+Iceberg Fleet compares distributions of numerical measurements on a shared
+vertical scale. Each group of samples forms one column, called an **iceberg
+glyph**. The **fleet** is the set of columns. The **pooled distribution**
+combines all the samples, so groups with more samples contribute more to it.
 
-**Package:** `swi_iceberg` (Python 3.10+, NumPy, optional Matplotlib for fleet plots)
-**Code license:** Apache-2.0 ([LICENSE-CODE](../LICENSE-CODE))
-**Design specification:** [specification_swi_iceberg.md](../specification_swi_iceberg.md)
-(CC BY 4.0) — the *iceberg fleet* design lives there; this manual covers only how to
-use the software.
-**Verification harness:** local tooling, not part of this repository; the page it
-builds is published under [fleet/](fleet/) — see section 7.
+This manual covers the `swi_iceberg` Python package (version 1.5.0), the
+[interactive viewer](#7-iceberg-fleet-viewer) and the source checkout.
+The Python options [`band_offsets`](#24-setting-band-boundaries-in-the-measurement-unit)
+and [`tooltip_decimals`](#12-inspect-a-band-or-measure-latency) require
+the source checkout.
+
+## How to read a column
+
+The examples use **latency** at photovoltaic (PV) plants. One latency sample
+measures the time from sending a command to receiving an array controller’s
+matching positive reply. The same functions accept other quantities, such as
+cycle times measured in microseconds. Use one measurement unit across all
+columns of a chart.
+
+The column below shows 5,138 latency samples for one controller, labelled
+C19 in the example data. The dashed line marks the pooled median across
+all 72 controllers at the plant.
+
+![C19’s median latency is 1.15 ms. The widest band contains 2,554 samples and the upper cap represents 1,034 samples.](figures/swi_iceberg_glyph.png)
+
+The solid line marks the group’s median. By default, the library divides the
+values around it into three intervals below and three above. To calculate the
+step between boundaries, find each sample’s absolute distance from the median.
+The median of those distances is the **median absolute deviation (MAD)**.
+Multiplying MAD by 1.4826 gives the **normalized median absolute deviation
+(MADN)**, written as Δ. The default boundaries lie at 1Δ, 2Δ and 3Δ on each
+side of the median. Custom boundaries can be unevenly spaced.
+
+- Each occupied interval appears as a **band** extending from its smallest
+  to its largest observed value. Empty intervals stay blank.
+- The **share** of a band is its sample count divided by the group’s total
+  sample count. Larger shares make bands wider in the width view or darker
+  in the heat map.
+- Samples below the lowest boundary form the **lower tail**. Those above
+  the highest boundary form the **upper tail**. The lower and upper caps
+  show their shares. The viewer calls these regions *seat pad* and *topping*.
+- The chart has separate display limits, called the *roof* and *basement*.
+  When an extreme exceeds a display limit, a strip at that edge, called a
+  *carpet*, repeats the corresponding tail’s share if the tail contains
+  samples. Changing the display limits leaves the counts unchanged.
+
+For C19, the lower middle band spans 0.002 to 0.199 ms and contains
+15 of 5,138 samples (0.29%). The adjacent band just below the median
+contains 2,554 samples (49.71%). The lowest interval is empty, so only
+five of the six bands appear.
+
+See the [statistical specification](../specification_swi_iceberg.md) for the
+calculations and the [visual specification](../specification_swi_iceberg_visual.md)
+for the drawing rules.
 
 ---
 
@@ -20,7 +65,8 @@ Install [swi_iceberg](https://pypi.org/project/swi-iceberg/) from PyPI with Pyth
 python -m pip install "swi_iceberg[plot]"
 ```
 
-For statistics and single-object rasters only, use the base package.
+The base package uses NumPy and can calculate statistics and draw a single
+distribution as text or an array of pixels.
 
 ```bash
 python -m pip install swi_iceberg
@@ -33,13 +79,15 @@ from swi_iceberg import to_ascii, to_json, to_raster, global_zone_index
 
 ### 1.1 Plot a fleet in Python
 
-`plot_fleet` accepts a mapping of labels to one-dimensional arrays in the same
-unit. It uses their insertion order. Each object needs at least 100 finite samples.
-`build_fleet` computes the pooled reference from the concatenated samples. Pass
-its result or an existing fleet JSON payload to draw several views without
-recomputing the statistics.
+`plot_fleet` accepts a mapping of labels to one-dimensional arrays. The columns
+follow the order of the labels. Each group needs at least 100 finite samples.
+`build_fleet` computes a summary for each group and another for all samples
+combined. Pass its result or a saved fleet summary loaded from JSON to draw
+several views without recalculating the statistics.
 
-This example downloads the 100 MW PV section summary from the swi_cake repository on GitHub.
+This example downloads a summary from the
+[2makeitwork/swi_cake repository](https://github.com/2makeitwork/swi_cake).
+It covers 48 controllers in a 100 MW PV section.
 Run it in any writable folder after installing `swi_iceberg[plot]`.
 
 ```python
@@ -58,29 +106,34 @@ chart.savefig("plant.pdf")
 plt.close(chart.figure)
 ```
 
-`chart.savefig` writes a CSV beside each colour chart. A row gives the region,
-sample count, denominator, percentage and known observed limits. A carpet
-repeats its tail's share, so the table counts that tail once. Use
-`fleet_table(fleet)` for the same records in memory.
+`chart.savefig` writes a CSV file beside each heat map. Each row gives the
+band or tail, its count, the total sample count, its percentage and the
+available observed limits. Each tail appears once. Use `fleet_table(fleet)`
+for the same records in memory.
 
 - `profile="width"` shows the pooled distribution in the background.
   `profile="colour"` puts it in a separate Pooled column. A custom
   `palette` uses the same RGB format as `to_raster` in section 3.1.
-- `clip_multiple=3` sets the paired limits from the complete fleet. The
-  250 MW example uses 5 to keep every upper cap visible. `unit` labels
-  the value axis and defaults to `"ms"`. It performs no conversion.
+- With raw samples, `band_offsets` sets three boundaries below and three
+  above each median. Omit it for the default steps of one MADN.
+- For these distributions with positive medians, `clip_multiple=3` sets the upper
+  display limit to three times the pooled median, capped at the observed
+  maximum. The 250 MW plant example uses 5 to keep every upper cap visible.
+- `unit` labels the value axis and defaults to `"ms"`. It performs no conversion.
 - `curves` accepts `"median"`, `"max"` and `"min"`. Set `curves_only=True`
-  to retain the reference, step curves and breach labels while hiding
-  individual bars and carpets. All three curves appear if none are named.
-- `slot_px` sets the nominal horizontal space for each object. Pass `ax`
-  to use a dedicated Matplotlib axes. The result exposes `ax`, `figure`,
-  `regions` (including their artists and counts) and `curves`.
-  With `decorate=False`, the caller supplies outer labels, extrema and legends.
+  to show the pooled distribution, the curves and labels for values outside
+  the display limits while hiding individual columns and carpets. In this
+  mode all three curves appear if none are named.
+- `slot_px` sets the horizontal space per column in pixels. Pass `ax`
+  to draw inside a Matplotlib `Axes` object. The result exposes `ax`, `figure`,
+  `regions` (including their Matplotlib objects and counts) and `curves`.
+  With `decorate=False`, the caller supplies outer labels, extreme values and legends.
 
-### 1.2 Inspect a region or measure a delay
+### 1.2 Inspect a band or measure latency
 
-Use an interactive Matplotlib backend. A static notebook image or a saved PDF
-can only show the exported view.
+Continue with the `fleet` summary from section 1.1 in an interactive
+Matplotlib window. A static notebook image or a saved PDF only shows
+the exported view.
 
 ```python
 settings = {}
@@ -90,22 +143,30 @@ plt.show()
 ```
 
 A standalone window has controls for the profile, curves, measuring line and
-paired display limits. If you supply your own axes, the keyboard and pointer
-controls work inside those axes and the surrounding layout stays yours.
+display limits. If you supply your own axes, the keyboard and pointer
+controls work inside those axes.
 The [100 MW web example](https://swi-iceberg.swi-energy.com/fleet/?data=100MW.json&profile=width&ultra=1&slot=16&clip=3)
-uses 16 pixels per device and a clip multiplier of 3. For the 250 MW example,
+uses 16 pixels per column and a display limit of three times the pooled median.
+For the 250 MW example,
 use `slot_px=12, clip_multiple=5`. The Python library chooses the initial
-spacing from the number of devices. It defaults to a clip multiplier of 3
+spacing from the number of columns. It defaults to a multiplier of 3
 regardless of the input file.
 
 Hover over a band, cap or carpet, or use Tab and Shift+Tab to move between
 regions. Even a narrow band responds across its column at that height.
 The tooltip reports the observed range for a band and the cutoff for a tail.
-It also shows the count, percentage, median and full range. For a band with
-nonzero MADN, the pointer score `z` is the distance from the device median
-divided by its MADN. Press Escape to dismiss the tooltip.
+It also shows the count, percentage, median and full range. For MADN
+bands, `z` is the value at the pointer minus the group median, divided
+by the group’s MADN. With `band_offsets`, the tooltip gives that difference
+in the measurement unit. Press Escape to dismiss the tooltip.
 
-Roll the wheel to zoom around the pointed value. Hold Shift and roll to zoom
+Use **Tooltip decimals** in the standalone window or pass
+`tooltip_decimals=3` to `plot_fleet(..., interactive=True)` to display
+measurements with three decimal places. Choose any integer from 0 to 6.
+To change an open plot, call `chart.set_tooltip_decimals(4)`.
+Use `chart.set_tooltip_decimals(None)` to return to **Auto**.
+
+Roll the wheel to zoom around the value under the pointer. Hold Shift and roll to zoom
 across columns. Use the Matplotlib pan tool to move the view. Press 0 or
 choose **Reset zoom** to show the full display range.
 
@@ -113,9 +174,9 @@ Press T to switch profiles. Press M to show or hide the measuring line.
 Drag the line or press + or − to move it by one percent of the visible range.
 A reading outside the current axis limits remains available above or below
 the view. Reuse the same settings mapping and view ID to restore the profile,
-curves, clip multiplier, axis limits, measurement and visibility. The application saves and reloads this mapping
-if settings need to survive a restart. Use a separate ID for each view and
-measurement source.
+tooltip decimals, curves, clip multiplier, axis limits, measurement and visibility.
+To retain settings across restarts, have your application save and reload
+this mapping. Use a separate ID for each view and measurement source.
 
 ### 1.3 Reproduce the plant plots
 
@@ -129,17 +190,25 @@ python examples/plot_fleet.py figures
 ```
 
 The [script](../examples/plot_fleet.py) uses [250MW.json](fleet/250MW.json)
-and [100MW.json](fleet/100MW.json). It exports .21 with the full pooled reference,
-then Population by width, Heat map and Curves only for each plant.
-The paper uses its own typography and adds the table beside .21.
+and [100MW.json](fleet/100MW.json). These summaries identify controllers
+by the last part of their network address. The first plot enlarges the
+column labelled `.21` at the 250 MW plant and keeps the pooled distribution
+of all 72 controllers. For each plant the script also writes three SVG files
+showing Population by width, Heat map and Curves only, plus a CSV file
+for the heat map.
 
 ---
 
-## 2. Batch API: `build_iceberg`
+## 2. Summarize one group with `build_iceberg`
 
-Run the Python examples in order from the folder in section 1.3. This one reads
-the recorded confirmation times for array controller `C64` and converts microseconds to
-milliseconds before calling `build_iceberg`.
+The [sample file](../examples/array_controller_confirmation_times_us.json.gz)
+uses anonymous labels `C01` through `C72` for the 72 array controllers at the
+250 MW plant. Each label identifies an array of recorded latencies in
+microseconds. This example selects one controller, `C64`, and converts its
+samples to milliseconds.
+
+Run the Python examples in order from the folder in section 1.3, starting
+with the imports in section 1.
 
 ```python
 import gzip
@@ -157,71 +226,83 @@ print(glyph.n, glyph.median, glyph.population.tolist(), glyph.topping)
 
 | Argument | Meaning | Default |
 |---|---|---|
-| `values` | any array-like of numbers (signed domains allowed) | — |
-| `resolution` | band width in MADN (Δ) units | `1.0` → six bands over ±3 |
-| `z_min`, `z_max` | clipping envelope in MADN units | `-3.0`, `3.0` |
+| `values` | numerical samples, including negative values | — |
+| `resolution` | interval size in MADN (Δ) units | `1.0` gives six bands from −3Δ to +3Δ |
+| `z_min`, `z_max` | outer boundaries relative to the median in MADN units | `-3.0`, `3.0` |
+| `band_offsets` | six increasing signed distances from the median in the measurement unit | `None` uses MADN |
 
-Returns an immutable `IcebergGlyph`:
+The returned `IcebergGlyph` contains these statistics.
 
 | Field | Meaning |
 |---|---|
 | `n` | sample count |
-| `median`, `madn` | robust center and scale (MADN = 1.4826 · MAD) |
-| `population` | uint32 counts per band, low → high |
-| `edges` | band edges in MADN units (len = bands + 1) |
-| `band_lo`, `band_hi` | observed value range inside each band (**height** encoding); NaN when a band is empty |
-| `lower`, `upper` | absolute ±3 MADN envelope |
-| `topping`, `bottoming` | counts above / below the envelope; when MADN is zero, counts strictly above / below the median |
-| `mode`, `value` | `"collapsed"` and the median when MADN = 0 |
+| `median`, `madn` | sample median and normalized median absolute deviation (1.4826 × MAD) |
+| `population` | `uint32` counts per band, from lowest to highest |
+| `edges`, `edge_unit` | boundaries relative to the median in MADN units (`"madn"`) or measurement units (`"sample"`) |
+| `band_limits` | seven absolute boundaries for `band_offsets`, otherwise `None` |
+| `band_lo`, `band_hi` | smallest and largest sample in each band, or NaN for an empty band |
+| `lower`, `upper` | outer limits in the measurement unit |
+| `topping`, `bottoming` | counts strictly above the upper limit and below the lower limit |
+| `mode`, `value` | `"collapsed"` and the median for MADN bands with zero MADN, otherwise `"normal"` and `None` |
 | `.normalized` | `population / n` |
 
-Errors: `InsufficientDataError` below 100 samples; `ValueError` for non-positive
-resolution or `z_max <= z_min`.
+With the default boundaries, zero MADN leaves no intervals of positive
+length. The column collapses to a line at the median. The two tail counts
+still record samples strictly above and below it.
+
+The function raises `InsufficientDataError` below 100 samples and `ValueError`
+for nonfinite parameters, nonpositive resolution, `z_max <= z_min` or invalid
+[custom boundaries](#24-setting-band-boundaries-in-the-measurement-unit).
 
 ### 2.1 Measuring confirmation time
 
-At this photovoltaic (PV) plant, the automatic generation control system
-sends each array controller its own active power target. Think of a ping.
-We measure **confirmation time** from the moment each command goes out
-until the matching positive reply comes back. This includes communication
-and processing at the array controller. To find out when the array reached
-the requested power, we would need separate power measurements.
+At the 250 MW plant, the automatic generation control system sends each array
+controller its own active power target. The latency measured here is the
+**confirmation time**. It includes communication and processing at the array
+controller. Determining when the array reached the requested power requires
+separate power measurements.
 
-Why start the clock separately for each controller? In one group of 72
-commands, the system sent C64 its target 217.972 ms after it sent C19
-its target. C64 replied last, yet it had the shortest confirmation time
-in that group, **0.309 ms**. C19 took **10.602 ms**.
+For each command, subtract the time the system sent the command from the time
+it received the matching positive reply. Starting each measurement separately
+matters because commands leave at different times. In one group of 72 commands,
+the system sent controller C64 its target 217.972 ms after it sent controller
+C19 its target. C64 replied last and had the shortest latency in that group,
+**0.309 ms**. C19’s latency was **10.602 ms**.
 
-The [compressed JSON file](../examples/array_controller_confirmation_times_us.json.gz) contains
-one array of integer microseconds per array controller, in command order. C01–C72
-are anonymous identifiers assigned in numeric endpoint order. The file
-omits network addresses, command values, individual timestamps, site names
-and packet filenames.
+The [compressed JSON file](../examples/array_controller_confirmation_times_us.json.gz)
+stores integer microseconds in command order. The anonymous identifiers
+follow numeric endpoint order. The file omits network addresses, command
+values, individual timestamps, site names and packet filenames.
 
-SWI View supplied the measurements for 7 December 2026. The first and last
+SWI View supplied the samples for 7 December 2026. The first and last
 included commands occurred at 00:03:09 and 05:00:07 UTC, respectively
-(times shown to whole seconds). The selection used the downstream PV
-setpoint path, IEC 60870-5-104 type 50, information object address 25099.
-It excludes the upstream command path. The matching reply is a positive activation
-confirmation.
+(times shown to whole seconds). The selection includes only downstream
+active power commands sent to the array controllers. They use the
+IEC 60870-5-104 protocol, command type 50, information object address 25099.
+A matching reply is a positive activation confirmation for the command.
 
 | Selection | Count |
 |---|---:|
 | Downstream commands | 371,677 |
 | No confirmation within the matching window | 27 |
 | Ambiguous matches | 0 |
-| Confirmation times used in the full fleet | 371,650 |
+| Latency samples used in the full fleet | 371,650 |
 
-The export used the `swiBeta` storage engine, `anchor=actcon` and
-`sampleSet=unambiguous`. Each included `h1Ms` matched the difference between
-the confirmation and command timestamps at microsecond precision. The
+The SWI View export used the `swiBeta` storage engine with `anchor=actcon`
+and `sampleSet=unambiguous`. Each exported latency (`h1Ms`) matched the
+difference between the confirmation and command timestamps at microsecond precision. The
 individual and pooled distributions agree with the separate SWI View fleet
 query over the same selection.
 
-**Clock alignment.** SWI View flagged sub-millisecond confirmation times whose packets
-came from different capture files. Clock alignment has not been verified
-for those pairs. The examples retain all 41 measurements of zero. Equal
+**Clock alignment.** SWI View flagged latencies below 1 ms when the command
+and reply came from different capture files. Clock alignment has not been
+verified for those pairs. The examples retain all 41 zero values. Equal
 timestamps do not establish an instantaneous response.
+
+The first calculation below pools all 72 controllers. The second compares
+two counts for C64, using the upper display limit of **2.631 ms** from the
+[six-controller chart](#71-six-selected-array-controllers) and C64’s own
+upper band boundary of about **2.03 ms**.
 
 ```python
 pooled = np.concatenate(list(confirmation_times_us.values())) / 1000
@@ -232,21 +313,22 @@ print(np.count_nonzero(values > 2.631), np.count_nonzero(values > glyph.upper))
 # 1455 1773
 ```
 
-### 2.2 Counting slow replies
+### 2.2 Counting latency samples at or above a common threshold
 
-The histogram counts all 371,650 replies in steps of 0.1 ms. Its tallest
-bar contains **71,110 replies** that took at least 0.4 ms but less than
-0.5 ms. At the smaller peak, **1,695 replies** took at least 10.4 ms
-but less than 10.5 ms. The inset shows the bars from 10 ms onwards
+The histogram groups all 371,650 latency samples into intervals of 0.1 ms.
+Its tallest bar contains **71,110 samples** from 0.4 ms up to, but excluding,
+0.5 ms. At the smaller peak, **1,695 samples** fall between 10.4 ms
+and 10.5 ms, excluding 10.5 ms. The inset shows the bars from 10 ms onwards
 on a larger scale.
 
-![Confirmation times for all 72 array controllers. The inset expands the count scale for replies that took at least 10 ms.](figures/swi_iceberg_confirmation_times.svg)
+![Latency samples from all 72 array controllers. The inset expands the count scale for latencies of at least 10 ms.](figures/swi_iceberg_confirmation_times.svg)
 
-**Which replies should I investigate?** Three replies from C19 took
-11.754, 11.781 and 11.986 ms. To check whether they set C19 apart, use
-the same cutoff for every controller. The dots in the
-[fleet figure](figures/swi_iceberg_display_profiles.png) mark all 58
-replies that took at least ten times C19’s median of 1.1545 ms.
+To count samples at or above a common threshold, apply the same value to
+every controller. The [fleet figure](figures/swi_iceberg_display_profiles.png)
+uses **11.545 ms**, ten times C19’s median of 1.1545 ms. Its dots mark
+58 samples from 27 controllers. Three belong to C19 and measure 11.754,
+11.781 and 11.986 ms. The code also counts samples at or above ten times
+each controller’s own median, then finds the smallest of those 72 counts.
 
 ```python
 by_controller = {k: np.asarray(v) for k, v in confirmation_times_us.items()}
@@ -261,19 +343,21 @@ print(np.count_nonzero((7000 <= all_us) & (all_us < 10000)))  # 71
 print(np.count_nonzero(all_us >= 10000))                     # 4901
 ```
 
-To count replies around the second peak, use **10 ms**. All 72 controllers
-had such replies in each of the five clock hours starting at 00:00 UTC.
+At a threshold of **10 ms**, the count is 4,901 samples across the fleet.
+All 72 controllers had samples at or above this threshold in each of the
+five clock hours starting at 00:00 UTC.
 This hourly check used the original command timestamps, which the anonymous
 file omits. The full distribution also includes 155 matches from the first
-few seconds after 05:00 UTC. Neither cutoff specifies a project deadline.
+few seconds after 05:00 UTC. Both thresholds illustrate counting methods.
+The project’s timing requirements would have to be specified separately.
 
-### 2.3 Do slow replies follow one another?
+### 2.3 Counting samples in command order
 
-Shuffling the measurements would leave each column unchanged. Command
-order tells us more. For C64, 1,773 of 5,168 replies (34.31%) took longer
-than its upper boundary of about 2.03 ms. For each of those 1,773 replies,
-look two matched commands ahead. Only 172 of the later replies (9.70%)
-also exceeded that boundary.
+Shuffling the latency samples leaves each column unchanged. Calculations
+that depend on the sequence require the original command order. For C64,
+1,773 of 5,168 samples (34.31%) exceed its upper boundary of about 2.03 ms.
+For each of those 1,773 samples, look two matched commands ahead. In 172
+cases (9.70%), the later sample also exceeds the boundary.
 
 ```python
 above = values > glyph.upper
@@ -282,13 +366,102 @@ print(above.sum(), len(above))              # 1773 5168
 print((above[:-2] & above[2:]).sum(), above[:-2].sum())  # 172 1773
 ```
 
-These percentages describe this capture. They give evidence that the
-measurements are related across commands. The data alone cannot establish
-that the same percentages will hold during future operation.
+These percentages describe the recorded sequence. They do not establish
+how often the same pattern will occur in future operation.
+
+### 2.4 Setting band boundaries in the measurement unit
+
+Use `band_offsets` when a particular distance from the median matters to
+the application. Pass six finite, increasing values in the measurement
+unit. The first three must be negative and the last three positive.
+The library inserts zero for the median. The distances can differ on
+the two sides.
+
+For example, to compare the variability of real-time controllers, measure
+each cycle in microseconds. Setting `band_offsets=(-50, -10, -5, 5, 10, 50)`
+puts each outer boundary 50 µs from that controller’s median cycle time.
+The two tail counts give the number of cycles more than 50 µs below or
+above that median. If the application specifies a fixed target cycle time,
+compare samples directly with the limits around that target. A controller’s
+observed median can differ from its target.
+
+From the repository root, install the source version in your Python
+environment with `python -m pip install ".[plot]"`. This example selects six
+PV array controllers from the sample file and sets the upper boundary
+**2 ms above each controller’s median latency**. Compare the result with the
+[same controllers using default boundaries](https://swi-iceberg.swi-energy.com/fleet/?data=devices.json&clip=5).
+
+```python
+import gzip
+import json
+import numpy as np
+from swi_iceberg import build_fleet, build_iceberg, fleet_table, plot_fleet
+
+with gzip.open("examples/array_controller_confirmation_times_us.json.gz", "rt") as source:
+    times_us = json.load(source)
+labels = ("C10", "C18", "C19", "C54", "C59", "C64")
+times_ms = {name: np.asarray(times_us[name]) / 1000 for name in labels}
+offsets = (-1, -0.5, -0.25, 0.5, 1, 2)
+
+c19 = build_iceberg(times_ms["C19"], band_offsets=offsets)
+print(c19.band_limits.tolist())
+# [0.1545, 0.6545, 0.9045, 1.1545, 1.6545, 2.1545, 3.1545]
+print(c19.bottoming, c19.population.tolist(), c19.topping)
+# 11 [1654, 692, 212, 405, 282, 550] 1332
+
+summary = build_fleet(times_ms, band_offsets=offsets)
+rows = fleet_table(summary, unit="ms")
+chart = plot_fleet(summary, unit="ms", clip_multiple=5)
+chart.savefig("bands-in-ms.svg")
+```
+
+For C19 the upper limit is **1.1545 + 2 = 3.1545 ms**. For C64 it is
+**0.633 + 2 = 2.633 ms**. The pooled column uses all 30,994 samples and its
+own median of 0.877 ms. [Compare the columns in the viewer](https://swi-iceberg.swi-energy.com/fleet/?data=band-offsets.json&clip=5).
+For a fixed deadline of 2 ms from the command, count latency samples
+above 2 ms directly. For C19, `np.count_nonzero(times_ms["C19"] > 2)` gives
+1,956 samples (38.07%). The upper tail above 3.1545 ms contains 1,332 (25.92%).
+
+- A sample on a shared boundary enters the higher band. A sample equal
+  to either outer limit stays inside. Only values strictly outside count
+  towards the tails. Empty bands have a count of zero.
+- The offsets use the same unit as the input. For microsecond samples the
+  equivalent offsets are `(-1000, -500, -250, 500, 1000, 2000)`. The `unit`
+  label performs no conversion. Changing `clip_multiple` affects the visible
+  range and leaves the counts unchanged.
+- Keep `resolution`, `z_min` and `z_max` at their defaults when supplying
+  offsets. The library still measures MADN. Even when MADN is zero, the
+  supplied distances define all six intervals.
+- `plot_fleet` and `fleet_table` also accept `band_offsets` directly with
+  raw samples. A saved summary already contains its boundaries. Changing
+  them requires the original samples.
+- `IcebergFeed(band_offsets=offsets)` and `IcebergPipeline(band_offsets=offsets)`
+  retain the six distances and apply them to the current median each time
+  you call `glyph()`. For a pooled zone lookup, pass the same `band_offsets`
+  to `global_zone_index`.
+
+In **Six array controllers · bands in milliseconds**, set **roof / basement clip**
+to **×5**. Hover over C19’s upper cap or its roof carpet. Both show the
+**1,332 of 5,138 samples (25.92%)** above 3.1545 ms. The
+carpet repeats the cap’s width in **Population by width** and its shade in
+**Population by colour**. The percentage uses all of C19’s latency samples.
+
+At **×3** the roof drops from 4.385 ms to 2.631 ms. The cap is now above
+the visible range. The carpet still represents the same 1,332 samples
+because C19’s upper boundary stays at 3.1545 ms.
+
+Set **Tooltip decimals** to **3** to display the cutoff as **3.155 ms**.
+Choose **4** or **Auto** to see **3.1545 ms**. All three choices count
+samples above 3.1545 ms, so the carpet width and percentage stay the same.
+
+![C19’s roof carpet shows 1,332 of 5,138 samples above 3.1545 ms with Tooltip decimals set to Auto.](figures/manual_band_offsets.png)
 
 ---
 
 ## 3. Rendering helpers
+
+These examples use the C64 summary (`glyph`) and latency samples (`values`)
+from section 2.
 
 ```python
 print(to_ascii(glyph))
@@ -296,24 +469,29 @@ record = to_json(glyph, data_min=values.min(), data_max=values.max())
 image = to_raster(glyph, height_px=120, width_px=24, profile="colour")
 ```
 
-- `to_ascii(glyph, width=40, profile="width")` — dependency-free text rendering (bands high → low,
-  run length ∝ population, observed range printed per band). In collapsed mode it
+- `to_ascii(glyph, width=40, profile="width")` draws the bands as text from
+  highest to lowest. Longer rows indicate larger sample shares. Each row
+  gives the observed range for that band. In collapsed mode the function
   draws the median line without displaying the tail counts. For an equal-width
   text rendering, use `profile="colour"`. Character shade represents the share,
   and each body band and tail is labelled with its count and percentage.
-- `to_json(glyph, data_min=..., data_max=...)` — the canonical handoff payload
-  (statistics only, no pixels). Supply the observed raw extremes when the display
-  needs roof and basement breach markers; omitted extremes serialize to `null`:
+- `to_json(glyph, data_min=..., data_max=...)` returns a dictionary of
+  statistics suitable for saving as JSON. Supply the observed minimum and
+  maximum so the viewer can mark values beyond the display limits.
+  Omitted extremes become `null` in JSON. The default summary contains
   `mode, n, median, madn, resolution, z_min, z_max, lower, upper, edges, population,
   normalized, band_lo, band_hi, topping, bottoming, value, min, max, spec_version,
   display_version`.
-  NaN ranges serialize to `null`. This is what the browser harness consumes. The two
-  version fields travel on independent axes: `spec_version` guards the handoff schema
-  (which fields exist), `display_version` guards the drawing rules the renderer
-  implements (visual spec §2). The package exports both as `SPEC_VERSION` and
-  `DISPLAY_VERSION` constants from `swi_iceberg`.
-- `to_raster(glyph, height_px, width_px)` returns the original 2D uint8 width
-  bitmap. With `profile="colour"` it returns an RGB uint8 array of shape
+  NaN ranges serialize to `null`. Default MADN summaries retain JSON schema
+  1.1 (`SPEC_VERSION`). Summaries made with `band_offsets` use schema 1.2
+  (`OFFSET_SPEC_VERSION`). These carry `edge_unit="sample"`, the seven signed
+  `edges` including zero, and the seven absolute `band_limits`. The three
+  MADN settings `resolution`, `z_min` and `z_max` are `null`. Both schemas
+  use display version 1.3.3 (`DISPLAY_VERSION`). Use a reader that supports
+  the schema in the file. The SVG module accepts `unit` for labelling
+  measurements and defaults to milliseconds. The web viewer uses milliseconds.
+- `to_raster(glyph, height_px, width_px)` returns a two-dimensional `uint8`
+  array of pixels in the width profile. With `profile="colour"` it returns an RGB `uint8` array of shape
   `(height_px, width_px, 3)` on a white background. Occupied bands span their
   observed values vertically, higher values at the top. Tail caps use the same
   square-root percentage scale as the fleet viewer. Use the text rendering
@@ -354,7 +532,7 @@ writeFileSync("heat-map.svg", svg);
 
 The renderer interpolates the colours at equal intervals along the square
 root of the sample share. For five colours the stops represent 0%, 6.25%,
-25%, 56.25% and 100%. Bands, caps, continuations, the Pooled column and
+25%, 56.25% and 100%. Bands, caps, carpets, the Pooled column and
 the legend all use that mapping. The palette leaves the JSON data unchanged.
 
 For a separate legend, pass `externalLegend: true` and import `shareScale`
@@ -365,9 +543,10 @@ one colour for a share between 0 and 1.
 
 ---
 
-## 4. Streaming feed: `IcebergFeed`
+## 4. Add samples one at a time with `IcebergFeed`
 
-Initial batch, then **one value at a time**:
+Start with 100 samples, then add each new value as it arrives. This example
+uses the same C64 samples as the batch calculation in section 2.
 
 ```python
 feed = IcebergFeed()
@@ -378,17 +557,18 @@ assert feed.n == 5168 and feed.glyph().topping == 1773
 feed.reset()
 ```
 
-Numerical stability: the median is maintained as an **order statistic** (sorted
-container), so it is exact with no running-sum drift — the incremental analogue of
-Welford's algorithm for the mean. MADN and the band binning depend on the current
-median, so they are recomputed exactly on demand instead of accumulated.
+`IcebergFeed` stores all samples in sorted order. It reads the middle value
+or averages the middle pair to find the median. Calling `glyph()` recalculates
+MADN, boundaries and counts using the current samples. Calling `reset()`
+clears the samples.
 
 ---
 
-## 5. Wait-out pipeline: `IcebergPipeline`
+## 5. Process samples at intervals with `IcebergPipeline`
 
-Batches of **1..N** samples, processed after a **2-second wait-out** (configurable),
-no matter how many accumulated:
+`submit()` accepts a single sample or a batch and keeps it in a buffer.
+After `start()`, a background thread processes all waiting samples every
+`flush_interval` seconds (default 2). Call `flush()` to process them immediately.
 
 ```python
 pipe = IcebergPipeline(flush_interval=2.0)
@@ -402,23 +582,33 @@ finally:
     pipe.stop()
 ```
 
-Updates are incremental (sorted-insert into the order statistics); a flush processes
-whatever is buffered, even a single sample.
+`pipe.n` counts processed samples. `pipe.pending` counts samples waiting in the
+buffer. `glyph()` uses only the processed samples. Calling `stop()` leaves
+buffered samples in place. Calling `reset()` clears both sets.
 
 ---
 
 ## 6. Zone helper
 
+The viewer can filter columns by where their medians fall among the six
+bands of the pooled distribution. Each filter corresponds to a **zone**,
+numbered 0 to 5 from lowest to highest. This example uses the C64
+summary from section 2 and the pooled summary from section 2.1.
+
 ```python
 print(global_zone_index(glyph.median, fleet.median, fleet.madn))  # 2
 ```
 
-C64’s median is in the band immediately below the full fleet median.
-The viewer uses the six band indices, 0 through 5, to filter columns by median.
+C64’s median is in zone 2, immediately below the full fleet median.
+The default filter includes the lower edge and excludes the upper edge of
+each zone. The helper returns `None` outside the zones or when MADN is zero. With
+`band_offsets`, both outer limits are included and the filter works even
+when MADN is zero. Filtering determines which columns appear. The sample
+counts remain unchanged.
 
 ---
 
-## 7. Iceberg fleet viewer
+## 7. Iceberg Fleet viewer
 
 Open the [fleet viewer](https://swi-iceberg.swi-energy.com/fleet/) or
 serve the checked-out `docs/` folder locally. Run this command from the
@@ -428,86 +618,80 @@ repository root, then open <http://127.0.0.1:8123/fleet/>.
 python -m http.server 8123 --bind 127.0.0.1 --directory docs
 ```
 
-The viewer opens on the **100 MW PV section** with 48 devices and 23,705 samples.
-Select **250 MW PV plant** for 72 devices and 371,650 samples. Under
+The viewer opens on the **100 MW PV section** with 48 controllers and 23,705
+latency samples. Select **250 MW PV plant** for 72 controllers and 371,650
+latency samples. In these two examples the last part of each controller’s
+network address identifies its column. Under
 **Display profile**, choose **Population by width** or **Heat map**.
 The two plants use the same colour scale. Each percentage uses the sample
-count for that device. The **Pooled** column uses all samples in that fleet.
+count for that controller. The **Pooled** column uses all samples in that fleet.
 
-In the [100 MW heat map](https://swi-iceberg.swi-energy.com/fleet/?data=100MW.json&profile=colour),
-hover over the topping at .2 or its roof carpet. Both show 94 of 493 samples
-(19.07%). The upper band below the gap has just two samples (0.41%).
-At .15 the maximum exceeds the fleet roof, but the topping is empty.
-Only the triangle and maximum appear there. The roof carpet stays blank.
+In the [100 MW heat map](https://swi-iceberg.swi-energy.com/fleet/?data=100MW.json&profile=colour&clip=3),
+hover over the upper cap of controller `.2` or the strip above it at the
+display limit. Both show 94 of 493 samples (19.07%). The highest band
+contains two samples (0.41%). For controller `.15`, the maximum exceeds
+the display limit while staying inside its upper band. The upper tail
+is empty, so the triangle and maximum appear without a strip.
 
-Hover, tap or use Tab to read a band’s observed range. A topping or seat pad
-shows its cutoff. The full range and median refer to the entire device or
-pooled sample. In the body, the pointer reading gives the value at the
-cursor and its distance from the median in MADN units. The band count and
-share stay the same when you zoom. The plant files contain summaries only.
+Hover, tap or use Tab to read a band’s observed range or a cap’s cutoff.
+The full range and median refer to all samples in the selected column.
+Over a band, the pointer reading gives the value at the cursor and its
+distance from the median in MADN units. With custom boundaries this distance
+is in milliseconds. The band count and share stay the same when you zoom.
+The two plant files contain summaries only.
 
-### Earlier examples with individual replies
+### Viewing individual latency samples
 
-The viewer reads static files. To reproduce the earlier examples, profile CSV
-and full-range histogram from the saved confirmation times, use the installed
-package and the [example script](../examples/array_controllers.py).
+The [example with all 72 array controllers](https://swi-iceberg.swi-energy.com/fleet/?data=array_controllers.json&ultra=1&slot=8&clip=5)
+uses the anonymous labels C01–C72 from the [sample file](../examples/array_controller_confirmation_times_us.json.gz).
+The upper chart shows **58 samples from 27 array controllers**. Each dot
+marks a latency of at least **11.545 ms**, ten times C19’s median. The
+three red dots belong to C19. Hover over a dot or focus it with Tab to
+read the controller identifier and latency to three decimal places.
+The highlighted column below shows the same controller’s distribution.
+
+![Latency samples of at least 11.545 ms above the heat map of all 72 controllers. The highlighted column follows the dot under the pointer.](figures/manual_fleet_replies.png)
+
+The two charts share their horizontal positions. Changing the display
+profile, column width or horizontal zoom moves the dots with their columns.
+Hiding a controller also hides its dots and updates the sample count in
+the upper chart. Vertical zoom, the measuring line and the display limits
+apply to the lower chart. The upper chart keeps its own latency scale.
+
+The [full fleet file](fleet/array_controllers.json) and its subsets include
+the selected samples in `long_replies.times_us`, grouped by column label in
+integer microseconds. The 300-column view places each dot above its group.
+The charts of changes and offsets show derived values and omit the dots.
+
+**Random subset** chooses one of [15 saved subsets](fleet/fleets/index.json).
+Twelve files each contain six consecutive array controllers. The other three
+each omit a different group of 24 from the full fleet. Each subset keeps the
+controller labels and has its own pooled distribution. The page reports
+the results of its consistency checks in `window.__SWI_VERIFY__`.
+
+To regenerate these examples, install the source version as in section 2.4.
+Run the [example script](../examples/array_controllers.py) from the repository root.
 
 ```bash
 python examples/array_controllers.py build/recorded
 ```
 
-The script writes the JSON files under `build/recorded/fleet/` and the CSV
-and SVG under `build/recorded/figures/`. The viewer and
-the script work without a running SWI View service.
-
-Hosting: the publishing source is branch `main`, folder `/docs`, and
-[`docs/.nojekyll`](.nojekyll) keeps the Jekyll step out of the build. The site root,
-[`index.html`](index.html), is **generated from the repository README** by the harness
-build — edit the README and rebuild rather than editing that HTML, or the landing page
-and the repository front door will drift apart. The custom hostname lives in
-[`CNAME`](CNAME) as `swi-iceberg.swi-energy.com`, which is a
-`CNAME` record to `2makeitwork.github.io` in the `swi-energy.com` zone (Cloudflare
-name servers). Only that one label is pointed at this site — `swi-energy.com` and
-`www.swi-energy.com` serve the company site and must keep their own records. When the
-record is proxied through Cloudflare, set SSL/TLS to "Full (strict)" and enable
-"Always Use HTTPS"; GitHub issues its own certificate for the hostname, so leave the
-record un-proxied until that certificate exists.
-
-In the [earlier example with all 72 array controllers](https://swi-iceberg.swi-energy.com/fleet/?data=array_controllers.json&ultra=1&slot=8&clip=5),
-the upper chart shows **58 individual replies from 27 array controllers**.
-Each took at least **11.545 ms**, ten times C19’s median. The three red
-dots belong to C19. Hover over a dot or focus it with Tab to read the
-controller identifier and confirmation time to three decimal places.
-The highlighted column below shows the same controller’s distribution.
-
-![Individual replies above the same 72 array controllers in the heat map. The highlighted column follows the dot under the pointer.](figures/manual_fleet_replies.png)
-
-The two charts share their horizontal positions. Changing the display
-profile, column width or horizontal zoom moves the dots with their columns.
-Hiding a controller also hides its dots and updates the reply count.
-Vertical zoom, the measuring line and the display limits apply to the
-lower chart. The upper chart keeps its own time scale.
-
-The [earlier full fleet file](fleet/array_controllers.json) and its subsets include the qualifying replies in
-`long_replies.times_us`, grouped by column label in integer microseconds.
-The 300-column view places each reply above its group. The charts of
-changes and offsets show derived values and omit the dots.
-
-In these earlier examples, **Random subset** chooses one of the [15 saved subsets](fleet/fleets/index.json).
-Twelve files each contain six consecutive array controllers. The other three each
-omit a different group of 24 from the full fleet. All subsets keep the same
-array controller identifiers and recalculate their pooled distribution. The page
-reports the results of its consistency checks in `window.__SWI_VERIFY__`.
+The script writes the JSON files under `build/recorded/fleet/`. It saves
+the CSV of counts and percentages and an SVG histogram of all latencies
+under `build/recorded/figures/`. The viewer and the script work without
+a running SWI View service.
 
 ### 7.1 Six selected array controllers
 
 ![The default width profile shows six array controllers, a pooled median of 0.877 ms and six maxima above 2.631 ms.](figures/manual_fleet_default.png)
 
-The [six-controller example](https://swi-iceberg.swi-energy.com/fleet/?data=devices.json) shows C19 and C64 at the two
-extremes of the array controller medians, C18 and C54 at the extremes of the
-maxima, and C10 and C59 on either side of the full fleet median. These six
-array controllers contributed 30,994 of the 371,650 confirmation times.
-Seven replies reached 11.545 ms, two from C10, two from C18 and three from C19.
+The [six-controller example](https://swi-iceberg.swi-energy.com/fleet/?data=devices.json&clip=3&profile=width)
+selects the controllers with the highest and lowest median latencies
+(C19 and C64), the highest and lowest maxima (C18 and C54), and the
+medians just above and below the full fleet median (C10 and C59).
+These controllers contributed 30,994 of the 371,650 latency samples.
+Seven samples reached at least 11.545 ms. Two came from C10, two from
+C18 and three from C19.
 
 The chart rounds ordinary millisecond readings to two decimals. The file
 and the calculations retain the original precision. For example, C18’s
@@ -517,7 +701,7 @@ The solid lines mark individual medians. The dashed line and faint background
 use the pooled sample for these six array controllers. All six maxima appear in red
 above the default upper limit of 3 × 0.877 = 2.631 ms.
 
-The cap above C64 is 4 pixels high. Its width represents the 1,773 confirmation times
+The cap above C64 is 4 pixels high. Its width represents the 1,773 samples
 above C64’s own upper boundary, or 34.31% of 5,168. The dark red bar at the
 plot edge repeats that share. See the [worked comparison](../specification_swi_iceberg.md#131-six-pv-array-controllers)
 for the counts above a common time limit.
@@ -535,25 +719,30 @@ heat map. Your window size and zoom determine how much room each column has.
 Switch when different shares start to look equally wide.
 
 For example, open [all 72 array controllers at eight pixels per column](https://swi-iceberg.swi-energy.com/fleet/?data=array_controllers.json&ultra=1&slot=8&clip=5&profile=width).
-At the initial horizontal zoom, C64’s lowest occupied band contains 7 measurements
+At the initial horizontal zoom, C64’s lowest occupied band contains 7 samples
 (0.14%) and the band just above the median contains 352 (6.81%). Both are
 one pixel wide.
 Switch **Display profile** to **Population by colour**. The heat map draws
-each occupied band at the same width, and the band with 352 measurements appears
+each occupied band at the same width, and the band with 352 samples appears
 darker. Use the percentage legend to compare columns, including **Pooled**.
 Hover over a band or cap, or use Tab to focus it, to read the count and share.
 
-The viewer saves the profile for each dataset. Switching profiles preserves
-the current axis window, horizontal position, filters, curves and measuring line.
+The viewer saves the profile and **Tooltip decimals** for each dataset.
+Select **Auto** or **0** through **6** beside **px per object**. The choice
+applies to measurements in band, cap and carpet tooltips. Axis labels,
+interval names, counts, percentages and the MADN score `z` keep their own
+formats. Switching profiles preserves the visible range, horizontal
+position, filters, curves and measuring line.
 Links can select a profile explicitly with `profile=width` or `profile=colour`.
 
 In the width profile, hover over a column to read the band at the pointer.
-To inspect the pooled upper tail, switch to **Population by colour** and
+To inspect the pooled upper tail of the [six-controller example](https://swi-iceberg.swi-energy.com/fleet/?data=devices.json&profile=colour&clip=4),
+switch to **Population by colour** and
 set **roof / basement clip** to **×4**. This raises the display limit to
 3.508 ms, so the pooled upper cap at approximately 3.128 ms is visible.
-Hover over that cap to read 7,598 measurements, 24.51% of 30,994.
+Hover over that cap to read 7,598 samples, 24.51% of 30,994.
 
-![Tooltip on the upper cap of the Pooled column showing 7,598 of 30,994 measurements.](figures/manual_tooltip.png)
+![Tooltip on the upper cap of the Pooled column showing 7,598 of 30,994 samples.](figures/manual_tooltip.png)
 
 ### 7.3 Vertical zoom and panning
 
@@ -568,8 +757,8 @@ The red numbers continue to show the recorded maxima.
 ### 7.4 Curves only
 
 Select **median curve**, **min curve** and **curves only** to hide the
-individual replies and show the
-medians in blue and minima in green. The minima range from 0 to 0.004 ms,
+individual columns and dots. The curves show medians in blue and minima
+in green. The minima range from 0 to 0.004 ms,
 so the green curve runs along the bottom edge. The red labels still give the
 maxima. Each curve changes value at the next array controller’s position.
 
@@ -585,10 +774,10 @@ scrollbar to reach devices beyond the right edge. Under
 without changing the spacing.
 
 Select [300 groups from six array controllers](https://swi-iceberg.swi-energy.com/fleet/?data=devices300.json&ultra=1&slot=2&profile=colour).
-Each array controller contributes 50 consecutive groups of 102 to 104 measurements.
-For example, `C10/01` contains C10’s first 104 confirmation times. The groups
+Each array controller contributes 50 consecutive groups of 102 to 104 samples.
+For example, `C10/01` contains C10’s first 104 latency samples. The groups
 divide the data by count. Their time spans can differ. Pooling the 300
-columns recovers the same 30,994 measurements and median of 0.877 ms.
+columns recovers the same 30,994 samples and median of 0.877 ms.
 
 Enable **ultra compact view** and set **px per object** to 2. Use Shift
 and the mouse wheel to widen individual columns for inspection. The horizontal
@@ -599,8 +788,9 @@ scrollbar moves across the groups.
 ### 7.6 Median above the display limit
 
 Open [Offsets from the fleet median](https://swi-iceberg.swi-energy.com/fleet/?data=overshoot.json&curve=median).
-The example subtracts the full fleet median of 0.856 ms from each recorded
-confirmation time for C14 through C21. A negative offset means a faster reply.
+The example subtracts the full fleet median of 0.856 ms from each latency
+sample for controllers C14 through C21. A negative offset means the
+latency was below the full fleet median.
 
 The 41,238 offsets have a pooled median of +0.082 ms. At **×3**, the display
 limits are −0.246 and +0.246 ms. C19’s median offset is +0.2985 ms. The blue
@@ -615,16 +805,16 @@ controllers in both profiles.
 
 ![C19’s median offset is above the upper display limit.](figures/visual_v11_overshoot.svg)
 
-### 7.7 Changes in confirmation time
+### 7.7 Changes in latency
 
-[Changes in confirmation time](https://swi-iceberg.swi-energy.com/fleet/?data=signed.json)
+[Changes in latency](https://swi-iceberg.swi-energy.com/fleet/?data=signed.json)
 uses the same six array controllers as section 7.1. For each array controller,
-subtract each confirmation time from the next one in command order.
+subtract each latency sample from the next one in command order.
 The first command in each sequence has no predecessor, leaving
 30,994 − 6 = 30,988 changes. Subtract the pooled median change of −0.168 ms from each
 change to place the dashed line at zero.
 
-For example, C64’s first two confirmation times were 1.316 and 0.353 ms. Their
+For example, C64’s first two latency samples were 1.316 and 0.353 ms. Their
 change was −0.963 ms. The plotted deviation is −0.963 − (−0.168) =
 −0.795 ms. At a pooled median of zero the viewer uses the pooled MADN
 to set the limits. Select **×4** to see both pooled tail caps.
@@ -633,10 +823,11 @@ to set the limits. Select **×4** to see both pooled tail caps.
 
 ### 7.8 Histograms and icebergs
 
-Each histogram groups the confirmation times within three MADN of the array
-controller’s median into 36 equal bins. Its paired iceberg shows each band and tail as a
-share of all that array controller’s measurements. Each pair uses its own vertical
-range. Use the fleet chart to compare absolute times across array controllers.
+Each histogram groups the latency samples within three MADN of the array
+controller’s median into 36 equal intervals. The adjacent iceberg glyph
+shows each band and tail as a share of all that controller’s samples.
+Each pair uses its own vertical range. Use the fleet chart to compare
+latencies across array controllers on a shared scale.
 
 ![The six selected array controllers with histograms and icebergs on matching axes.](figures/swi_iceberg_vs_distribution.svg)
 
@@ -645,23 +836,23 @@ range. Use the fleet chart to compare absolute times across array controllers.
 ## 8. Tests
 
 From the repository root, run `PYTHONPATH=src python -m pytest tests -q` to check
-the captured examples, the zero-MAD case, JSON versions and both single-object rendering profiles.
-Run `node --test tests/roof-carpet.mjs tests/basement-carpet.mjs` to check empty
-and occupied toppings and seat pads in both profiles.
+the recorded examples, cases where MAD is zero, JSON versions and the two
+ways of drawing sample shares.
+Run `node --test tests/roof-carpet.mjs tests/basement-carpet.mjs tests/band-offsets.mjs`
+to check empty and occupied tails, custom limits and filters in both profiles.
 Run `node --test tests/fleet-profiles.mjs` to check the built viewer, including
 profile selection, saved view settings and switching datasets. The browser test
 uses Chrome. Set `CHROME_BIN` to use another Chromium executable.
 
-The broader local test suite covers the statistical invariants (median/MADN, six bands, count conservation,
-observed-range-within-envelope, zero-MAD collapse, <100 rejection), the streaming
-feed (streamed == batch), and the pipeline (1..N batches, wait-out flush,
-incremental equality, reset).
+Additional checks cover the median and MADN, the six intervals, agreement
+between the total sample count and the sum of the band and tail counts,
+and rejection of groups with fewer than 100 samples. Tests also compare
+batch results with results from `IcebergFeed` and `IcebergPipeline`.
 
 ---
 
 ## 9. License
 
-Executable code: **Apache-2.0** ([LICENSE-CODE](../LICENSE-CODE)).
-Specification text and figures: **CC BY 4.0** ([LICENSE-SPEC](../LICENSE-SPEC)).
-The [LICENSE](../LICENSE) file at the repository root is the index naming which
-path falls under which license.
+The executable code uses [Apache-2.0](../LICENSE-CODE). The specification,
+figures and documentation use [CC BY 4.0](../LICENSE-SPEC). The repository’s
+[LICENSE](../LICENSE) lists the files covered by each license.

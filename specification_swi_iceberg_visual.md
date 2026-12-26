@@ -19,27 +19,22 @@ drive the package; not normative for rendering.
 
 ## 0. Scope, and why this document exists
 
-The swi_iceberg is a **visual** specification: several of its "statistics" exist only
-because a picture needs them. A band's *height* is the observed value range
-(`band_lo`/`band_hi`) purely so the silhouette can carry occupied range; the
-`topping`/`bottoming` counts exist purely so clipped tails can be drawn as caps. In a
-mark like this, the statistical model and the rendering cannot be pulled fully apart.
+This document describes how to draw a distribution from its statistical
+summary. For example, the renderer uses the smallest and largest samples
+in each band (`band_lo` and `band_hi`) to determine the band’s height.
+It uses the two tail counts (`bottoming` and `topping`) to show the shares
+of samples outside the outer boundaries.
 
-Rather than pretend they separate, version 1.1 splits the specification along the seam
-that *does* hold — the **handoff contract** — into three layers:
+| Component | Responsibility | Specification |
+|---|---|---|
+| Statistical model | Calculate the median, band boundaries, observed ranges, counts and shares. | [Statistical specification](specification_swi_iceberg.md) |
+| JSON summary | Supply those results and the sample minimum and maximum to the renderer. | §2 and §2.1 |
+| Display model | Draw the distributions on a shared scale and define how readers can inspect them. | This document |
 
-| Layer | Owns | Document | Mutability at v1.1 |
-|---|---|---|---|
-| **Statistical core** | median, MADN, band partition, population conservation, the ±3 MADN envelope, tail retention | [specification_swi_iceberg.md](specification_swi_iceberg.md) | **Frozen** — no number changes |
-| **Handoff contract** | the `to_json` payload schema (the fields a renderer is allowed to read) | shared; §2 here | **Additive** — gains `min`, `max` |
-| **Display model** | geometry, colour, clipping, roof marking, overshoot, background, interaction | **this document** | **New** — relocated + v1.1 additions |
-
-This document **absorbs the visual sections** that lived in the statistical spec at v1.0
-(§5 width consequence, §6 height, §7 display clipping, §8 medians, §9 colour, §10
-background, §11 encoding table) and **adds the v1.1 display requirements** introduced by
-the SCADA fleet view. A conforming renderer implements this document; a conforming
-statistician implements the statistical document; the `to_json` payload is the only thing
-they share.
+Version 1.1 moved the drawing rules from the statistical specification
+(§§5–11 of version 1.0) into this document. It also added the display
+requirements of the fleet view in the supervisory control and data
+acquisition (SCADA) application. The statistical calculations stayed the same.
 
 ### 0.1 Normative language
 
@@ -52,7 +47,7 @@ edition implemented by the reference software.
 
 | | Population by width (default) | Population by colour |
 |---|---|---|
-| How to read an occupied band | A wider band contains a larger share of this object's samples. Colour identifies its signed MADN interval. | All bands have the same horizontal width at a given zoom. A darker shade means a larger share of this object's samples. |
+| How to read an occupied band | A wider band contains a larger share of this object's samples. Colour identifies the interval relative to the median. | All bands have the same horizontal width at a given zoom. A darker shade means a larger share of this object's samples. |
 | When to use it | Compare the widths of bands when there is enough space to distinguish them. | Use the heat map to compare shares by shade when several different shares would produce the same minimum band width. |
 | Pooled reference | Faint distribution across the plot. | Separate column labelled **Pooled**, using the same percentage legend as the objects. |
 
@@ -61,29 +56,35 @@ Use **Population by width** when no profile has been selected. The number of
 objects and the pixels available per object SHALL NOT override the reader's choice.
 Applications define their own acceptance limits for the measured quantity.
 
-![Individual replies taking at least 11.545 ms aligned above the width and colour profiles for 72 PV array controllers. C19 has the highest median and C64 the lowest.](docs/figures/swi_iceberg_display_profiles.png)
+The example uses **371,650 latency samples** from 72 array controllers at
+a 250 MW photovoltaic (PV) plant. Latency is the time from sending a command
+to receiving the controller’s matching reply. The labels C01 through C72
+identify the controllers. C19 has the highest median latency (1.1545 ms)
+and C64 the lowest (0.633 ms).
 
-The top panel uses a separate time scale. Each dot marks a reply that took
-at least **11.545 ms**, ten times C19’s median. The three red dots belong
-to C19. The 55 blue dots belong to 26 other controllers. This comparison
-uses a common cutoff chosen for the example. Each upper cap below still
-counts replies above its own controller’s median plus three MADN.
+![The top panel shows latency samples of at least 11.545 ms. The two charts below compare the same 72 controllers by band width and by colour.](docs/figures/swi_iceberg_display_profiles.png)
+
+The top panel uses a separate scale. Each dot marks a latency sample of
+at least **11.545 ms**, ten times C19’s median. Three red dots belong to
+C19 and 55 blue dots belong to 26 other controllers. This example uses
+one cutoff for all dots. The upper caps in the two charts below use each
+controller’s own median and normalized median absolute deviation (MADN).
+Each cap shows the share of latency samples above the median plus three MADN.
 
 In the [fleet viewer](https://swi-iceberg.swi-energy.com/fleet/?data=array_controllers.json&ultra=1&slot=8&clip=5),
 each dot shares its column’s horizontal centre in both profiles. The
-upper chart uses the recorded confirmation time for the dot’s height.
+vertical position of each dot gives the recorded latency.
 Filtering or collapsing columns keeps the dots aligned. The **Pooled**
-column adds no dots because each reply already appears above its controller.
+column adds no dots because each selected sample already appears above its controller.
 
-The two fleet panels show the body bands, medians and upper caps of the same 72 PV
-array controllers in the same order. The dashed line marks the pooled median of
-371,650 recorded confirmation times, **0.856 ms**. The interactive
-viewer also marks the maxima. See the [capture notes](docs/swi_iceberg_User_Manual.md#21-measuring-confirmation-time)
-for the selection and the clock alignment warning.
+Both charts keep the same controller order. The dashed line marks the
+median of all 371,650 latency samples, **0.856 ms**. The interactive viewer
+also marks the maxima. The [measurement notes](docs/swi_iceberg_User_Manual.md#21-measuring-confirmation-time)
+describe sample selection and the limits of clock alignment.
 
 For C64, the band immediately below the median contains 2,576 of 5,168
-confirmation times (49.85%). The band immediately above it contains 352 (6.81%).
-The first band is wider in the upper panel and darker in the lower panel.
+latency samples (49.85%). The band immediately above it contains 352 (6.81%).
+The first band is wider in the middle panel and darker in the bottom panel.
 The percentage legend uses square-root spacing. The **Pooled** column uses
 all 371,650 measurements as its denominator. [Counts and percentages](docs/figures/swi_iceberg_display_profiles.csv)
 
@@ -91,27 +92,22 @@ all 371,650 measurements as its denominator. [Counts and percentages](docs/figur
 
 ## 1. Coordinate system and the shared axis
 
-- **x-position** encodes the **object** — one category or entity in the fleet. The mark is
-  domain-agnostic: an object may be a device, a cohort, a region, a wealth bracket, a
-  service, or anything else that carries a distribution of a measured quantity. Objects are
-  laid out left-to-right in a stable, meaningful order whose sort key is chosen by the
-  application, not by this specification.
-- **y-position** encodes the **absolute measured value** (milliseconds, currency, counts —
-  whatever the quantity is) on **one axis shared by the whole fleet**. Every swi_iceberg
-  floats at its own `median ± z·MADN` on that common scale (statistical §3.4, §14.6).
-- The renderer SHALL NOT give each object its own vertical scale; the comparison the
-  fleet exists to enable is destroyed the moment axes differ.
+- **Horizontal position** identifies a group of samples, called an *object*.
+  An object can represent a device, a cohort, a region or a service. The
+  application chooses the order of objects from left to right.
+- **Vertical position** gives the measured value in the same unit for every
+  object. Each boundary lies at `median + z·MADN` by default or at
+  `median + offset` for a distance in measurement units (§2.1).
+- The renderer SHALL use one vertical scale for the entire fleet so that
+  values at the same height can be compared directly.
 
 ---
 
 ## 2. The handoff contract (v1.1)
 
-The package's `to_json(glyph)` is the canonical payload — *"statistics only; no pixels."*
-A conforming renderer SHALL read its picture from these fields and SHALL NOT recompute a
-statistic that the payload already carries (recomputing invites a second implementation
-of the model to drift from the first).
-
-Fields at v1.1:
+The function `to_json(glyph)` returns the statistical summary. A conforming
+renderer SHALL read the following fields for schema 1.1 and SHALL NOT
+recalculate a statistic that the summary already contains.
 
 | Field | Meaning |
 |---|---|
@@ -126,43 +122,51 @@ Fields at v1.1:
 | `band_lo`, `band_hi` | observed value range inside each band, `null` when empty — the **height** encoding |
 | `topping`, `bottoming` | retained counts beyond the upper / lower envelope; when MADN is zero, counts strictly above / below the median |
 | `value` | collapsed-mode single value (equals `median`) |
-| **`min`, `max`** | **NEW v1.1** — the object's raw sample extremes, retained so the renderer can detect a shoot-through the pooled summary cannot express (§9) |
-| `spec_version` | the **handoff-contract (schema)** edition the payload conforms to (`"1.1"`) — bumps only when a data field changes |
-| `display_version` | edition of the drawing rules for the payload (`"1.3.3"` for this edition) |
+| `min`, `max` | Smallest and largest samples in the group, added in schema 1.1 to identify values beyond the display limits (§9) |
+| `spec_version` | Version of the JSON schema (`"1.1"` for MADN bands) |
+| `display_version` | Version of the drawing rules (`"1.3.3"` for this edition) |
 
-> **`mode: "normal"` is not the Gaussian normal distribution.** "Normal" here means only
-> the general case — a spread with a non-zero MADN — as opposed to `"collapsed"` (zero
-> MADN, even when some samples differ from the median). Nothing in the swi_iceberg math assumes any distribution:
-> the center is the median and the scale is MADN (the normalized median absolute deviation).
-> The `±1`, `±2`, `±3` band edges are **MADN units, not Gaussian standard deviations and not
-> probability intervals**. MADN is *compared* to a Gaussian only because a reader already
-> knows what "one sigma / three sigma" looks like; the bands stay honest for skewed,
-> heavy-tailed, and multi-modal data (statistical §3.3).
+In schema 1.1, `"normal"` means the normalized median absolute deviation
+(MADN) is positive. A zero MADN gives `"collapsed"` even if some samples
+differ from the median. Neither mode makes an assumption about the shape
+of the distribution. The boundaries at 1, 2 and 3 MADN on each side of
+the median specify distances. The share in each interval depends on the
+observed samples (statistical §3.3).
 
-**v1.1 change.** `min` and `max` move from a caller-side bolt-on into the payload.
-They are trivially `min(values)` / `max(values)`; adding them changes no existing
-statistic, but it lets every consumer drop its own recomputation and lets the roof
-marker (§9) be defined purely from the contract.
+A renderer SHALL reject a summary with an unsupported `spec_version`. It
+SHALL also check `display_version` and either reject the summary or show
+a visible warning if the drawing rules differ. The two versions change
+independently. Both display profiles read the same fields. The reader can
+switch profiles without changing the summary (§12.2).
 
-`spec_version` is a **lockstep guard**: a renderer or bridge that pins a version SHALL
-refuse to draw a payload whose `spec_version` disagrees, rather than silently rendering a
-contract it does not understand.
+### 2.1 Optional boundaries in measurement units
 
-**Two version axes.** `spec_version` guards the *schema* — whether a renderer can read the
-fields at all. `display_version` guards the *drawing rules* — whether the renderer's
-geometry, colour, roof marking, curve annotation and overshoot behaviour match the edition
-the data was produced for. They move independently: a display-rule change bumps
-`display_version` and leaves `spec_version` (and the frozen statistics) untouched. A
-conforming renderer pins **both** and refuses — or visibly warns on — a payload whose
-`display_version` differs from the edition it implements, so a rendering change can never
-be silently drawn by a stale interpretation. Both v1.3.3 profiles read the same schema
-1.1 fields. The selected profile is a view setting (§12.2).
+The [optional partition in statistical §4.1](specification_swi_iceberg.md#41-optional-boundaries-in-measurement-units)
+uses JSON schema 1.2. Schema 1.1 continues to describe MADN bands. A reader
+that supports only 1.1 must reject 1.2. Both use the same display geometry,
+share scales and clipping rules.
+
+- The fleet, pooled summary and every device carry `spec_version: "1.2"`,
+  `edge_unit: "sample"` and `display_version: "1.3.3"`. The MADN settings
+  `resolution`, `z_min` and `z_max` are null.
+- Each distribution carries the same seven increasing `edges` in the
+  measurement unit, with zero at index 3. Its seven `band_limits` give
+  the corresponding absolute values, including `lower`, `median` and
+  `upper` at indices 0, 3 and 6. The reference implementation uses decimal
+  addition for the limits so a recorded 0.578 ms stays on the boundary
+  0.5 ms below 1.078 ms.
+- Use the stored limits for pooled ticks and filters, and the observed
+  `band_lo` and `band_hi` for drawing. Label the intervals and pointer
+  distances in the measurement unit. The six positions keep their order
+  and colours. The outer limits determine the tails. A distribution with
+  fixed offsets stays in `"normal"` mode even when `madn` is zero.
 
 ---
 
 ## 3. Band geometry (relocated from statistical §5–§6)
 
-Each object's envelope is divided into equal intervals in MADN units (default six over ±3).
+The default partition uses six equal intervals over ±3 MADN. Section 2.1
+allows intervals of different sizes in the measurement unit.
 
 - **Horizontal width.** Centre each band on its object's x-coordinate. In **Population
   by width**, width SHALL be proportional to `normalized[k]` on one shared width scale,
@@ -175,10 +179,10 @@ Each object's envelope is divided into equal intervals in MADN units (default si
 - An **empty band** (`population[k] == 0`, `band_lo`/`band_hi` null) SHALL NOT be drawn.
   Two occupied bands can also have space between their observed ranges. A renderer MAY
   draw an explicit gap marker.
-- Fallback: if a band is non-empty but its observed range is unavailable, a renderer MAY
-  fall back to the theoretical edges `median + edges[k]·madn` … `median + edges[k+1]·madn`.
-  Under the reference statistics this never triggers (a non-empty band always has a real
-  observed range), so it is a guard, not a behaviour.
+- If an occupied band lacks its observed range, a renderer MAY use the interval
+  boundaries. Schema 1.1 uses `median + edges[k]·madn` and `median + edges[k+1]·madn`.
+  Schema 1.2 supplies `band_limits[k]` and `band_limits[k+1]`. The reference
+  implementation records the observed range for every occupied band.
 
 **Reading a gap.** Because height is the observed range, the silhouette distinguishes
 "clustered data with deserts between clusters" from "continuous spread." A renderer SHALL
@@ -241,15 +245,15 @@ meaning under §2.
 
 ## 6. Display clipping and the tail caps (relocated from statistical §7)
 
-The body is bounded by the ±3 MADN envelope. Observations beyond it do **not** stretch the
-body; they are retained as **topping** (above, the high tail) and **seat pad** (below, the
-low tail; the handoff field is `bottoming`).
+The body extends from `lower` to `upper`. These boundaries are three MADN
+on either side of the median by default. With explicit offsets (§2.1), the
+smallest and largest offsets set them. The **topping** counts samples strictly
+above `upper`. The **seat pad** (field `bottoming`) counts samples strictly
+below `lower`.
 
-Terminology used throughout these documents and the code comments: **topping** = the high
-tail beyond +3 MADN; **seat pad** = the low tail beyond −3 MADN (field `bottoming`);
-**roof carpet** = the continuation of a nonempty topping above the roof when the
-raw maximum exceeds the roof (§9). The **basement carpet** continues a nonempty
-seat pad below the basement when the raw minimum falls below it (§9).
+The **roof carpet** repeats a nonempty topping above the roof when the raw
+maximum exceeds the roof. The **basement carpet** repeats a nonempty seat
+pad below the basement when the raw minimum falls below it (§9).
 
 In normal mode, each object and the pooled reference SHALL use the **same fixed
 cap height**. The reference viewer draws a 4-pixel cap with a 1-pixel gap above
@@ -288,7 +292,7 @@ basement = max(−clipMultiple × S, pooled_min )
 
 - **Default and control.** The display-model default is `clipMultiple = 3`; a renderer MAY
   expose a positive multiplier control and MAY choose an explicitly documented application
-  default such as SCADA's 2. Raising it moves both clip thresholds away from zero until
+  default, for example 2. Raising it moves both clip thresholds away from zero until
   each reaches its own observed extreme. The control SHALL affect both sides together.
 - **Signed domains.** Negative measurements are valid. The pooled median may be negative
   or zero, so its absolute magnitude sets the paired thresholds. At exactly zero median,
@@ -337,8 +341,8 @@ that object's position; if the last value is outside the window, the end remains
 open. The same rule applies at the basement and to maximum and minimum curves.
 
 In this [example](docs/fleet/overshoot.json), subtract the full fleet median
-of 0.856 ms from every confirmation time for C14 through C21. The eight array controllers have
-a pooled median offset of 0.082 ms. The default display limits are therefore
+of 0.856 ms from every latency sample for controllers C14 through C21 (§0.2).
+The pooled median of the resulting differences is 0.082 ms. The default display limits are therefore
 −0.246 and +0.246 ms. The median curve steps up to +0.2985 ms at C19 and
 returns to −0.066 ms at C20. The red labels show the extremes of the offsets.
 
@@ -383,7 +387,7 @@ visible, the seat pad determines whether to draw a **basement carpet**.
 - If `bottoming == 0`, the renderer SHALL leave the basement carpet blank.
   It SHALL NOT extend a body band below the basement.
 
-In the [offset example](docs/figures/visual_v11_overshoot.svg), all eight minima
+In the [example of differences from the pooled median](docs/figures/visual_v11_overshoot.svg), all eight minima
 fall below the fleet basement of −0.246 ms. Each minimum is still within its
 controller's own lower boundary. All eight seat pads are empty, so the eight
 triangles and minima appear without basement carpets.
@@ -394,11 +398,19 @@ carpets. The overlay curves must not duplicate these labels. Use the extrema
 from the payload for both tests.
 
 In the [example with six array controllers](specification_swi_iceberg.md#131-six-pv-array-controllers),
-C64 has 1,773 confirmation times above its own upper boundary and 1,455 above the
+C64 has 1,773 latency samples above its own upper boundary and 1,455 above the
 display limit. Counting the latter requires the original measurements. Both
 the cap and the continuation use the share 1,773 / 5,168.
 
 ![C64 has a maximum of 11.211 ms. Its cap and the bar above the 2.631 ms display limit both encode 34.31%.](docs/figures/visual_v11_roof_breach.svg)
+
+The [same controllers with manually assigned bands](docs/fleet/band-offsets.json)
+illustrate how the two limits vary independently. C19’s upper boundary
+is **3.1545 ms**, exactly 2 ms above its median of 1.1545 ms. Its roof
+carpet represents 1,332 of 5,138 latency samples (25.92%). With the
+display multiplier at 3, the roof is 2.631 ms and the cap lies above the
+window. At 5, the roof is 4.385 ms and the cap is visible. The carpet
+still represents 25.92% and matches the cap.
 
 ---
 
@@ -406,7 +418,7 @@ the cap and the continuation use the share 1,773 / 5,168.
 
 Both profiles SHALL use the distribution calculated from all samples in the fleet.
 The pooled reference shares the objects' measured-value axis. Use the pooled
-median and MADN to locate its caps (§6). For example, the upper cap shows the
+summary's `lower` and `upper` boundaries to locate its caps (§6). The upper cap shows the
 fraction of all samples above the pooled upper boundary. Counting samples above
 each object's own upper boundary can give a different fraction. The renderer
 SHALL leave the interval between a pooled cap and the plot edge unfilled by that
@@ -415,7 +427,7 @@ The dashed pooled median spans the plot in both profiles.
 
 - **Population by width** SHALL draw a faint distribution centred on the plot.
   Each pooled band's width represents its pooled share, its height the observed range,
-  and its colour the signed MADN interval. The reference viewer scales the largest
+  and its colour the interval relative to the pooled median. The reference viewer scales the largest
   pooled share to 92% of the plot width, with a 2-pixel minimum for a nonempty
   pooled band or cap. Compare a pooled cap's width with the pooled body bands.
   Individual objects use their own shared scale within the object columns.
@@ -443,9 +455,8 @@ back.
 
 ## 12. Interaction
 
-The statistical and geometric contract is language-agnostic; interaction is where a
-conforming *fleet* renderer earns its keep. These are **MAY** affordances, all present in
-the reference harness:
+A renderer MAY provide the following interactions. The reference web viewer
+supports each of them.
 
 - **Vertical value zoom** anchored at the cursor (wheel), and a **pan scrollbar** whose
   thumb size and travel *are* the zoom state, so the two cannot drift apart.
@@ -454,10 +465,16 @@ the reference harness:
   from the slider.
 - **Auto-fit** of the lineup to the container width, with horizontal pan once the fleet
   outgrows it; a resize SHALL re-fit.
-- **Per-band show/hide** toggles that hide individual Δ bands inside every mark while the
-  pooled reference stays complete.
-- **Cursor tooltip** that names the Δ zone under the pointer, that zone's sample count and
-  share, the robust score `z = (value − median) / madn`, and the object's raw `min…max`.
+- **Filters by pooled band** show or hide entire columns according to where
+  each object's median falls in the pooled distribution. The pooled reference
+  keeps every sample. Medians outside the six filter intervals stay visible.
+- **Cursor tooltip** that names the band under the pointer, its sample count and
+  share, and the object's raw `min…max`. Show the signed distance from the median
+  in measurement units for explicit offsets, or the score `z = (value − median) / madn`
+  for MADN bands. Caps and carpets report the corresponding tail cutoff.
+  **Tooltip decimals** selects automatic formatting or 0 to 6 fixed decimal places
+  for measurements. A tie rounds away from zero. This setting applies only to the
+  displayed readings. Use the original values for comparisons, counts and drawing.
 - **Overlay curves** (median / max / min) drawn through the visible objects, each open-ended
   at both value edges. A median beyond the roof or basement marks its vertex with a dot;
   the max and min curves add no duplicate raw-extreme labels because the §9 markers provide
@@ -491,12 +508,12 @@ preserve the selected profile.
 
 ## 13. Axis ticks and label collision (relocated from statistical §10)
 
-- Value-axis ticks SHALL sit on the Δ band edges of the **complete fleet sample** (every
+- Value-axis ticks SHALL sit on the band boundaries of the **complete fleet sample** (every
   object's samples pooled into one reference distribution) so the numbering matches the
   pooled bands, plus explicit readings at the roof and basement clip.
 - When two labels would print on top of each other, the **grid line stays and the later
   label is dropped**; priority is roof/basement, then the pooled-median tick (named, e.g.
-  "Pooled median 392.4"), then the other Δ edges.
+  "Pooled median 392.4"), then the other band boundaries.
 - The median zone edge (z = 0) carries **no solid line** — the dashed global-median line is
   already at that value; a second line there would double up.
 - Numeric labels SHALL use two decimal places for ordinary millisecond readings. A nonzero
@@ -513,7 +530,7 @@ preserve the selected profile.
 | y-position | measured value, including negative values |
 | Body-band height | observed value range within that band |
 | Occupied region width | Proportional to the region's share in the width profile. Common horizontal width at the selected zoom in the colour profile. |
-| Body-band colour | Signed MADN interval in the width profile. Percentage of the object's samples in the band in the colour profile. |
+| Body-band colour | Interval relative to the median in the width profile. Percentage of the object's samples in the band in the colour profile. |
 | Seat pad and topping | Fixed-height caps below and above each body, including the pooled reference. Width or shade shows the share in that tail (§6). |
 | Solid line | object median |
 | Dashed line | pooled median |
@@ -676,11 +693,13 @@ downward triangle or tick at the basement and the minimum below it remain visibl
 The web viewer and the Python Matplotlib renderer implement both display profiles.
 The Python package also provides text and bitmap representations of one object.
 
-- **Statistics:** `src/swi_iceberg/core.py` → `build_iceberg`, `IcebergGlyph` (frozen).
-- **Handoff and the two version axes:** `src/swi_iceberg/render.py` → `to_json` (gains
-  `min`, `max` at v1.1; gains `display_version` at v1.1.1), `SPEC_VERSION = "1.1"`,
-  `DISPLAY_VERSION = "1.3.3"`. `src/swi_iceberg/__init__.py` re-exports both constants
-  and identifies the Python package separately as version 1.5.0.
+- [core.py](src/swi_iceberg/core.py) defines `build_iceberg` and its result,
+  `IcebergGlyph`. The source checkout also accepts `band_offsets` (§2.1).
+- [render.py](src/swi_iceberg/render.py) defines `to_json`. Version 1.5.0 of
+  the Python package uses `SPEC_VERSION = "1.1"` and `DISPLAY_VERSION = "1.3.3"`.
+  In the source checkout, `OFFSET_SPEC_VERSION = "1.2"` identifies summaries
+  with explicit offsets. [`__init__.py`](src/swi_iceberg/__init__.py) exports
+  the version constants.
 - **Matplotlib fleet renderer:** [plot.py](src/swi_iceberg/plot.py) draws the
   summaries from [fleet.py](src/swi_iceberg/fleet.py). The optional interaction
   layer supports pointer and keyboard inspection, profile selection and a
@@ -691,7 +710,8 @@ The Python package also provides text and bitmap representations of one object.
   numeric raw-extreme labels, open-ended overlay curves with median annotations and
   silent max/min curves). Exports `DISPLAY_VERSION = "1.3.3"`. `main.ts` reads the payload's
   `display_version` and shows an amber banner on mismatch.
-- **Separate SCADA implementation.** In `nextjs_ws`, IEC-104 and GOOSE share
+- **Separate SCADA implementation.** In `nextjs_ws`, the charts for control
+  messages (IEC 60870-5-104) and substation event messages (GOOSE) share
   `SCADA/components/swi_view/iceberg-fleet.tsx`. Check `PINNED_SPEC_VERSION` and
   `PINNED_DISPLAY_VERSION` in `SCADA/services/swi_view/analysis_queries.py`
   for the editions used by that application.

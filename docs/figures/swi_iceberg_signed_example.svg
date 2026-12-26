@@ -1,5 +1,5 @@
 <svg width="456" height="586" viewBox="0 0 456 586" xmlns="http://www.w3.org/2000/svg" font-family="ui-sans-serif, system-ui, sans-serif">
-<desc>Change in confirmation time since the previous matched command to the same array controller, relative to the pooled median change (-0.168 ms). 30988 samples.</desc>
+<desc>Each sample is the change in latency between consecutive commands to the same controller, minus the median change across all six controllers (-0.168 ms). 30988 samples.</desc>
 <rect width="100%" height="100%" fill="white"/>
 <rect x="232.73326933809577" y="420.68733801001997" width="26.53346132380846" height="62.9720307905086" fill="#166534" opacity="0.13" pointer-events="none"><title>Pooled · -3 to -2 MADN · 769 samples (2.482% of 30988)</title></rect>
 <rect x="147.75028462998102" y="357.34366900501" width="196.49943074003795" height="63.30237587006536" fill="#15803d" opacity="0.13" pointer-events="none"><title>Pooled · -2 to -1 MADN · 5695 samples (18.38% of 30988)</title></rect>

@@ -1,5 +1,5 @@
 {
-  "description": "Change in confirmation time since the previous matched command to the same array controller, relative to the pooled median change (-0.168 ms).",
+  "description": "Each sample is the change in latency between consecutive commands to the same controller, minus the median change across all six controllers (-0.168 ms).",
   "resolution": 1.0,
   "z_min": -3.0,
   "z_max": 3.0,
