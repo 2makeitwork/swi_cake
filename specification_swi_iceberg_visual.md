@@ -142,9 +142,22 @@ switch profiles without changing the summary (§12.2).
 ### 2.1 Optional boundaries in measurement units
 
 The [optional partition in statistical §4.1](specification_swi_iceberg.md#41-optional-boundaries-in-measurement-units)
-uses JSON schema 1.2. Schema 1.1 continues to describe MADN bands. A reader
-that supports only 1.1 must reject 1.2. Both use the same display geometry,
-share scales and clipping rules.
+uses JSON schema 1.2. MADN bands remain the default and use schema 1.1.
+A reader that supports only 1.1 must reject 1.2. Both use the same display
+geometry, share scales and clipping rules.
+
+For manual ranges, supply six finite offsets in the measurement unit with
+`d1 < d2 < d3 < 0 < d4 < d5 < d6`. Insert zero between `d3` and `d4`.
+Add these seven values to each object's own median and, separately, to
+the pooled median. The intervals may have different lengths. A sample on
+an internal boundary belongs to the higher band. Both outer boundaries
+belong to the body.
+
+For example, with 500 ms intervals the offsets are
+`−1500, −1000, −500, +500, +1000, +1500` ms. For a median of 190 ms the
+first band above the median covers 190 ms up to, but excluding, 690 ms.
+The topping counts samples above 1,690 ms. Setting the roof to 1,000 ms
+changes the visible range and leaves those counts unchanged.
 
 - The fleet, pooled summary and every device carry `spec_version: "1.2"`,
   `edge_unit: "sample"` and `display_version: "1.3.3"`. The MADN settings
@@ -157,9 +170,10 @@ share scales and clipping rules.
   0.5 ms below 1.078 ms.
 - Use the stored limits for pooled ticks and filters, and the observed
   `band_lo` and `band_hi` for drawing. Label the intervals and pointer
-  distances in the measurement unit. The six positions keep their order
-  and colours. The outer limits determine the tails. A distribution with
-  fixed offsets stays in `"normal"` mode even when `madn` is zero.
+  distances in the measurement unit. Colours follow the six positions
+  from lowest to highest (§4.1). The outer limits determine the tails.
+  A distribution with fixed offsets stays in `"normal"` mode even when
+  `madn` is zero.
 
 ---
 
@@ -194,21 +208,24 @@ NOT invent fill across an empty band to make a column look solid.
 
 ### 4.1 Population by width
 
-A diverging green → amber → orange → red ramp keyed to band position, low (fast) to high
-(slow). The reference palette, bottom-to-top:
+Colour identifies the interval relative to the median. The reference
+renderer uses the following six colours in order of increasing value.
 
-```
-#166534  #15803d  #65a30d  #ca8a04  #ea580c  #dc2626
- -3Δ     -2Δ      -1Δ      +1Δ      +2Δ      +3Δ
-```
+| Band | Lower outer | Lower middle | Lower inner | Upper inner | Upper middle | Upper outer |
+|---|---|---|---|---|---|---|
+| Default colour | `#166534` | `#15803d` | `#65a30d` | `#ca8a04` | `#ea580c` | `#dc2626` |
 
-Tail caps use dedicated deep tones: `#14532d` (seat pad), `#7f1d1d` (topping).
+A renderer MAY choose its own palette and let readers set each of the
+six colours. It SHALL apply the colours in this order to every object and to
+the pooled reference, with the pooled opacity described in §10. An empty
+band keeps its position in the sequence. The next occupied band keeps its
+own colour. The same rule applies to MADN and manual ranges.
 
-**The palette is open.** The hues above are the reference choice; the *profiling* of each
-zone — where a colour starts and ends, how many steps there are, and the exact values — is a
-branding and accessibility decision, not part of the statistics. Any conforming renderer MAY
-retune the ramp and the tail-cap tones to its own palette, provided the bottom-to-top
-ordering still reads as low-to-high and the bands remain distinguishable by position.
+Tail caps and their continuations use separate colours. The reference
+colours are `#14532d` for the seat pad and `#7f1d1d` for the topping.
+Changing a band colour leaves the counts, geometry and tail colours
+unchanged. **Population by colour** retains its percentage scale (§4.2).
+The six colours are display settings and are independent of the statistical summary.
 
 ### 4.2 Population by colour
 
@@ -506,6 +523,22 @@ and preserve object order, filters, selections, visible bands and curves, zoom, 
 and the measuring line's value and visibility. Changing object density or zoom SHALL
 preserve the selected profile.
 
+### 12.3 Editing band ranges and colours
+
+A renderer MAY offer independent controls for ranges and colours.
+
+- A range edit applies to both profiles. To count samples in the new
+  intervals, use the observations for each object and for the pool, or
+  load a summary calculated for those intervals. Existing band totals
+  alone cannot determine the new counts.
+- A colour edit needs only the summary. It applies to **Population by
+  width** (§4.1). **Population by colour** continues to map each share
+  to a shade (§4.2). Switching back restores the selected band colours.
+- An editor SHALL validate the colours and any manual offsets before
+  applying a change. An invalid entry leaves the current plot intact.
+  Restoring MADN ranges leaves the colours intact. Restoring the
+  original colours leaves the ranges intact.
+
 ## 13. Axis ticks and label collision (relocated from statistical §10)
 
 - Value-axis ticks SHALL sit on the band boundaries of the **complete fleet sample** (every
@@ -688,23 +721,31 @@ An empty seat pad now leaves the basement carpet blank in both profiles. The
 downward triangle or tick at the basement and the minimum below it remain visible
 (§9). The roof rule, statistical calculations and JSON schema `1.1` are unchanged.
 
+### 16.9 Documentation for swi_iceberg 1.6.0
+
+Sections 2.1, 4.1 and 12.3 describe manual ranges and independent band
+colours. Both profiles retain the drawing rules of display version 1.3.3.
+The summary identifies the partition by schema version (§2).
+
 ## 17. Reference-implementation mapping
 
 The web viewer and the Python Matplotlib renderer implement both display profiles.
 The Python package also provides text and bitmap representations of one object.
 
-- [core.py](src/swi_iceberg/core.py) defines `build_iceberg` and its result,
-  `IcebergGlyph`. The source checkout also accepts `band_offsets` (§2.1).
-- [render.py](src/swi_iceberg/render.py) defines `to_json`. Version 1.5.0 of
-  the Python package uses `SPEC_VERSION = "1.1"` and `DISPLAY_VERSION = "1.3.3"`.
-  In the source checkout, `OFFSET_SPEC_VERSION = "1.2"` identifies summaries
-  with explicit offsets. [`__init__.py`](src/swi_iceberg/__init__.py) exports
-  the version constants.
-- **Matplotlib fleet renderer:** [plot.py](src/swi_iceberg/plot.py) draws the
-  summaries from [fleet.py](src/swi_iceberg/fleet.py). The optional interaction
-  layer supports pointer and keyboard inspection, profile selection and a
-  measuring line. The [plant example](examples/plot_fleet.py) exports static
-  plots and the tables of shares for both heat maps.
+- In `swi_iceberg` 1.6.0, [core.py](src/swi_iceberg/core.py) accepts
+  `band_offsets` in `build_iceberg`. [render.py](src/swi_iceberg/render.py)
+  defines `to_json`, `SPEC_VERSION = "1.1"` for MADN bands,
+  `OFFSET_SPEC_VERSION = "1.2"` for manual ranges and
+  `DISPLAY_VERSION = "1.3.3"` for both.
+- [plot_fleet and FleetPlot.set_bands](src/swi_iceberg/plot.py) accept
+  `band_offsets` and `band_colors` independently. Python accepts six
+  opaque Matplotlib colours. The web viewer uses six `#RRGGBB` values.
+  Use **Edit bands** in either interactive view. The
+  [user manual](docs/swi_iceberg_User_Manual.md#24-setting-band-boundaries-in-the-measurement-unit)
+  gives examples of both controls.
+- [fleet.py](src/swi_iceberg/fleet.py) prepares the summaries used by
+  the Matplotlib renderer. The [plant example](examples/plot_fleet.py)
+  exports static plots and the tables of shares for both heat maps.
 - **Fleet renderer (reference):** `private/verify/src/devices-svg.ts` → `layoutOf`,
   `fullDomain`, `renderDevices`, `RenderOptions` (paired clip, roof and basement carpets,
   numeric raw-extreme labels, open-ended overlay curves with median annotations and
