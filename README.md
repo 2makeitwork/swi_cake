@@ -74,10 +74,17 @@ plot = plot_fleet(delays, profile="colour", unit="ms")
 plot.savefig("delays.pdf")
 ```
 
-To set the six band boundaries manually, install the [source checkout](docs/swi_iceberg_User_Manual.md#24-setting-band-boundaries-in-the-measurement-unit) and pass `band_offsets` with the raw samples. This example uses the same offsets as the [millisecond chart](https://swi-iceberg.swi-energy.com/fleet/?data=band-offsets.json&clip=5).
+In [the viewer](https://swi-iceberg.swi-energy.com/fleet/) or an interactive Python chart, select **Edit bands**. Keep **MADN** for the default intervals or choose **Custom** to enter six offsets from each median. Choose a colour for each band and select **Apply**. The heat map keeps its scale for sample shares.
+
+With `swi_iceberg` 1.6.0 or later, pass [the six offsets](docs/swi_iceberg_User_Manual.md#24-setting-band-boundaries-in-the-measurement-unit) in the original measurement unit and the six colours in order from low to high. The [millisecond example](https://swi-iceberg.swi-energy.com/fleet/?data=band-offsets.json&clip=5) uses these offsets.
 
 ```python
-plot = plot_fleet(delays, unit="ms", band_offsets=(-1, -0.5, -0.25, 0.5, 1, 2))
+plot = plot_fleet(
+    delays, unit="ms",
+    band_offsets=(-1, -0.5, -0.25, 0.5, 1, 2),
+    band_colors=("#234d71", "#377eb8", "#9ecae1", "#fee08b", "#f46d43", "#a50026"),
+)
+plot.savefig("custom-bands.svg")
 ```
 
 Omit `profile` for Population by width. For an interactive figure, pass `interactive=True` and call `matplotlib.pyplot.show()`. The interactive figure and the web viewer use the same heat map colours and measuring line. Hover or press Tab to inspect a region. Press T to switch profiles and M to toggle the measuring line. Roll the wheel to zoom the value axis or hold Shift and roll to zoom across devices. Press 0 to reset zoom.

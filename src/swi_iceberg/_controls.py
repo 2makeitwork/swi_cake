@@ -12,6 +12,7 @@ class FleetControls:
         self.owner = interaction
         plot = self.plot = interaction.plot
         self.figure = plot.figure
+        self.editor = None
         self.buttons = {}
         self.pt = plot._pt
         self.height = self.figure.bbox.height
@@ -57,6 +58,7 @@ class FleetControls:
                            valfmt="×%g", color="#0284c7")
         self.clip.on_changed(plot.set_clip_multiple)
         self.clip.valtext.set(color="#334155", fontsize=12*self.pt)
+        button("bands", "Edit bands", 649, 107, self.edit_bands, y=86)
         text(14, 87, "Tooltip decimals")
         self.decimals = Slider(axes(16, 101, 130, 18), "", -1, 6, valstep=1,
                                valinit=-1 if plot.tooltip_decimals is None else plot.tooltip_decimals,
@@ -68,12 +70,29 @@ class FleetControls:
             slider.vline.set_visible(False)
 
         pooled = plot.data["global"]
-        self.summary = text(385, 101, f"{len(plot.data['devices'])} devices    ·    "
+        count = len(plot.data["devices"])
+        self.summary = text(385, 101, f"{count} {'device' if count == 1 else 'devices'}    ·    "
                             f"{pooled['n']:,} samples    ·    Pooled median "
                             f"{format_value(pooled['median'])} {plot.unit}", ha="center")
         self.hint = text(385, self.height-20,
                          "Wheel zooms values     ·     Shift + wheel zooms columns     ·     Drag the measuring line",
                          ha="center")
+
+    def edit_bands(self):
+        from matplotlib import pyplot as plt
+        from ._bands import BandEditor
+        if self.editor is None or not plt.fignum_exists(self.editor.figure.number):
+            self.editor = BandEditor(self.plot)
+        if self.editor.figure.canvas.required_interactive_framework:
+            self.editor.figure.show()
+        else:
+            self.editor.figure.canvas.draw_idle()
+
+    def close_editor(self):
+        if self.editor is not None:
+            from matplotlib import pyplot as plt
+            plt.close(self.editor.figure)
+            self.editor = None
 
     def _toggle_curve(self, name):
         plot = self.plot
@@ -129,12 +148,14 @@ class FleetControls:
             self._active(name, name in self.plot._stats)
         self._active("only", self.plot._only)
         self._active("reset", False)
+        self._active("bands", self.plot.band_offsets is not None)
         self._sync(self.clip, self.plot.clip_multiple)
         self.update_decimals()
         self.summary.set_visible(self.plot.profile == "width")
         self.hint.set_visible(self.plot.data["global"]["min"] >= self.plot.limits[0])
 
     def disconnect(self):
+        self.close_editor()
         for widget in (*self.buttons.values(), self.clip, self.measure, self.decimals):
             widget.disconnect_events()
             widget.ax.remove()

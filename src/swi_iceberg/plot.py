@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import json
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP, localcontext
 from importlib.resources import files
@@ -14,6 +15,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from .core import _checked_offsets
 from .fleet import _band_name, as_fleet, fleet_limits, fleet_table
 from .render import _check_profile, _checked_palette, _share_colour
 
@@ -27,6 +29,7 @@ BANDS, CURVES, TAILS = _STYLE["bands"], _STYLE["curves"], _STYLE["tails"]
 FLEET_PALETTE = tuple(map(tuple, _STYLE["heatMap"]))
 INK, BORDER, GRID = "#0f172a", "#94a3b8", "#e2e8f0"
 EPSILON = 1e-9
+_UNSET = object()
 
 
 def format_value(value, decimals=None):
@@ -64,6 +67,22 @@ class Region:
     index: int | None
 
 
+def _band_colors(colors):
+    """Normalize once so settings can be serialized and reused on redraw."""
+    from matplotlib.colors import to_hex, to_rgba
+    if colors is None:
+        return tuple(BANDS)
+    try:
+        if isinstance(colors, str) or len(colors) != 6:
+            raise ValueError
+        rgba = [to_rgba(c) for c in colors]
+        if any(c[3] != 1 for c in rgba):
+            raise ValueError
+        return tuple(map(to_hex, rgba))
+    except (TypeError, ValueError) as exc:
+        raise ValueError("band_colors requires six opaque Matplotlib colours, low to high") from exc
+
+
 def _largest_share(records):
     return max(max(*d["normalized"], d["topping"]/d["n"], d["bottoming"]/d["n"])
                for d in records)
@@ -71,13 +90,15 @@ def _largest_share(records):
 
 def plot_fleet(data, *, profile=None, palette=None, clip_multiple=None, curves=None,
                curves_only=None, slot_px=None, unit="ms", ax=None, decorate=True,
-               interactive=False, settings=None, view_id=None, band_offsets=None,
-               tooltip_decimals=None):
+               interactive=False, settings=None, view_id=None, band_offsets=_UNSET,
+               tooltip_decimals=None, band_colors=_UNSET):
     """Plot ordered samples or a fleet JSON payload on one shared value axis.
 
     Each entry in a raw mapping is a label and at least 100 observations.
     With raw samples, band_offsets sets three limits below and three above
     each median in sample units. Saved summaries already contain their edges.
+    band_colors takes six opaque Matplotlib colours, from lowest to highest
+    band. These colours apply to the width profile only.
     Use profile="width" (default) or "colour". The latter accepts light-to-dark
     RGB triples. curves selects "median", "max" and/or "min". curves_only
     defaults to all three curves when no selection is supplied. slot_px sets
@@ -90,15 +111,14 @@ def plot_fleet(data, *, profile=None, palette=None, clip_multiple=None, curves=N
     measurements. Omit it to use the saved choice or automatic formatting.
     The default clip_multiple is 3. Pass a mutable
     settings mapping and a unique view_id for each measurement source/view.
-    The returned FleetPlot exposes ax, figure, regions, curves, set_profile()
-    and savefig(). Saving a colour chart also writes its CSV of sample shares.
+    The returned FleetPlot exposes ax, figure, regions, curves, set_bands(),
+    set_profile() and savefig(). Saving a colour chart also writes its CSV of sample shares.
     """
     try:
         from matplotlib import pyplot as plt
     except ImportError as exc:
         raise ImportError("Install plotting support with pip install 'swi_iceberg[plot]'") from exc
 
-    fleet = as_fleet(data, band_offsets=band_offsets)
     saved = {}
     if interactive:
         from ._interaction import FleetInteraction, saved_view
@@ -107,6 +127,22 @@ def plot_fleet(data, *, profile=None, palette=None, clip_multiple=None, curves=N
         saved = saved_view(settings, view_id)
         if palette is None:
             palette = FLEET_PALETTE
+    raw = isinstance(data, Mapping) and not isinstance(data.get("global"), Mapping)
+    if band_colors is _UNSET:
+        try:
+            colors = _band_colors(saved.get("band_colors"))
+        except ValueError:
+            colors = tuple(BANDS)
+    else:
+        colors = _band_colors(band_colors)
+    if band_offsets is _UNSET:
+        band_offsets = saved.get("band_offsets") if raw else None
+        if band_offsets is not None:
+            try:
+                band_offsets = _checked_offsets(band_offsets)
+            except ValueError:
+                band_offsets = None
+    fleet = as_fleet(data, band_offsets=band_offsets)
     if profile is None:
         profile = saved.get("profile", "width")
     if clip_multiple is None:
@@ -153,7 +189,7 @@ def plot_fleet(data, *, profile=None, palette=None, clip_multiple=None, curves=N
         ax.clear()
     plot = FleetPlot(fleet, ax, limits, slot_px, profile, palette, curves,
                      curves_only, unit, decorate, auto_layout, interactive, clip_multiple,
-                     tooltip_decimals)
+                     tooltip_decimals, colors, samples=data if raw else None)
     if interactive:
         plot.interaction = FleetInteraction(plot, settings, view_id)
     ax._swi_iceberg = plot  # Canvas event callbacks are weak references.
@@ -161,12 +197,15 @@ def plot_fleet(data, *, profile=None, palette=None, clip_multiple=None, curves=N
 
 
 class FleetPlot:
-    """A fleet and its Matplotlib artists. No statistics change on redraw."""
+    """A fleet and its Matplotlib artists. Only a change of offsets recounts samples."""
 
     def __init__(self, fleet, ax, limits, slot, profile, palette, curves,
                  curves_only, unit, decorate, auto_layout, interactive=False, clip_multiple=3,
-                 tooltip_decimals=None):
-        self.data = fleet
+                 tooltip_decimals=None, band_colors=None, samples=None):
+        # Retain the observations behind the initial plot, even if the caller
+        # subsequently reuses the input buffers for another measurement.
+        self._samples = None if samples is None else {k: np.array(v, copy=True) for k, v in samples.items()}
+        self.band_colors = band_colors or tuple(BANDS)
         self.ax, self.figure = ax, ax.figure
         self.limits, self.slot_px = limits, slot
         self.unit, self.profile, self.palette = unit, profile, palette
@@ -177,12 +216,43 @@ class FleetPlot:
         self.clip_multiple = clip_multiple
         self.tooltip_decimals = tooltip_decimals
         self._reserve = max(slot, _PLOT["pooledWidth"])
-        self._devices, self._pooled = fleet["devices"], fleet["global"]
-        self._max_share = _largest_share(self._devices)
-        self._pooled_share = _largest_share([self._pooled])
+        self._set_data(fleet)
         self._pt = 72 / self.figure.dpi
         self.interaction = None
         self._draw()
+
+    def _set_data(self, fleet):
+        self.data = fleet
+        self._devices, self._pooled = fleet["devices"], fleet["global"]
+        self._max_share = _largest_share(self._devices)
+        self._pooled_share = _largest_share([self._pooled])
+        self.band_offsets = (tuple(x for x in self._pooled["edges"] if x != 0)
+                             if self._pooled.get("edge_unit") == "sample" else None)
+
+    @property
+    def can_rebin(self):
+        """True when the original samples are available for a change of ranges."""
+        return self._samples is not None
+
+    def set_bands(self, *, band_offsets=_UNSET, band_colors=_UNSET):
+        """Update the six bands in order from low to high. Omitted options stay unchanged.
+
+        Pass band_offsets=None for MADN or band_colors=None for the original
+        colours. Changing boundaries requires raw samples. Recolouring works
+        on saved summaries too. Neither operation changes the heat map scale.
+        """
+        colors = self.band_colors if band_colors is _UNSET else _band_colors(band_colors)
+        offsets = self.band_offsets if band_offsets is _UNSET else (
+            None if band_offsets is None else _checked_offsets(band_offsets))
+        if offsets != self.band_offsets:
+            if not self.can_rebin:
+                raise ValueError("Changing band_offsets requires raw samples")
+            fleet = as_fleet(self._samples, band_offsets=offsets)
+            self._set_data(fleet)
+        elif colors == self.band_colors:
+            return
+        self.band_colors = colors
+        self._redraw()
 
     def set_profile(self, profile):
         """Redraw the existing summaries, preserving the current view."""
@@ -341,7 +411,7 @@ class FleetPlot:
         share = d["normalized"][key] if band else d[key] / d["n"]
         if self._colour:
             return self._max_width, _share_colour(share, self.palette)/255, 1
-        colour = BANDS[key % len(BANDS)] if band else TAILS[key]
+        colour = self.band_colors[key % len(self.band_colors)] if band else TAILS[key]
         if pooled:
             return max(2, .92*self.object_width*share/self._pooled_share), colour, .13 if band else .10
         return max(1, self._max_width*share/self._max_share), colour, 1

@@ -149,3 +149,34 @@ test("incompatible summaries cannot be mistaken for MADN bands", () => {
     assert.throws(() => renderDevices(mixed), /offset|schema/);
   }
 });
+
+test("custom colours apply to the width profile and leave the share scale intact", () => {
+  const bandColors = ["#31a354", "#66c2a4", "#a1d99b", "#df6543", "#fdae61", "#a50f15"];
+  const svg = renderDevices(fleet, {bandColors});
+  for (const i of [0, 3, 5]) assert.ok(svg.includes('fill="' + bandColors[i] + '"'));
+  assert.equal(renderDevices(fleet, {profile: "colour", bandColors}), renderDevices(fleet, {profile: "colour"}));
+  for (const bad of [[], "red", [...bandColors.slice(1), 'red" onload="x']]) {
+    assert.throws(() => renderDevices(fleet, {bandColors: bad}), /six.*colours/i);
+  }
+});
+
+test("recounting sorted samples matches Python, including C18 decimal ties", async () => {
+  const { withBandOffsets } = await import("../docs/fleet/devices-svg.mjs");
+  const read = name => JSON.parse(readFileSync(new URL("../docs/fleet/" + name + ".json", import.meta.url)));
+  const reference = read("band-offsets");
+  const base = read("devices");
+  const columns = Object.values(read("../samples/250MW"));
+  const samples = Object.fromEntries(base.devices.map(({label}) => [label, columns[Number(label.substring(1))-1]]));
+  const result = withBandOffsets(base, samples, [-1, -.5, -.25, .5, 1, 2]);
+  for (const [i, row] of [result.global, ...result.devices].entries()) {
+    const target = [reference.global, ...reference.devices][i];
+    for (const field of ["median", "band_limits", "population", "band_lo", "band_hi", "bottoming", "topping", "normalized"]) {
+      assert.deepEqual(row[field], target[field], (row.label ?? "Pooled") + " " + field);
+    }
+  }
+  assert.equal(base.global.spec_version, "1.1");
+  assert.ok(renderDevices(result).includes("1 to 2 ms above median"));
+  for (const bad of [[1,2], [-2,-2,-1,1,2,3], [-3,-2,0,1,2,3], [-3,-2,-1,1,2,Infinity]]) {
+    assert.throws(() => withBandOffsets(base, samples, bad), /offsets/);
+  }
+});

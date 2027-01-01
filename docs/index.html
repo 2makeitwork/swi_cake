@@ -212,8 +212,14 @@ delays = {f&quot;Device {i}&quot;: rng.lognormal(mean, 0.35, 500)
 plot = plot_fleet(delays, profile=&quot;colour&quot;, unit=&quot;ms&quot;)
 plot.savefig(&quot;delays.pdf&quot;)
 </code></pre>
-        <p>To set the six band boundaries manually, install the <a href="https://github.com/2makeitwork/swi_cake/blob/main/docs/swi_iceberg_User_Manual.md#24-setting-band-boundaries-in-the-measurement-unit">source checkout</a> and pass <code>band_offsets</code> with the raw samples. This example uses the same offsets as the <a href="fleet/?data=band-offsets.json&amp;clip=5">millisecond chart</a>.</p>
-        <pre><code class="language-python">plot = plot_fleet(delays, unit=&quot;ms&quot;, band_offsets=(-1, -0.5, -0.25, 0.5, 1, 2))
+        <p>In <a href="fleet/">the viewer</a> or an interactive Python chart, select <strong>Edit bands</strong>. Keep <strong>MADN</strong> for the default intervals or choose <strong>Custom</strong> to enter six offsets from each median. Choose a colour for each band and select <strong>Apply</strong>. The heat map keeps its scale for sample shares.</p>
+        <p>With <code>swi_iceberg</code> 1.6.0 or later, pass <a href="https://github.com/2makeitwork/swi_cake/blob/main/docs/swi_iceberg_User_Manual.md#24-setting-band-boundaries-in-the-measurement-unit">the six offsets</a> in the original measurement unit and the six colours in order from low to high. The <a href="fleet/?data=band-offsets.json&amp;clip=5">millisecond example</a> uses these offsets.</p>
+        <pre><code class="language-python">plot = plot_fleet(
+    delays, unit=&quot;ms&quot;,
+    band_offsets=(-1, -0.5, -0.25, 0.5, 1, 2),
+    band_colors=(&quot;#234d71&quot;, &quot;#377eb8&quot;, &quot;#9ecae1&quot;, &quot;#fee08b&quot;, &quot;#f46d43&quot;, &quot;#a50026&quot;),
+)
+plot.savefig(&quot;custom-bands.svg&quot;)
 </code></pre>
         <p>Omit <code>profile</code> for Population by width. For an interactive figure, pass <code>interactive=True</code> and call <code>matplotlib.pyplot.show()</code>. The interactive figure and the web viewer use the same heat map colours and measuring line. Hover or press Tab to inspect a region. Press T to switch profiles and M to toggle the measuring line. Roll the wheel to zoom the value axis or hold Shift and roll to zoom across devices. Press 0 to reset zoom.</p>
         <p>To reproduce the plots from both plants, <a href="https://github.com/2makeitwork/swi_cake/archive/refs/heads/main.zip">download the example scripts and data</a> and unzip the archive. With the <code>plot</code> extra installed, run this command from the extracted folder.</p>

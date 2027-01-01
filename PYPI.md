@@ -30,7 +30,7 @@ For statistics alone, run `python -m pip install swi_iceberg`.
 
 ## Explore latency at a 100 MW PV section in Python
 
-This second example downloads [summaries of 23,705 latency samples](https://raw.githubusercontent.com/2makeitwork/swi_cake/main/docs/fleet/100MW.json)
+This example downloads [23,705 sorted latency samples in milliseconds](https://raw.githubusercontent.com/2makeitwork/swi_cake/main/docs/samples/100MW.json)
 from 48 array controllers in a 100 MW PV section. It opens an interactive
 chart with one column per controller. Labels such as `.2` and `.15` identify
 controllers. Run the example with an internet connection and an interactive
@@ -43,11 +43,11 @@ from urllib.request import urlopen
 from matplotlib import pyplot as plt
 from swi_iceberg import plot_fleet
 
-url = "https://raw.githubusercontent.com/2makeitwork/swi_cake/main/docs/fleet/100MW.json"
+url = "https://raw.githubusercontent.com/2makeitwork/swi_cake/main/docs/samples/100MW.json"
 with urlopen(url, timeout=30) as source:
-    fleet = json.load(source)
+    delays = json.load(source)
 
-chart = plot_fleet(fleet, interactive=True)
+chart = plot_fleet(delays, interactive=True)
 plt.show()
 ```
 
@@ -56,6 +56,32 @@ Hover over a band to read its range, sample count and percentage. Press
 **T** to switch between width and heat map or **M** to toggle the measuring
 line. Roll the wheel to zoom around a value. Hold **Shift** and roll to
 zoom across devices. Press **0** to reset zoom.
+
+## Choose ranges and colours
+
+In the web demo or the interactive Python window, select **Edit bands**.
+The default **MADN** uses one normalized median absolute deviation per band.
+Choose **Custom** for offsets in the measurement unit. Enter three increasing
+negative values followed by three increasing positive values. The median
+separates the two groups. Choose a colour for each band and select **Apply**.
+
+For example, with the plant samples above, the first band above each
+controller’s median covers the next 50 ms. The last one covers 100 to 150 ms
+above its median.
+
+```python
+chart = plot_fleet(
+    delays, interactive=True,
+    band_offsets=(-150, -100, -50, 50, 100, 150),
+    band_colors=("#234d71", "#377eb8", "#9ecae1", "#fee08b", "#f46d43", "#a50026"),
+)
+plt.show()
+```
+
+Each colour identifies a range in **Population by width**. The heat map
+uses the same boundaries and colours each band by its share of samples.
+Use `chart.set_bands(band_offsets=None, band_colors=None)` to restore the defaults.
+Changing ranges requires the original samples. Saved summaries can be recoloured.
 
 ## Draw a heat map with simulated data
 

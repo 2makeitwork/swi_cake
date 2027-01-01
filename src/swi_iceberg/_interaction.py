@@ -59,6 +59,7 @@ class FleetInteraction:
             self.controls = FleetControls(self)
         self._connections = [
             self.canvas.mpl_connect(name, handler) for name, handler in (
+                ("close_event", self._close),
                 ("motion_notify_event", self._motion),
                 ("button_press_event", self._press),
                 ("button_release_event", self._release),
@@ -75,6 +76,8 @@ class FleetInteraction:
             self.settings[self.view_id] = {
                 **_saved(self.settings, self.view_id),
                 "profile": self.plot.profile,
+                "band_colors": self.plot.band_colors,
+                **({"band_offsets": self.plot.band_offsets} if self.plot.can_rebin else {}),
                 "tooltip_decimals": self.plot.tooltip_decimals,
                 "clip_multiple": self.plot.clip_multiple,
                 "curves": self.plot._stats,
@@ -84,6 +87,10 @@ class FleetInteraction:
                 "measure_value": self.measure_value,
                 "measure_visible": self.measure_visible,
             }
+
+    def _close(self, event):
+        if self.controls is not None:
+            self.controls.close_editor()
 
     def disconnect(self):
         """Detach controls when an application reuses the figure."""

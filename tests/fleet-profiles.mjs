@@ -342,6 +342,46 @@ async function verifyProfiles(recorded, offsetTails) {
   await checkPlant(100, "colour", 3, 14);
   checkInspection();
 
+  // Change an interval and a colour on the large-delay example.
+  expect(element("#edit-bands"), "The plant chart needs a band editor");
+  select("#display-profile", "width");
+  const initialBand = paperMark(".2", "2").getAttribute("aria-label");
+  const edit = () => element("#edit-bands").click();
+  const apply = () => element("#apply-bands").click();
+  const customBand = () => paperMark(".2", "2")?.getAttribute("fill") === "#4630a8";
+  edit();
+  select("#band-mode", "custom");
+  const input = i => element('[data-offset="' + i + '"]');
+  for (const [i,v] of [-150,-100,-50,50,100,150].entries()) input(i).value = v;
+  input(3).value = -1;
+  apply();
+  expect(element("#band-error").textContent && initialBand === paperMark(".2", "2").getAttribute("aria-label"),
+    "Invalid offsets should explain the error and leave the previous chart unchanged");
+  input(3).value = 50;
+  select('[data-color="2"]', "#4630a8");
+  apply();
+  await waitFor(customBand);
+  expect(paperMark(".2", "2").getAttribute("aria-label").includes("167 of 493") &&
+    element("#profile-legend").textContent.includes("0 to 50 ms below median"),
+    "The new count and legend must use the same range");
+  select("#display-profile", "colour");
+  expect(!customBand() && paperMark(".2", "2").getAttribute("aria-label").includes("167 of 493"),
+    "Heat map applies the offsets but colours encode shares");
+  select("#display-profile", "width");
+  select("#sel-data", "250MW.json");
+  await waitFor(() => element("#sel-data")?.value === "250MW.json" && element("#chart svg"));
+  expect(!customBand() && element("#band-mode").value === "madn", "Another fleet must keep MADN");
+  select("#sel-data", "100MW.json");
+  await waitFor(customBand);
+  await openSource("100MW.json");
+  await waitFor(customBand);
+  expect(element("#tgl-ultraw").value === "14", "Changing bands should retain column spacing");
+  edit();
+  select("#band-mode", "madn");
+  element("#default-colors").click();
+  apply();
+  await waitFor(() => paperMark(".2", "2")?.getAttribute("aria-label") === initialBand);
+  expect(!customBand(), "Restoring default colours should restore the original band");
   await openSource("array_controllers.json");
   await waitForSource("array_controllers.json");
   expect(profile() === "width", "A new dataset should open in the width profile");
@@ -573,7 +613,7 @@ test("both fleet profiles use the same data and preserve the selected view", asy
         ').then(() => result.textContent="PASS", error => result.textContent=String(error))</script>');
       return;
     }
-    if (!/^\/fleet\/[\w./-]*$/.test(path)) { response.writeHead(404).end(); return; }
+    if (!/^\/(?:fleet|samples)\/[\w./-]*$/.test(path)) { response.writeHead(404).end(); return; }
     if (path === "/fleet/devices.json") deviceRequests++;
     if (path === "/fleet/band-offsets.json") offsetRequests++;
     if (path === "/fleet/100MW.json") requests100++;
@@ -597,6 +637,6 @@ test("both fleet profiles use the same data and preserve the selected view", asy
   assert.equal(stdout.match(/<output id="result">([^<]*)<\/output>/)?.[1], "PASS");
   assert.equal(deviceRequests, 2, "Only initial load and full refresh should fetch devices.json");
   assert.equal(offsetRequests, 2, "Only initial load and full refresh should fetch band-offsets.json");
-  assert.equal(requests100, 3, "Only initial load and two full refreshes should fetch 100MW.json");
-  assert.equal(requests250, 1, "Switching back to the 250 MW plant should reuse its data");
+  assert.equal(requests100, 4, "Only initial load and three full refreshes should fetch 100MW.json");
+  assert.equal(requests250, 2, "Only the first visit in each document should fetch the 250 MW data");
 });

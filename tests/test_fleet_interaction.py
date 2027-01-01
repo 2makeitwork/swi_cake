@@ -175,3 +175,31 @@ def test_pointer_can_reach_a_singleton_and_a_carpet_outside_the_axes():
         mouse(plot, "motion_notify_event", centre)
         assert plot.interaction.tooltip.get_visible()
         assert f"A · {name}" in plot.interaction.tooltip.get_text()
+
+
+def test_band_editor_applies_and_resets_six_intervals():
+    def click_button(fig, name):
+        button = next(ax for ax in fig.axes if any(t.get_text() == name for t in ax.texts))
+        x, y = button.transAxes.transform((.5, .5))
+        for event in ("button_press_event", "button_release_event"):
+            fig.canvas.callbacks.process(event, MouseEvent(event, fig.canvas, x, y, button=1))
+
+    plot = chart()
+    original = plot.data
+    click_button(plot.figure, "Edit bands")
+    dialog = plt.gcf()
+    assert dialog is not plot.figure
+    click_button(dialog, "Custom")
+    editor = plot.interaction.controls.editor
+    for box, value in zip(editor.offsets, [-50, -15, -10, 10, 15, 50]):
+        box.set_val(str(value))
+    editor.colors[4].set_val("#405060")
+    click_button(dialog, "Apply")
+    assert plot.band_colors[4] == "#405060"
+    assert plot.data["devices"][0]["population"] == [35, 5, 10, 10, 5, 35]
+    click_button(dialog, "MADN")
+    click_button(dialog, "Default colours")
+    click_button(dialog, "Apply")
+    assert plot.data == original and plot.band_colors[4] == "#ea580c"
+    plot.interaction.disconnect()
+    assert not plt.fignum_exists(dialog.number)

@@ -5,11 +5,9 @@ vertical scale. Each group of samples forms one column, called an **iceberg
 glyph**. The **fleet** is the set of columns. The **pooled distribution**
 combines all the samples, so groups with more samples contribute more to it.
 
-This manual covers the `swi_iceberg` Python package (version 1.5.0), the
-[interactive viewer](#7-iceberg-fleet-viewer) and the source checkout.
-The Python options [`band_offsets`](#24-setting-band-boundaries-in-the-measurement-unit)
-and [`tooltip_decimals`](#12-inspect-a-band-or-measure-latency) require
-the source checkout.
+This manual covers `swi_iceberg` 1.6.0 and the [interactive viewer](#7-iceberg-fleet-viewer).
+Use **Edit bands** to [change the ranges and colours](#24-setting-band-boundaries-in-the-measurement-unit)
+or keep the default MADN intervals.
 
 ## How to read a column
 
@@ -85,7 +83,7 @@ follow the order of the labels. Each group needs at least 100 finite samples.
 combined. Pass its result or a saved fleet summary loaded from JSON to draw
 several views without recalculating the statistics.
 
-This example downloads a summary from the
+This example downloads sorted latency samples in milliseconds from the
 [2makeitwork/swi_cake repository](https://github.com/2makeitwork/swi_cake).
 It covers 48 controllers in a 100 MW PV section.
 Run it in any writable folder after installing `swi_iceberg[plot]`.
@@ -96,7 +94,7 @@ from urllib.request import urlopen
 from matplotlib import pyplot as plt
 from swi_iceberg import plot_fleet
 
-url = "https://raw.githubusercontent.com/2makeitwork/swi_cake/main/docs/fleet/100MW.json"
+url = "https://raw.githubusercontent.com/2makeitwork/swi_cake/main/docs/samples/100MW.json"
 with urlopen(url, timeout=30) as source:
     fleet = json.load(source)
 chart = plot_fleet(fleet, profile="colour", curves=("median",))
@@ -131,7 +129,7 @@ for the same records in memory.
 
 ### 1.2 Inspect a band or measure latency
 
-Continue with the `fleet` summary from section 1.1 in an interactive
+Continue with the `fleet` samples from section 1.1 in an interactive
 Matplotlib window. A static notebook image or a saved PDF only shows
 the exported view.
 
@@ -142,8 +140,8 @@ chart = plot_fleet(fleet, interactive=True, settings=settings,
 plt.show()
 ```
 
-A standalone window has controls for the profile, curves, measuring line and
-display limits. If you supply your own axes, the keyboard and pointer
+In a standalone window, select **Edit bands** to change the intervals or colours.
+You can also adjust the profile, curves, measuring line and display limits. If you supply your own axes, the keyboard and pointer
 controls work inside those axes.
 The [100 MW web example](https://swi-iceberg.swi-energy.com/fleet/?data=100MW.json&profile=width&ultra=1&slot=16&clip=3)
 uses 16 pixels per column and a display limit of three times the pooled median.
@@ -174,7 +172,8 @@ Press T to switch profiles. Press M to show or hide the measuring line.
 Drag the line or press + or − to move it by one percent of the visible range.
 A reading outside the current axis limits remains available above or below
 the view. Reuse the same settings mapping and view ID to restore the profile,
-tooltip decimals, curves, clip multiplier, axis limits, measurement and visibility.
+band colours and offsets, tooltip decimals, curves, clip multiplier, axis limits,
+measurement and visibility.
 To retain settings across restarts, have your application save and reload
 this mapping. Use a separate ID for each view and measurement source.
 
@@ -385,8 +384,43 @@ above that median. If the application specifies a fixed target cycle time,
 compare samples directly with the limits around that target. A controller’s
 observed median can differ from its target.
 
-From the repository root, install the source version in your Python
-environment with `python -m pip install ".[plot]"`. This example selects six
+Select **Edit bands** in the interactive chart. In **MADN** mode you can edit
+colours while keeping the default ranges. **Custom** starts with suggested
+offsets based on the pooled MADN. Set the three lower and three upper offsets
+in increasing order, then select **Apply**. For each band the editable
+boundary is the one farther from the median. Adjacent bands share the
+other boundary. The median itself stays fixed.
+
+In Python, pass six opaque Matplotlib colours to `band_colors` in order from
+the lowest interval to the highest. You can also change an existing plot.
+
+```python
+import json
+from urllib.request import urlopen
+from matplotlib import pyplot as plt
+from swi_iceberg import plot_fleet
+
+url = "https://raw.githubusercontent.com/2makeitwork/swi_cake/main/docs/samples/100MW.json"
+with urlopen(url, timeout=30) as source:
+    delays = json.load(source)
+chart = plot_fleet(delays, interactive=True)
+chart.set_bands(
+    band_offsets=(-150, -100, -50, 50, 100, 150),
+    band_colors=("#234d71", "#377eb8", "#9ecae1", "#fee08b", "#f46d43", "#a50026"),
+)
+plt.show()
+```
+
+This example uses the 100 MW samples from section 1.1. In **Population by
+width**, the first band above each median is pale yellow. The heat map uses
+the same ranges and encodes sample share by colour. Use
+`chart.set_bands(band_offsets=None)` to restore MADN and
+`chart.set_bands(band_colors=None)` to restore the original colours.
+Omitted options retain their current values. You can recolour a saved
+summary. To change ranges, pass the original samples to `plot_fleet`.
+
+For the next example, download the repository as in section 1.3 and run the
+code from its root with `swi_iceberg[plot]` installed. This example selects six
 PV array controllers from the sample file and sets the upper boundary
 **2 ms above each controller’s median latency**. Compare the result with the
 [same controllers using default boundaries](https://swi-iceberg.swi-energy.com/fleet/?data=devices.json&clip=5).
@@ -626,7 +660,7 @@ network address identifies its column. Under
 The two plants use the same colour scale. Each percentage uses the sample
 count for that controller. The **Pooled** column uses all samples in that fleet.
 
-In the [100 MW heat map](https://swi-iceberg.swi-energy.com/fleet/?data=100MW.json&profile=colour&clip=3),
+With the default MADN intervals in the [100 MW heat map](https://swi-iceberg.swi-energy.com/fleet/?data=100MW.json&profile=colour&clip=3),
 hover over the upper cap of controller `.2` or the strip above it at the
 display limit. Both show 94 of 493 samples (19.07%). The highest band
 contains two samples (0.41%). For controller `.15`, the maximum exceeds
@@ -638,7 +672,16 @@ The full range and median refer to all samples in the selected column.
 Over a band, the pointer reading gives the value at the cursor and its
 distance from the median in MADN units. With custom boundaries this distance
 is in milliseconds. The band count and share stay the same when you zoom.
-The two plant files contain summaries only.
+**Edit bands** opens six fields and six colour swatches. Choose **Custom (ms)**
+to edit offsets. Select **Apply** to recount the samples and redraw the chart.
+Choose **MADN** and **Default colours**, then **Apply**, to reset both.
+The viewer saves the choices separately for each dataset in this browser.
+
+The initial chart uses a saved summary. When new boundaries require a recount,
+the browser downloads sorted samples in milliseconds for the
+[100 MW section](samples/100MW.json) or [250 MW plant](samples/250MW.json).
+Each file contains controller labels and sorted values without timestamps or
+command order. The viewer reuses the samples while the page stays open.
 
 ### Viewing individual latency samples
 
@@ -669,7 +712,7 @@ each omit a different group of 24 from the full fleet. Each subset keeps the
 controller labels and has its own pooled distribution. The page reports
 the results of its consistency checks in `window.__SWI_VERIFY__`.
 
-To regenerate these examples, install the source version as in section 2.4.
+To regenerate these summaries, install `swi_iceberg` 1.6.0 or later.
 Run the [example script](../examples/array_controllers.py) from the repository root.
 
 ```bash

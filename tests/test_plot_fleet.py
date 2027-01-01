@@ -202,3 +202,49 @@ def test_colour_uses_the_same_palette_and_exports_an_accessible_table(tmp_path):
     assert len(rows) == 8
     assert {r["object"] for r in rows} == {"A", "Pooled"}
     assert all(int(r["count"]) == 25 and float(r["percentage"]) == 25 for r in rows)
+
+BAND_COLORS = ("#103050", "#124565", "#149985", "#823410", "#a84410", "#dc1250")
+
+
+def test_band_colors_highlight_intervals_without_changing_the_heat_map(tmp_path):
+    from matplotlib.colors import to_hex
+    values = {"X": np.arange(201)}
+    plot = plot_fleet(values, band_offsets=(-60, -40, -20, 5, 10, 60), band_colors=BAND_COLORS)
+    def colors():
+        return [to_hex(r.artist.get_facecolor()) for r in plot.regions if r.index is not None and not r.pooled]
+    assert colors() == list(BAND_COLORS)
+    plot.set_profile("colour")
+    heat = colors()
+    assert heat[0] == heat[1] and heat[0] != heat[3]
+    plot.set_profile("width")
+    assert colors() == list(BAND_COLORS)
+    plot.savefig(tmp_path / "bands.svg")
+    assert all(color in (tmp_path / "bands.svg").read_text() for color in BAND_COLORS)
+
+
+def test_recount_from_original_samples_is_atomic_and_scoped_to_each_view():
+    values = {"X": np.arange(201)}
+    settings = {}
+    plot = plot_fleet(values, interactive=True, settings=settings, view_id="one")
+    baseline = plot.data
+    plot.ax.set_ylim(25, 150)
+    offsets = (-60, -40, -20, 5, 10, 60)
+    plot.set_bands(band_offsets=offsets, band_colors=BAND_COLORS)
+    assert plot.data["global"]["population"] == [20, 20, 20, 5, 5, 51]
+    assert plot.data["devices"][0]["topping"] == 40
+    assert plot.ax.get_ylim() == (25, 150)
+    with pytest.raises(ValueError, match="band_offsets"):
+        plot.set_bands(band_offsets=[-10] * 6, band_colors=None)
+    with pytest.raises(ValueError, match="band_colors"):
+        plot.set_bands(band_offsets=None, band_colors=["red"] * 5 + ["invalid"])
+    restored = plot_fleet(values, interactive=True, settings=json.loads(json.dumps(settings)), view_id="one")
+    assert restored.band_offsets == offsets and restored.band_colors == BAND_COLORS
+    assert restored.data == plot.data
+    assert plot_fleet(values, interactive=True, settings=settings, view_id="two").data == baseline
+    plot.set_bands(band_offsets=None)
+    assert plot.data == baseline and plot.band_colors == BAND_COLORS
+    fixed = plot_fleet(baseline)
+    fixed.set_bands(band_colors=BAND_COLORS)
+    with pytest.raises(ValueError, match="raw samples"):
+        fixed.set_bands(band_offsets=offsets)
+    assert fixed.data == baseline
