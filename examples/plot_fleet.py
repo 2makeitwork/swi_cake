@@ -34,15 +34,16 @@ def main():
     # Figure 3 uses the default of three times the fleet median.
     for figure, mw, clip, slot in [(2, 250, 5, 12), (3, 100, 3, 16)]:
         fleet = json.loads((DATA / f"{mw}MW.json").read_text(encoding="utf-8"))
+        samples = json.loads((DATA.parent / "samples" / f"{mw}MW.json").read_text(encoding="utf-8"))
         if mw == 250:
             # Keep the pooled reference from all 72 devices when enlarging .21.
             device = next(d for d in fleet["devices"] if d["label"] == ".21")
             detail = dict(fleet, devices=[device])
             ax = plt.figure(figsize=(4, 6)).add_axes([.34, .1, .56, .76])
-            plot = plot_fleet(detail, ax=ax, slot_px=160, clip_multiple=clip)
+            plot = plot_fleet(detail, samples=samples, ax=ax, slot_px=160, clip_multiple=clip)
             save(plot, output / "figure-1-device-21.svg")
 
-        common = dict(clip_multiple=clip, slot_px=slot)
+        common = dict(samples=samples, clip_multiple=clip, slot_px=slot)
         width = plot_fleet(fleet, **common)
         save(width, output / f"figure-{figure}a-width.svg")
         heat = plot_fleet(fleet, profile="colour", palette=FLEET_PALETTE, **common)

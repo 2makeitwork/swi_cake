@@ -68,10 +68,10 @@ to receiving the controller’s matching reply. The labels C01 through C72
 identify the controllers. C19 has the highest median latency (1.1545 ms)
 and C64 the lowest (0.633 ms).
 
-The following figure shows both profiles in display version 1.3.3.
+The following figure shows both profiles in display version 1.4.
 See §9 for a diagram of a version 1.4 roof carpet.
 
-![The top panel shows latency samples of at least 11.545 ms. The two charts below compare the same 72 controllers by band width and by colour.](docs/figures/swi_iceberg_display_profiles.png)
+![The top panel shows latency samples of at least 11.545 ms. The two charts below compare the same 72 controllers by band width and by colour.](docs/figures/swi_iceberg_display_profiles_v14.png)
 
 The top panel uses a separate scale. Each dot marks a latency sample of
 at least **11.545 ms**, ten times C19’s median. Three red dots belong to
@@ -396,10 +396,10 @@ The pooled median of the resulting differences is 0.082 ms. The default display 
 −0.246 and +0.246 ms. The median curve steps up to +0.2985 ms at C19 and
 returns to −0.066 ms at C20. The red labels show the extremes of the offsets.
 
-The figure below illustrates the median curve in version 1.3.3.
-Section 9.3 gives the revised basement counts for these observations.
+The figure below shows the median curve and all eight basement carpets.
+Section 9.3 gives the counts for C19.
 
-![The blue median curve rises above the upper display limit at C19 and steps down at C20.](docs/figures/visual_v11_overshoot.svg)
+![The blue median curve rises above the upper display limit at C19 and steps down at C20.](docs/figures/visual_v14_overshoot.svg)
 
 ---
 
@@ -703,9 +703,12 @@ the visual encodings and conformance checks.
 
 `swi_iceberg` 1.6.0 and the web viewer released with it implement
 [visual specification 1.3.3](specification_swi_iceberg_visual.md).
-Their carpets repeat the tail shares. The Python package declares its
-display version in [render.py](src/swi_iceberg/render.py). The
-[user manual](docs/swi_iceberg_User_Manual.md) describes that release.
+Their carpets repeat the tail shares.
+
+`swi_iceberg` 1.7.0 and its web viewer implement visual specification 1.4.
+The Python package declares its display version in [render.py](src/swi_iceberg/render.py).
+The [user manual](docs/swi_iceberg_User_Manual.md) explains how to supply
+observations and read carpet counts.
 
 An implementation SHALL declare display version `1.4` only when it
 implements this edition, including the independent counts in §9.

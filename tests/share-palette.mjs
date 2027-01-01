@@ -6,7 +6,9 @@ import { renderDevices, shareColour, shareScale } from "../docs/fleet/devices-sv
 
 const fleet = JSON.parse(readFileSync(new URL("../docs/fleet/devices.json", import.meta.url)));
 const palette = [[250, 230, 140], [10, 50, 80]];
-const options = { profile: "colour", clipMultiple: 4 };
+const plant = JSON.parse(readFileSync(new URL("../docs/samples/250MW.json", import.meta.url)));
+const samples = Object.fromEntries(Object.values(plant).map((v, i) => ["C" + String(i+1).padStart(2, "0"), v]));
+const options = { samples, profile: "colour", clipMultiple: 4 };
 
 test("palettes use the full square-root scale and leave the defaults intact", () => {
   assert.equal(shareColour(.25), "rgb(81,126,156)");
@@ -18,11 +20,11 @@ test("palettes use the full square-root scale and leave the defaults intact", ()
   assert.equal(renderDevices(fleet, { palette }), renderDevices(fleet));
 });
 
-test("bands, tail caps, continuations and Pooled use the requested palette", () => {
+test("bands, tail caps, carpets and Pooled use the requested palette", () => {
   const original = renderDevices(fleet, { ...options, externalLegend: true });
   const custom = renderDevices(fleet, { ...options, palette, externalLegend: true });
   assert.match(custom, /Pooled · upper tail/);
-  assert.match(custom, /roof continuation/);
+  assert.match(custom, /roof carpet/);
   assert.doesNotMatch(custom, /share-scale/);
   let count = 0;
   const expected = original.replace(/fill="rgb\([^)]+\)"([^>]*data-share="([^"]+)")/g,

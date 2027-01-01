@@ -28,7 +28,7 @@ from .feed import IcebergFeed, IcebergPipeline
 from .fleet import build_fleet, fleet_table, fleet_limits
 from .plot import FLEET_PALETTE, FleetPlot, plot_fleet
 
-__version__ = "1.6.0"
+__version__ = "1.7.0"
 
 __all__ = [
     "build_iceberg",

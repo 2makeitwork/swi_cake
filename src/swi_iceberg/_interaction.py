@@ -239,8 +239,9 @@ class FleetInteraction:
                 return format_value(x, decimals)
             return _offset_label(x) if offsets else _detail(x)
 
-        def value(x):
-            return f"{detail(x)} {self.plot.unit}".rstrip()
+        def value(x, *, limit=False):
+            text = _detail(x) if limit and decimals is None else detail(x)
+            return f"{text} {self.plot.unit}".rstrip()
 
         self._selected = self._identity(region)
         self._pointer = pointer
@@ -252,7 +253,11 @@ class FleetInteraction:
             lo, hi = record["band_lo"][region.index], record["band_hi"][region.index]
             if lo is not None and hi is not None:
                 lines.append(f"Band {detail(lo)}–{value(hi)}")
-        elif "upper tail" in region.name:
+        elif region.name == "roof carpet":
+            lines.append(f"Above roof {value(self.plot.limits[1], limit=True)}")
+        elif region.name == "basement carpet":
+            lines.append(f"Below basement {value(self.plot.limits[0], limit=True)}")
+        elif region.name == "upper tail":
             lines.append(f"Above {value(record['upper'])}")
         else:
             lines.append(f"Below {value(record['lower'])}")

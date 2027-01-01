@@ -23,13 +23,13 @@ Three bands cover intervals below the median and three cover intervals above it.
 
 This glyph shows **5,138 latency samples** from one PV array controller, labelled C19.
 
-![Controller C19’s latency distribution. The black line marks the median at 1.15 ms. The narrow lower mid band holds 15 samples and the upper cap holds 1,034.](docs/figures/swi_iceberg_glyph.png)
+![Controller C19’s latency distribution. The black line marks the median at 1.15 ms. The narrow lower mid band holds 15 samples and the upper cap holds 1,034.](docs/figures/swi_iceberg_glyph_v14.png)
 
 1. **Median.** The black line marks the median of the samples, shown here as 1.15 ms.
 2. **Boundaries.** Find each sample’s absolute distance from the median. Multiply the median of those distances by 1.4826 to get the default step Δ, about 0.86 ms here. For custom bands, add the six signed offsets directly to the median.
 3. **Height.** Each band extends from the smallest to the largest value observed in its interval. The *Lower mid* band spans about 0.20 ms. The interval below it contains no samples, so it stays blank.
 4. **Width or colour.** The *Lower mid* band is narrow because it contains only 15 of 5,138 samples (0.29%). The band immediately above it contains 49.71%. A larger share makes a band wider in the width view or darker in the heat map.
-5. **Caps.** The upper and lower caps show the shares beyond the outer boundaries. Here the upper cap represents 1,034 samples (20.12%) above the upper boundary, shown as 3.73 ms. The maximum latency of 11.99 ms exceeds the display limit of 4.28 ms. The bar at that limit repeats the cap’s width.
+5. **Caps.** The upper and lower caps show the shares beyond the outer boundaries. Here the upper cap represents 1,034 samples (20.12%) above the upper boundary, shown as 3.73 ms. The maximum latency of 11.99 ms exceeds the display limit of 4.28 ms. The strip above the roof represents the 760 samples (14.79%) that exceeded 4.28 ms.
 
 ## From one controller to 72
 
@@ -39,7 +39,7 @@ The dots above the glyphs mark individual samples of at least 11.545 ms. This th
 
 The solid line in each glyph marks that controller’s median latency. The dashed line marks the median of all samples combined. The width view shows the combined distribution in the background. The heat map shows it in the **Pooled** column.
 
-![Latency across 72 PV array controllers. Dots mark 58 samples of at least 11.545 ms. The two rows below show all 371,650 latency samples by band width and by colour.](docs/figures/swi_iceberg_display_profiles.png)
+![Latency across 72 PV array controllers. Dots mark 58 samples of at least 11.545 ms. The two rows below show all 371,650 latency samples by band width and by colour.](docs/figures/swi_iceberg_display_profiles_v14.png)
 
 Choose **Population by width** when there is room to see differences in width. Switch to **Population by colour** when columns grow narrow. In the [interactive chart](https://swi-iceberg.swi-energy.com/fleet/?data=array_controllers.json&ultra=1&slot=8&clip=5), hover over a band or focus it with Tab to read its observed range, count and percentage.
 
@@ -95,11 +95,13 @@ To reproduce the plots from both plants, [download the example scripts and data]
 python examples/plot_fleet.py figures
 ```
 
-The [script](examples/plot_fleet.py) reads the published latency summaries for the 250 MW plant and the 100 MW PV section. It draws one enlarged glyph and three views of each fleet, one by width, one by colour and one with curves only. It saves each plot as an SVG and writes a CSV of counts and percentages for each heat map.
+The [script](examples/plot_fleet.py) reads the published latency summaries and sorted samples for the 250 MW plant and the 100 MW PV section. It draws one enlarged glyph and three views of each fleet, one by width, one by colour and one with curves only. It saves each plot as an SVG and writes a CSV of counts and percentages for each heat map.
 
-The base package requires only NumPy. The default bands use JSON schema 1.1. Summaries with manual boundaries use schema 1.2. The Python package and web viewer released with `swi_iceberg` 1.6.0 use [visual specification 1.3.3](specification_swi_iceberg_visual.md).
+The base package requires only NumPy. The default bands use JSON schema 1.1. Summaries with manual boundaries use schema 1.2. The previous release, `swi_iceberg` 1.6.0, uses [visual specification 1.3.3](specification_swi_iceberg_visual.md).
 
-[Visual specification 1.4](specification_swi_iceberg_visual_v1.4.md) defines the roof and basement carpets as the shares of samples above and below the shared display limits. The topping and seat pad still use each object's own band boundaries.
+`swi_iceberg` 1.7.0 and the online demo implement [visual specification 1.4](specification_swi_iceberg_visual_v1.4.md). It defines the roof and basement carpets as the shares of samples above and below the shared display limits. Values exactly on either limit stay inside. The topping and seat pad still use each object's own band boundaries.
+
+Pass the original samples to `plot_fleet`. To plot a saved v1.4 summary, use `plot_fleet(summary, samples=observations)` with the observations keyed by device label. A question mark indicates that the exact share is unavailable.
 
 [User manual and Python examples](docs/swi_iceberg_User_Manual.md) · [Statistical specification](specification_swi_iceberg.md)
 

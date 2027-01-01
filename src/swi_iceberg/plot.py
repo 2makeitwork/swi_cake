@@ -1,4 +1,4 @@
-"""Matplotlib fleet plots from the swi_iceberg statistical handoff (visual v1.3.3)."""
+"""Matplotlib fleet plots from the swi_iceberg statistical handoff (visual v1.4)."""
 
 from __future__ import annotations
 
@@ -28,7 +28,6 @@ _PLOT = _STYLE["plot"]
 BANDS, CURVES, TAILS = _STYLE["bands"], _STYLE["curves"], _STYLE["tails"]
 FLEET_PALETTE = tuple(map(tuple, _STYLE["heatMap"]))
 INK, BORDER, GRID = "#0f172a", "#94a3b8", "#e2e8f0"
-EPSILON = 1e-9
 _UNSET = object()
 
 
@@ -56,7 +55,7 @@ def _tooltip_decimals(value):
 
 @dataclass
 class Region:
-    """A displayed band, cap or continuation and its original denominator."""
+    """A displayed band, cap or carpet and its original denominator."""
     label: str
     name: str
     count: int
@@ -88,7 +87,34 @@ def _largest_share(records):
                for d in records)
 
 
-def plot_fleet(data, *, profile=None, palette=None, clip_multiple=None, curves=None,
+def _observations(fleet, samples):
+    """Index a saved summary's companion observations by the displayed labels."""
+    if not isinstance(samples, Mapping):
+        raise ValueError("samples must map device labels to their original observations")
+    result = []
+    for d in fleet["devices"]:
+        values = np.asarray(samples.get(d["label"]))
+        if (values.ndim != 1 or values.size != d["n"] or values.dtype.kind not in "iuf"
+                or not np.isfinite(values).all() or values.min() != d["min"] or values.max() != d["max"]):
+            raise ValueError(f"{d['label']}: samples do not match the saved summary")
+        result.append(np.sort(values))
+    return result
+
+
+def _carpet_counts(d, values, limits):
+    """Return strict counts below and above the limits, or None if unknown (§2.2)."""
+    low, high = limits
+    if values is not None:
+        return (int(values.searchsorted(low, side="left")),
+                d["n"] - int(values.searchsorted(high, side="right")))
+    below = (0 if d["min"] >= low else d["n"] if d["max"] < low else
+             d["bottoming"] if d["lower"] == low else None)
+    above = (0 if d["max"] <= high else d["n"] if d["min"] > high else
+             d["topping"] if d["upper"] == high else None)
+    return below, above
+
+
+def plot_fleet(data, *, samples=None, profile=None, palette=None, clip_multiple=None, curves=None,
                curves_only=None, slot_px=None, unit="ms", ax=None, decorate=True,
                interactive=False, settings=None, view_id=None, band_offsets=_UNSET,
                tooltip_decimals=None, band_colors=_UNSET):
@@ -97,6 +123,9 @@ def plot_fleet(data, *, profile=None, palette=None, clip_multiple=None, curves=N
     Each entry in a raw mapping is a label and at least 100 observations.
     With raw samples, band_offsets sets three limits below and three above
     each median in sample units. Saved summaries already contain their edges.
+    With a saved summary, pass samples={label: original observations, ...}
+    to count values beyond each display limit. Unknown shares are marked
+    with a question mark. The pooled summary can cover additional devices.
     band_colors takes six opaque Matplotlib colours, from lowest to highest
     band. These colours apply to the width profile only.
     Use profile="width" (default) or "colour". The latter accepts light-to-dark
@@ -143,6 +172,9 @@ def plot_fleet(data, *, profile=None, palette=None, clip_multiple=None, curves=N
             except ValueError:
                 band_offsets = None
     fleet = as_fleet(data, band_offsets=band_offsets)
+    if raw and samples is not None:
+        raise ValueError("Use samples only with a saved fleet summary")
+    observations = _observations(fleet, samples) if samples is not None else None
     if profile is None:
         profile = saved.get("profile", "width")
     if clip_multiple is None:
@@ -189,7 +221,8 @@ def plot_fleet(data, *, profile=None, palette=None, clip_multiple=None, curves=N
         ax.clear()
     plot = FleetPlot(fleet, ax, limits, slot_px, profile, palette, curves,
                      curves_only, unit, decorate, auto_layout, interactive, clip_multiple,
-                     tooltip_decimals, colors, samples=data if raw else None)
+                     tooltip_decimals, colors, samples=data if raw else None,
+                     observations=observations)
     if interactive:
         plot.interaction = FleetInteraction(plot, settings, view_id)
     ax._swi_iceberg = plot  # Canvas event callbacks are weak references.
@@ -197,14 +230,15 @@ def plot_fleet(data, *, profile=None, palette=None, clip_multiple=None, curves=N
 
 
 class FleetPlot:
-    """A fleet and its Matplotlib artists. Only a change of offsets recounts samples."""
+    """A fleet and its Matplotlib artists, including display counts for the current limits."""
 
     def __init__(self, fleet, ax, limits, slot, profile, palette, curves,
                  curves_only, unit, decorate, auto_layout, interactive=False, clip_multiple=3,
-                 tooltip_decimals=None, band_colors=None, samples=None):
+                 tooltip_decimals=None, band_colors=None, samples=None, observations=None):
         # Retain the observations behind the initial plot, even if the caller
         # subsequently reuses the input buffers for another measurement.
-        self._samples = None if samples is None else {k: np.array(v, copy=True) for k, v in samples.items()}
+        self._samples = None if samples is None else {k: np.sort(v) for k, v in samples.items()}
+        self._observations = list(self._samples.values()) if samples is not None else observations
         self.band_colors = band_colors or tuple(BANDS)
         self.ax, self.figure = ax, ax.figure
         self.limits, self.slot_px = limits, slot
@@ -224,10 +258,21 @@ class FleetPlot:
     def _set_data(self, fleet):
         self.data = fleet
         self._devices, self._pooled = fleet["devices"], fleet["global"]
-        self._max_share = _largest_share(self._devices)
+        self._count_carpets()
         self._pooled_share = _largest_share([self._pooled])
         self.band_offsets = (tuple(x for x in self._pooled["edges"] if x != 0)
                              if self._pooled.get("edge_unit") == "sample" else None)
+
+    def _count_carpets(self):
+        self._max_share = _largest_share(self._devices)
+        self._carpets = []
+        for i, d in enumerate(self._devices):
+            values = None if self._observations is None else self._observations[i]
+            counts = _carpet_counts(d, values, self.limits)
+            self._carpets.append(counts)
+            for count in counts:
+                if count:
+                    self._max_share = max(self._max_share, count / d["n"])
 
     @property
     def can_rebin(self):
@@ -267,6 +312,7 @@ class FleetPlot:
         limits = fleet_limits(self._pooled, multiple)
         if self.clip_multiple != multiple:
             self.clip_multiple, self.limits = multiple, limits
+            self._count_carpets()
             self._redraw(reset_y=True)
 
     def set_tooltip_decimals(self, decimals):
@@ -296,8 +342,19 @@ class FleetPlot:
         self.figure.savefig(path, **kwargs)
         if self.profile == "colour":
             rows = fleet_table(self.data, unit=self.unit)
+            # Display counts overlap the partition. Keep the comparison and
+            # unrounded limit separate from observed band endpoints.
+            if not self._only:
+                for d, counts in zip(self._devices, self._carpets):
+                    for side, count in enumerate(counts):
+                        if count == 0:
+                            continue
+                        rows.append(dict(object=d["label"], region="roof carpet" if side else "basement carpet",
+                                         count=count, total=d["n"], comparison=">" if side else "<",
+                                         limit=self.limits[side], percentage="unavailable" if count is None
+                                         else 100 * count / d["n"]))
             with path.with_suffix(".csv").open("w", newline="", encoding="utf-8") as stream:
-                writer = csv.DictWriter(stream, fieldnames=rows[0], lineterminator="\n")
+                writer = csv.DictWriter(stream, fieldnames=[*rows[0], "comparison", "limit"], lineterminator="\n")
                 writer.writeheader()
                 writer.writerows(rows)
 
@@ -323,12 +380,15 @@ class FleetPlot:
         self._glyph(self._pooled, self.pooled_x, pooled=True)
         self._axis()
         previous = None
-        for x, d in zip(self.centres, self._devices):
+        for x, d, counts in zip(self.centres, self._devices, self._carpets):
             if not self._only:
                 self._glyph(d, x)
-            self._breach(d, x, previous, upper=True)
-            self._breach(d, x, previous, upper=False)
+            self._breach(d, x, previous, counts[1], upper=True)
+            self._breach(d, x, previous, counts[0], upper=False)
             previous = d["median"]
+        if not self._only and any(None in pair for pair in self._carpets):
+            ax.text(.01, .98, "?  Carpet share unavailable", transform=ax.transAxes, va="top",
+                    color=INK, fontsize=9, bbox=dict(facecolor="white", edgecolor=BORDER), zorder=9)
         self._draw_curves()
         if self._decorate:
             self._labels()
@@ -340,8 +400,8 @@ class FleetPlot:
         ax, g = self.ax, self._pooled
         low, high = self.limits
         for name, spine in ax.spines.items():
-            breach = ((name == "top" and g["max"] > high + EPSILON) or
-                      (name == "bottom" and g["min"] < low - EPSILON))
+            breach = ((name == "top" and g["max"] > high) or
+                      (name == "bottom" and g["min"] < low))
             spine.set_color(CURVES["max"] if breach else BORDER)
             spine.set_linewidth(self._pt * (2.5 if breach else 1))
             spine.set_zorder(2)
@@ -406,9 +466,9 @@ class FleetPlot:
                 r.artist.set_visible(lo <= boundary <= hi)
         self._tick_labels()
 
-    def _style(self, d, key, pooled):
+    def _style(self, d, key, pooled, count):
         band = isinstance(key, int)
-        share = d["normalized"][key] if band else d[key] / d["n"]
+        share = d["normalized"][key] if band else count / d["n"]
         if self._colour:
             return self._max_width, _share_colour(share, self.palette)/255, 1
         colour = self.band_colors[key % len(self.band_colors)] if band else TAILS[key]
@@ -424,18 +484,19 @@ class FleetPlot:
         pixels = Affine2D().scale(self._pt/72) + self.figure.dpi_scale_trans
         return blended_transform_factory(ax.transData, pixels + ScaledTranslation(0, anchor, base))
 
-    def _region(self, d, x, key, y, height, *, pooled=False, transform=None, carpet=False):
+    def _region(self, d, x, key, y, height, *, pooled=False, transform=None, carpet_count=None):
         from matplotlib.patches import Rectangle
         band = isinstance(key, int)
-        width, face, alpha = self._style(d, key, pooled)
         if band:
             name = _band_name(d, key, self.unit)
             count = d["population"][key]
         else:
             name = "upper tail" if key == "topping" else "lower tail"
-            if carpet:
-                name = ("roof" if key == "topping" else "basement") + " continuation of " + name
             count = d[key]
+            if carpet_count is not None:
+                name = "roof carpet" if key == "topping" else "basement carpet"
+                count = carpet_count
+        width, face, alpha = self._style(d, key, pooled, count)
         outline = band and not self._colour and not pooled and self.slot_px >= 6
         # Rounding each edge to a pixel can make a smaller share look wider
         # than a larger share in another column. Keep fractional coverage.
@@ -470,19 +531,22 @@ class FleetPlot:
             self.ax.plot([x-half, x+half], [d["median"]]*2, color=INK, lw=1.4*self._pt,
                          solid_capstyle="butt", zorder=4)
 
-    def _breach(self, d, x, previous, upper):
+    def _breach(self, d, x, previous, count, upper):
         from matplotlib.patches import Polygon
         side = int(upper)
         bound = self.limits[side]
         value = d["max" if upper else "min"]
         sign = 1 if upper else -1
-        if sign*(value-bound) <= EPSILON:
+        if sign*(value-bound) <= 0:
             return
         key = "topping" if upper else "bottoming"
         tr = self._fixed_y(side, at_edge=True)
-        if d[key] and not self._only:
+        if not self._only and count is None:
+            self.ax.text(x, 4 if upper else -6, "?", transform=tr, va="center", ha="center",
+                         color=INK, fontsize=9*self._pt, zorder=8)
+        elif not self._only and count:
             # The SVG leaves two pixels between the basement and its carpet.
-            self._region(d, x, key, 0 if upper else -10, 8, transform=tr, carpet=True)
+            self._region(d, x, key, 0 if upper else -10, 8, transform=tr, carpet_count=count)
         if self.slot_px >= 8:
             points = [(x, -2*sign), (x-4, -9*sign), (x+4, -9*sign)]
             marker = Polygon(points, facecolor=CURVES["max"], edgecolor="white",
@@ -512,7 +576,7 @@ class FleetPlot:
     def _draw_curves(self):
         from matplotlib.transforms import Bbox, TransformedBbox, blended_transform_factory
         # All curves leave the axes at their true values. In labelled figures,
-        # reserve the outer text margins beyond the 8 px continuation strips
+        # reserve the outer text margins beyond the 8 px carpets
         # for the extrema, which already have numeric readings there (§9).
         canvas = blended_transform_factory(self.ax.transAxes, self.figure.transFigure)
         full = TransformedBbox(Bbox.unit(), canvas)
@@ -550,7 +614,7 @@ class FleetPlot:
             labels = [s if i % step == 0 or i == len(self._devices) else ""
                       for i, s in enumerate(labels)]
         ax.set_xticks(xs, labels, rotation=90 if self.slot_px < 56 else 0)
-        below = self._pooled["min"] < self.limits[0]-EPSILON
+        below = self._pooled["min"] < self.limits[0]
         if self._interactive:
             ax.tick_params(axis="x", length=0, pad=(76 if below else 14)*self._pt,
                            labelsize=min(12, max(10, self.slot_px - 1))*self._pt, colors="#334155")

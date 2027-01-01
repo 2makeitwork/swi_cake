@@ -16,7 +16,7 @@ the controller’s matching reply. The labels C01 through C72 identify the
 top panel marks a latency sample of at least 11.545 ms. The two charts below
 it show all 371,650 latency samples grouped by controller.
 
-![Latency distributions for the same 72 controllers, shown by band width and by colour](https://raw.githubusercontent.com/2makeitwork/swi_cake/main/docs/figures/swi_iceberg_display_profiles.png)
+![Latency distributions for the same 72 controllers, shown by band width and by colour](https://raw.githubusercontent.com/2makeitwork/swi_cake/main/docs/figures/swi_iceberg_display_profiles_v14.png)
 
 ## Install
 
@@ -56,6 +56,22 @@ Hover over a band to read its range, sample count and percentage. Press
 **T** to switch between width and heat map or **M** to toggle the measuring
 line. Roll the wheel to zoom around a value. Hold **Shift** and roll to
 zoom across devices. Press **0** to reset zoom.
+
+## Read the strips at the display limits
+
+Starting with `swi_iceberg` 1.7.0, the **roof carpet** shows the share of a
+controller’s samples strictly above the common roof. The **basement carpet**
+shows the share strictly below the common basement. Values exactly on either
+limit stay inside. The upper and lower caps use each controller’s own band
+boundaries. Changing the display limits leaves those caps’ counts unchanged.
+
+In the example above, hover over the strip above `.15`. At the default roof,
+181 of 494 replies took longer than 560.292 ms. Its upper tail is empty.
+
+For a saved v1.4 summary, use `plot_fleet(summary, samples=delays)` with the
+original observations keyed by the same labels. When the summary alone
+cannot determine a share, the plot keeps the extreme and marks the missing
+share with a question mark.
 
 ## Choose ranges and colours
 
@@ -100,8 +116,10 @@ plot.savefig("delays.pdf")
 ```
 
 The heat map also writes the counts and percentages to `delays.csv`. Omit
-`profile` for Population by width.
+`profile` for Population by width. The CSV identifies carpet rows by their
+comparison and limit. These samples already contribute to the bands and
+tails, so exclude carpet rows when summing counts.
 
 [Reproduce the two plant examples](https://github.com/2makeitwork/swi_cake/blob/main/examples/plot_fleet.py) ·
-[Visual specification](https://github.com/2makeitwork/swi_cake/blob/main/specification_swi_iceberg_visual.md) ·
+[Visual specification](https://github.com/2makeitwork/swi_cake/blob/v1.4/specification_swi_iceberg_visual_v1.4.md) ·
 [Licences for code and documentation](https://github.com/2makeitwork/swi_cake/blob/main/LICENSE)

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-from swi_iceberg import DISPLAY_VERSION, build_fleet, build_iceberg, to_json
+from swi_iceberg import DISPLAY_VERSION, build_fleet, build_iceberg, fleet_limits, to_json
 
 
 CONFIRMATION_TIMES = Path(__file__).with_name("array_controller_confirmation_times_us.json.gz")
@@ -52,16 +52,23 @@ def fleet(series, description):
     }
 
 
-def write_profiles(path, payload):
+def write_profiles(path, payload, times_us):
+    # The 72-controller comparison uses a roof of five pooled medians.
+    _, roof = fleet_limits(payload["global"], clip_multiple=5)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as output:
         writer = csv.writer(output, lineterminator="\n")
         writer.writerow(["device_from_left", "array_controller", "n", "median_ms", "max_ms",
-                         *(f"{region}_{unit}" for region in REGIONS for unit in ("count", "percent"))])
+                         *(f"{region}_{unit}" for region in REGIONS for unit in ("count", "percent")),
+                         "roof_ms", "above_roof_count", "above_roof_percent"])
         for index, row in enumerate([*payload["devices"], payload["global"]], 1):
             counts = [row["bottoming"], *row["population"], row["topping"]]
+            carpet = ("", "", "")
+            if "label" in row:
+                above = np.count_nonzero(times_us[row["label"]] / 1000 > roof)
+                carpet = (roof, above, f'{100*above/row["n"]:.4f}')
             writer.writerow([index, row.get("label", "Pooled"), row["n"], f'{row["median"]:.4f}',
-                             row["max"], *(v for c in counts for v in (c, f'{100*c/row["n"]:.4f}'))])
+                             row["max"], *(v for c in counts for v in (c, f'{100*c/row["n"]:.4f}')), *carpet])
 
 
 def write_histogram(path, times_us):
@@ -146,7 +153,7 @@ def generate(output):
 
     full = recorded(confirmation_times)
     save("array_controllers.json", full)
-    write_profiles(output / "figures/swi_iceberg_display_profiles.csv", full)
+    write_profiles(output / "figures/swi_iceberg_display_profiles.csv", full, confirmation_times)
     write_histogram(output / "figures/swi_iceberg_confirmation_times.svg",
                     np.concatenate(list(confirmation_times.values())))
 

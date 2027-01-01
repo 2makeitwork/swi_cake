@@ -2,7 +2,7 @@
   "resolution": 1.0,
   "z_min": -3.0,
   "z_max": 3.0,
-  "display_version": "1.3.3",
+  "display_version": "1.4",
   "description": "100 MW PV section · Latency (ms)",
   "devices": [
     {
@@ -62,7 +62,7 @@
       "min": 7.096,
       "max": 50199.725,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".2",
       "description": "Device .2"
     },
@@ -123,7 +123,7 @@
       "min": 1.72,
       "max": 432.589,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".3",
       "description": "Device .3"
     },
@@ -184,7 +184,7 @@
       "min": 9.156,
       "max": 680.007,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".4",
       "description": "Device .4"
     },
@@ -245,7 +245,7 @@
       "min": 1.428,
       "max": 687.089,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".5",
       "description": "Device .5"
     },
@@ -306,7 +306,7 @@
       "min": 2.311,
       "max": 688.007,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".6",
       "description": "Device .6"
     },
@@ -367,7 +367,7 @@
       "min": 28.119,
       "max": 736.413,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".7",
       "description": "Device .7"
     },
@@ -428,7 +428,7 @@
       "min": 12.513,
       "max": 1001.677,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".8",
       "description": "Device .8"
     },
@@ -489,7 +489,7 @@
       "min": 2.828,
       "max": 474.461,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".9",
       "description": "Device .9"
     },
@@ -550,7 +550,7 @@
       "min": 6.432,
       "max": 1139.641,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".10",
       "description": "Device .10"
     },
@@ -611,7 +611,7 @@
       "min": 15.975,
       "max": 1165.399,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".11",
       "description": "Device .11"
     },
@@ -672,7 +672,7 @@
       "min": 6.058,
       "max": 904.685,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".12",
       "description": "Device .12"
     },
@@ -733,7 +733,7 @@
       "min": 3.081,
       "max": 1081.707,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".14",
       "description": "Device .14"
     },
@@ -794,7 +794,7 @@
       "min": 13.889,
       "max": 1188.518,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".15",
       "description": "Device .15"
     },
@@ -855,7 +855,7 @@
       "min": 24.341,
       "max": 1085.235,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".16",
       "description": "Device .16"
     },
@@ -916,7 +916,7 @@
       "min": 5.66,
       "max": 1081.681,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".17",
       "description": "Device .17"
     },
@@ -977,7 +977,7 @@
       "min": 14.163,
       "max": 702.506,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".18",
       "description": "Device .18"
     },
@@ -1038,7 +1038,7 @@
       "min": 7.103,
       "max": 469.331,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".19",
       "description": "Device .19"
     },
@@ -1099,7 +1099,7 @@
       "min": 4.697,
       "max": 1172.098,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".20",
       "description": "Device .20"
     },
@@ -1160,7 +1160,7 @@
       "min": 6.581,
       "max": 1055.986,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".21",
       "description": "Device .21"
     },
@@ -1221,7 +1221,7 @@
       "min": 6.339,
       "max": 1098.472,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".22",
       "description": "Device .22"
     },
@@ -1282,7 +1282,7 @@
       "min": 17.735,
       "max": 1053.229,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".23",
       "description": "Device .23"
     },
@@ -1343,7 +1343,7 @@
       "min": 51.599,
       "max": 745.628,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".24",
       "description": "Device .24"
     },
@@ -1404,7 +1404,7 @@
       "min": 10.781,
       "max": 484.994,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".25",
       "description": "Device .25"
     },
@@ -1465,7 +1465,7 @@
       "min": 1.142,
       "max": 1057.667,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".26",
       "description": "Device .26"
     },
@@ -1526,7 +1526,7 @@
       "min": 3.591,
       "max": 1155.509,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".27",
       "description": "Device .27"
     },
@@ -1587,7 +1587,7 @@
       "min": 14.65,
       "max": 659.127,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".28",
       "description": "Device .28"
     },
@@ -1648,7 +1648,7 @@
       "min": 39.248,
       "max": 488.319,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".29",
       "description": "Device .29"
     },
@@ -1709,7 +1709,7 @@
       "min": 18.632,
       "max": 934.744,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".30",
       "description": "Device .30"
     },
@@ -1770,7 +1770,7 @@
       "min": 3.41,
       "max": 662.597,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".31",
       "description": "Device .31"
     },
@@ -1831,7 +1831,7 @@
       "min": 32.474,
       "max": 1199.338,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".32",
       "description": "Device .32"
     },
@@ -1892,7 +1892,7 @@
       "min": 26.225,
       "max": 1018.801,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".33",
       "description": "Device .33"
     },
@@ -1953,7 +1953,7 @@
       "min": 1.509,
       "max": 1134.949,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".34",
       "description": "Device .34"
     },
@@ -2014,7 +2014,7 @@
       "min": 15.412,
       "max": 405.092,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".35",
       "description": "Device .35"
     },
@@ -2075,7 +2075,7 @@
       "min": 6.151,
       "max": 1102.247,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".36",
       "description": "Device .36"
     },
@@ -2136,7 +2136,7 @@
       "min": 2.267,
       "max": 721.398,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".37",
       "description": "Device .37"
     },
@@ -2197,7 +2197,7 @@
       "min": 22.068,
       "max": 1011.705,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".38",
       "description": "Device .38"
     },
@@ -2258,7 +2258,7 @@
       "min": 13.708,
       "max": 1092.932,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".39",
       "description": "Device .39"
     },
@@ -2319,7 +2319,7 @@
       "min": 21.449,
       "max": 691.588,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".40",
       "description": "Device .40"
     },
@@ -2380,7 +2380,7 @@
       "min": 3.918,
       "max": 1072.052,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".41",
       "description": "Device .41"
     },
@@ -2441,7 +2441,7 @@
       "min": 11.255,
       "max": 1084.641,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".42",
       "description": "Device .42"
     },
@@ -2502,7 +2502,7 @@
       "min": 30.693,
       "max": 994.97,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".43",
       "description": "Device .43"
     },
@@ -2563,7 +2563,7 @@
       "min": 12.515,
       "max": 950.462,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".44",
       "description": "Device .44"
     },
@@ -2624,7 +2624,7 @@
       "min": 3.418,
       "max": 429.498,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".45",
       "description": "Device .45"
     },
@@ -2685,7 +2685,7 @@
       "min": 9.956,
       "max": 579.285,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".48",
       "description": "Device .48"
     },
@@ -2746,7 +2746,7 @@
       "min": 4.19,
       "max": 618.841,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".49",
       "description": "Device .49"
     },
@@ -2807,7 +2807,7 @@
       "min": 3.605,
       "max": 661.606,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".50",
       "description": "Device .50"
     },
@@ -2868,7 +2868,7 @@
       "min": 3.809,
       "max": 547.654,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".51",
       "description": "Device .51"
     },
@@ -2929,7 +2929,7 @@
       "min": 1.339,
       "max": 466.55,
       "spec_version": "1.1",
-      "display_version": "1.3.3",
+      "display_version": "1.4",
       "label": ".52",
       "description": "Device .52"
     }
@@ -2991,6 +2991,6 @@
     "min": 1.142,
     "max": 50199.725,
     "spec_version": "1.1",
-    "display_version": "1.3.3"
+    "display_version": "1.4"
   }
 }

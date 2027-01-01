@@ -152,12 +152,14 @@ def test_supplied_palette_and_axes_take_precedence():
 def test_svg_and_matplotlib_regions(name, slot, clip, profile):
     if name == "signed offsets":
         # With a median of 10, only 2 and 10 readings cross the display limits
-        # (-30, 30). The carpets represent all 10 below 5 and all 30 above 17.
+        # (-30, 30). The caps still show all 10 below 5 and all 30 above 17.
         values = [-60]*2 + [4]*8 + [10]*60 + [20]*20 + [60]*10
-        data = build_fleet({str(i): values for i in range(10)}, band_offsets=(-5, -2, -1, 1, 3, 7))
+        samples = {str(i): values for i in range(10)}
+        data = build_fleet(samples, band_offsets=(-5, -2, -1, 1, 3, 7))
     else:
         data = fleet(name)
-    plot = plot_fleet(data, interactive=True, profile=profile, clip_multiple=clip)
+        samples = json.loads((DATA.parent / "samples" / f"{name}.json").read_text())
+    plot = plot_fleet(data, samples=samples, interactive=True, profile=profile, clip_multiple=clip)
     plot.figure.canvas.draw()
     code = """
       import {renderDevices, M_TOP} from './docs/fleet/devices-svg.mjs';
@@ -165,7 +167,7 @@ def test_svg_and_matplotlib_regions(name, slot, clip, profile):
       const [data, opts] = JSON.parse(readFileSync(0, 'utf8'));
       console.log(JSON.stringify([M_TOP,renderDevices(data, opts)]));
     """
-    opts = dict(ultraCompact=True, ultraSlot=slot, clipMultiple=clip, interactive=True,
+    opts = dict(samples=samples, ultraCompact=True, ultraSlot=slot, clipMultiple=clip, interactive=True,
                 profile=profile, compactLabels=True, externalLegend=True,
                 measureValue=plot.interaction.measure_value)
     top, svg = json.loads(subprocess.check_output(
@@ -180,12 +182,12 @@ def test_svg_and_matplotlib_regions(name, slot, clip, profile):
     targets = {(r.get("data-device"), r.get("data-region")): r
                for r in elements if "data-device" in r.attrib}
     if name == "signed offsets":
-        for edge, key, count in [("roof", "topping", 30), ("basement", "bottoming", 10)]:
+        for edge, key, count in [("roof", "topping", 10), ("basement", "bottoming", 2)]:
             carpet, cap = targets["0", edge], targets["0", key]
             width = 64 * count / 60 if profile == "width" else 64
             assert float(carpet.get("width")) == pytest.approx(width)
             assert float(carpet.get("height")) == 8 and float(cap.get("height")) == 4
-            assert carpet.get("width") == cap.get("width") and carpet.get("fill") == cap.get("fill")
+            assert carpet.get("data-share") != cap.get("data-share")
             assert f"{count} of 100 samples ({count}.00%)" in carpet.get("aria-label")
             assert float(carpet.get("data-share")) == count / 100
     assert plot.slot_px == slot
@@ -195,8 +197,8 @@ def test_svg_and_matplotlib_regions(name, slot, clip, profile):
         key = str(region.index)
         if region.index is None:
             key = {"upper tail": "topping", "lower tail": "bottoming",
-                   "roof continuation of upper tail": "roof",
-                   "basement continuation of lower tail": "basement"}[region.name]
+                   "roof carpet": "roof",
+                   "basement carpet": "basement"}[region.name]
         target = targets.pop((region.label, key))
         assert float(target.get("data-share")) == pytest.approx(region.count/region.total)
         rgb = target.get("fill")

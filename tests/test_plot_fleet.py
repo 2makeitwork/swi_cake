@@ -25,6 +25,10 @@ def fleet(name):
                       .read_text(encoding="utf-8"))
 
 
+def observations(name):
+    return json.loads((Path(__file__).parents[1] / "docs" / "samples" / f"{name}.json").read_text())
+
+
 def regions(plot, label):
     return {r.name: r for r in plot.regions if r.label == label}
 
@@ -63,19 +67,21 @@ def test_width_profile_uses_observed_endpoints_and_the_complete_fleet_axis():
 
 @pytest.mark.parametrize("profile", ["width", "colour"])
 def test_distinct_roof_and_device_boundary(profile):
-    plot = plot_fleet(fleet("100MW"), profile=profile, slot_px=25)
+    plot = plot_fleet(fleet("100MW"), samples=observations("100MW"), profile=profile, slot_px=25)
     plot.figure.canvas.draw()
     np.testing.assert_allclose(plot.ax.get_ylim(), [1.142, 560.292])
     a, b = regions(plot, ".2"), regions(plot, ".15")
     # .15 exceeds the fleet roof but has no topping. Its maximum stays visible.
-    roof = "roof continuation of upper tail"
-    assert roof not in b and "upper tail" not in b
+    roof = "roof carpet"
+    assert b[roof].count == 181 and "upper tail" not in b
     assert readings(plot).count("1188.52") == 1
     assert_labels_fit(plot.figure)
     cap = a["upper tail"]
-    assert (cap.count, cap.total, a[roof].count) == (94, 493, 94)
-    assert cap.artist.get_width() == pytest.approx(a[roof].artist.get_width())
-    assert cap.artist.get_facecolor() == a[roof].artist.get_facecolor()
+    assert (cap.count, cap.total, a[roof].count) == (94, 493, 90)
+    if profile == "width":
+        assert cap.artist.get_width() / a[roof].artist.get_width() == pytest.approx(94 / 90)
+    else:
+        assert cap.artist.get_facecolor() != a[roof].artist.get_facecolor()
     height = cap.artist.get_window_extent().height
     pooled = regions(plot, "Pooled")["upper tail"]
     assert pooled.artist.get_window_extent().height == pytest.approx(height)
@@ -117,15 +123,40 @@ def test_median_dots_follow_zoom_and_panning_stays_within_the_clip():
     np.testing.assert_allclose(dots.get_ydata(), [.2985])
 
 
-def test_basement_carpet_requires_a_seat_pad_and_a_breach():
-    empty = plot_fleet(fleet("overshoot"))
-    assert not any("basement" in r.name for r in empty.regions)
-    assert sum(v.startswith("-0.8") for v in readings(empty)) == 8
-    data = fleet("signed")
-    full = plot_fleet(data)
-    assert regions(full, "C10")["basement continuation of lower tail"].count == 87
-    expanded = plot_fleet(data, clip_multiple=10)
-    assert not any("basement" in r.name for r in expanded.regions)
+def test_carpet_across_a_band_with_no_seat_pad_and_ties(tmp_path):
+    values = [-4]*11 + [-3]*8 + [1]*75 + [3]*5 + [3.0000000001]
+    plot = plot_fleet({"X": values}, profile="colour", band_offsets=(-8,-2,-1,1,2,8))
+    marks = regions(plot, "X")
+    assert "lower tail" not in marks and "upper tail" not in marks
+    assert marks["basement carpet"].count == 11 and marks["roof carpet"].count == 1
+    plot.savefig(tmp_path / "shares.svg")
+    with (tmp_path / "shares.csv").open(encoding="utf-8") as stream:
+        rows = [r for r in csv.DictReader(stream) if r["comparison"]]
+    assert [(r["object"], r["comparison"], float(r["limit"]), int(r["count"])) for r in rows] == [
+        ("X", "<", -3, 11), ("X", ">", 3, 1)]
+    plot.set_clip_multiple(4)
+    assert not any("carpet" in r.name for r in plot.regions)
+
+
+def test_summary_only_marks_unknown_shares_and_retains_extremes():
+    summary = fleet("100MW")
+    plot = plot_fleet(summary)
+    assert "roof carpet" not in regions(plot, ".15")
+    assert any("share unavailable" in s for s in readings(plot))
+    assert "1188.52" in readings(plot)
+    with pytest.raises(ValueError, match="do not match"):
+        plot_fleet(summary, samples={".2": [0] * 493})
+
+
+def test_collapsed_column_above_roof_sets_width_scale():
+    data = {"small": [1]*300, "large": [5]*100}
+    plot = plot_fleet(data, slot_px=60)
+    assert regions(plot, "large")["roof carpet"].artist.get_width() == 54
+    assert plot.data["devices"][1]["topping"] == 0
+    plot.set_bands(band_offsets=(-3,-2,-1,1,2,3))
+    assert regions(plot, "large")["roof carpet"].count == 100
+    plot.set_clip_multiple(5)
+    assert not any("carpet" in r.name for r in plot.regions)
 
 
 def test_zero_mad_has_no_body_or_tail_caps():
@@ -162,13 +193,14 @@ def test_sample_offsets_survive_profile_switch_and_csv_export(tmp_path):
         plot_fleet(saved, band_offsets=(-5, -2, -1, 1, 3, 10))
 
 
-def test_rendered_offset_carpets_preserve_the_order_of_nearly_equal_shares():
-    plot = plot_fleet(fleet("band-offsets"), interactive=True)
+def test_rendered_offset_carpets_scale_with_their_observed_shares():
+    samples = {f"C{i:02}": v for i, v in enumerate(observations("250MW").values(), 1)}
+    plot = plot_fleet(fleet("band-offsets"), samples=samples, interactive=True)
     plot.figure.canvas.draw()
     pixels = np.asarray(plot.figure.canvas.buffer_rgba())
     widths = []
-    for label, share in [("C54", 1457 / 5180), ("C64", 1455 / 5168)]:
-        carpet = regions(plot, label)["roof continuation of upper tail"].artist
+    for label, share in [("C64", 1455 / 5168), ("C54", 1472 / 5180)]:
+        carpet = regions(plot, label)["roof carpet"].artist
         box = carpet.get_window_extent()
         # Measure fractional coverage on white at the carpet's midline.
         row = pixels[-1 - round(box.y0 + box.height / 2), int(box.x0)-1:int(box.x1)+2, 1]

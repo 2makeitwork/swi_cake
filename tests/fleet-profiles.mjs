@@ -24,18 +24,21 @@ function offsetTailReference(times) {
       counts[band]++;
     }
     return {id, n, median: median / 1000, upper: (median + 2000) / 1000,
-      count: counts[7], peak: Math.max(...counts) / n};
+      count: counts[7], peak: Math.max(...counts) / n,
+      above: {3: samples.filter(x => x > 2631).length, 5: samples.filter(x => x > 4385).length}};
   });
   const highestShare = Math.max(...groups.map(group => group.peak));
   // Independently interpolated from the interactive heat map at sqrt(count/n).
   const shades = {C19: "rgb(26,103,156)", C64: "rgb(29,97,152)"};
   return groups.filter(({id}) => id in shades).map(group => ({
-    ...group, shade: shades[group.id], width: 50 * (group.count / group.n) / highestShare,
+    ...group, shade: shades[group.id], scale: 50 / highestShare,
+    carpetShade: group.id === "C19" ? {3:"rgb(34,88,147)", 5:"rgb(32,172,152)"}
+      : {3:"rgb(29,97,152)", 5:"rgb(95,199,130)"},
   }));
 }
 
 // This function runs in a same-origin page containing the distributed fleet viewer.
-async function verifyProfiles(recorded, offsetTails) {
+async function verifyProfiles(recorded, offsetTails, above4280) {
   const frame = document.querySelector("iframe");
   const element = selector => frame.contentDocument.querySelector(selector);
   const delay = () => new Promise(resolve => setTimeout(resolve, 30));
@@ -122,11 +125,11 @@ async function verifyProfiles(recorded, offsetTails) {
     const topping = paperMark(".2", "topping");
     const roof = paperMark(".2", "roof");
     const band = paperMark(".15", "2");
-    expect(topping && roof && +topping.dataset.share === 94 / 493 && +roof.dataset.share === 94 / 493,
-      ".2 should have 94 of 493 samples in its topping and roof carpet");
+    expect(topping && roof && +topping.dataset.share === 94 / 493 && +roof.dataset.share === 90 / 493,
+      ".2 should have 94 of 493 samples in its topping and 90 in its roof carpet");
     expect(band && +band.dataset.share === 242 / 494, "Wrong .15 lower inner band");
-    expect(!paperMark(".15", "topping") && !paperMark(".15", "roof"),
-      "An empty .15 topping should leave the roof carpet blank");
+    expect(!paperMark(".15", "topping") && +paperMark(".15", "roof").dataset.share === 181 / 494,
+      "Device .15 has 181 samples above the roof and no topping");
     const tooltip = element("#tooltip");
     function checkTip(action) {
       const text = tooltip.textContent.toLowerCase();
@@ -162,8 +165,8 @@ async function verifyProfiles(recorded, offsetTails) {
         "Use the heat map name from the paper");
       expect(element("#colour-key .share-gradient").style.background.includes("255, 248, 195"),
         "The key should use the heat map colours from the paper");
-      expect(roof.getAttribute("fill") === topping.getAttribute("fill"),
-        "Carpet and topping must show the same share");
+      expect(roof.getAttribute("fill") !== topping.getAttribute("fill"),
+        "Carpet and topping should show their different shares");
     }
   }
   function region(label) {
@@ -228,26 +231,29 @@ async function verifyProfiles(recorded, offsetTails) {
     // With 56 px between centres the widest region spans 50 px in this view.
     expect(element("#ultraw-readout").textContent === "56px", "Unexpected offset chart spacing");
     const tooltip = element("#tooltip");
-    for (const {id, count, n, median, upper, width, shade} of offsetTails) {
+    for (const {id, count, n, median, upper, scale, shade, above, carpetShade} of offsetTails) {
       const cap = paperMark(id, "topping"), carpet = paperMark(id, "roof");
       expect(carpet && !!cap === (upper <= limit), id + " cap or carpet visibility at ×" + clip);
-      const fraction = count / n;
-      const summary = count.toLocaleString("en-US") + " of " + n.toLocaleString("en-US") +
-        " samples (" + (100 * fraction).toFixed(2) + "%)";
       for (const mark of [carpet, cap].filter(Boolean)) {
         const isCarpet = mark === carpet;
-        const name = id + (isCarpet ? " · Roof carpet · Topping" : " · Topping");
+        const shown = isCarpet ? above[clip] : count;
+        const fraction = shown / n;
+        const width = scale * fraction;
+        const summary = shown.toLocaleString("en-US") + " of " + n.toLocaleString("en-US") +
+          " samples (" + (100 * fraction).toFixed(2) + "%)";
+        const name = id + (isCarpet ? " · Roof carpet" : " · Topping");
+        const range = isCarpet ? "Above roof " + limit.toFixed(3) : "Above " + upper;
         const size = mark.getBBox();
         const expectedWidth = profile() === "width" ? width : 50;
         expect(size.height === (isCarpet ? 8 : 4) && Math.abs(size.width - expectedWidth) < 1e-4,
           name + " measured " + size.width + "×" + size.height + " in " + profile() + " at ×" + clip);
         expect(+mark.dataset.share === fraction &&
-          mark.getAttribute("fill") === (profile() === "width" ? "#7f1d1d" : shade),
+          mark.getAttribute("fill") === (profile() === "width" ? "#7f1d1d" : isCarpet ? carpetShade[clip] : shade),
           name + " has the wrong share or colour at ×" + clip);
         const checkTip = action => {
           const text = tooltip.textContent;
           expect(!tooltip.classList.contains("hidden") &&
-            [name, summary, "Above " + upper + " ms", "Median " + median + " ms"].every(s => text.includes(s)),
+            [name, summary, range + " ms", "Median " + median + " ms"].every(s => text.includes(s)),
             action + " on " + name + " showed " + text);
         };
         mark.focus();
@@ -444,7 +450,7 @@ async function verifyProfiles(recorded, offsetTails) {
   checkUpperCaps();
   const bands = [...frame.contentDocument.querySelectorAll("#chart [data-share]")];
   expect(bands.length > 20 && new Set(bands.map(b => b.getAttribute("width"))).size === 1,
-    "All occupied bands, caps and continuations should have the same width");
+    "All occupied bands, caps and carpets should have the same width");
   expect(bands.some(b => b.getAttribute("aria-label").startsWith("Pooled ·")), "Missing pooled column");
   bands[0].focus();
   expect(element("#tooltip").textContent.includes("%"), "Keyboard inspection should show the percentage");
@@ -497,10 +503,10 @@ async function verifyProfiles(recorded, offsetTails) {
   for (let i = 1; i <= 72; i++) {
     const id = "C" + String(i).padStart(2, "0");
     const cap = region(id + " · upper tail");
-    const edge = region(id + " · roof continuation of upper tail");
-    expect(cap.getBBox().width === edge.getBBox().width &&
-      cap.textContent === edge.textContent.replace("roof continuation of ", ""),
-      id + " has inconsistent upper tail width or count");
+    const edge = region(id + " · roof carpet");
+    const {count, n} = above4280[id];
+    expect(+edge.dataset.share === count / n && +edge.dataset.share < +cap.dataset.share,
+      id + " has incorrect count above 4.28 ms");
   }
   expect(Math.abs(region("C64 · upper tail").getBBox().width /
     region("C64 · 2 to 3 MADN").getBBox().width - 1773 / 226) < 1e-5,
@@ -546,7 +552,9 @@ async function verifyProfiles(recorded, offsetTails) {
   for (const key of ["roof", "topping"]) {
     paperMark("C19", key).focus();
     const text = element("#tooltip").textContent;
-    expect(text.includes("1,332 of 5,138 samples (25.92%)") && text.includes("Above 3.155 ms") &&
+    const expected = key === "roof" ? ["693 of 5,138 samples (13.49%)", "Above roof 4.385 ms"]
+      : ["1,332 of 5,138 samples (25.92%)", "Above 3.155 ms"];
+    expect(expected.every(s => text.includes(s)) &&
       text.includes("Median 1.155 ms · Range 0.002–11.986 ms"), "Incorrectly rounded " + key + ": " + text);
   }
   const offsetTip = hoverBand("C19", "1");
@@ -556,7 +564,7 @@ async function verifyProfiles(recorded, offsetTails) {
   select(decimals, "0");
   const checkWholeNumbers = () => {
     expect(element(decimals).value === "0" && carpetStyle() === originalCarpet &&
-      paperMark("C19", "roof").getAttribute("aria-label").includes("Above 3 ms\nMedian 1 ms · Range 0–12 ms"),
+      paperMark("C19", "roof").getAttribute("aria-label").includes("Above roof 4 ms\nMedian 1 ms · Range 0–12 ms"),
       "Zero decimal places must preserve the roof carpet and round the measurements");
   };
   checkWholeNumbers();
@@ -591,8 +599,8 @@ async function verifyProfiles(recorded, offsetTails) {
   await waitForSource("band-offsets.json");
   checkWholeNumbers();
   select(decimals, "auto");
-  expect(paperMark("C19", "roof").getAttribute("aria-label").includes("Above 3.1545 ms"),
-    "Auto should restore the original offset limit");
+  expect(paperMark("C19", "roof").getAttribute("aria-label").includes("Above roof 4.385 ms"),
+    "Auto should restore the roof reading");
 }
 
 test("both fleet profiles use the same data and preserve the selected view", async t => {
@@ -604,12 +612,14 @@ test("both fleet profiles use the same data and preserve the selected view", asy
   const recorded = Object.entries(times).flatMap(([label, values]) =>
     values.filter(us => us >= 11545).map(us => [label, us]));
   const offsetTails = offsetTailReference(times);
+  const above4280 = Object.fromEntries(Object.entries(times).map(([id, values]) =>
+    [id, {count: values.filter(x => x > 4280).length, n: values.length}]));
   const site = createServer(async (request, response) => {
     const path = new URL(request.url, "http://localhost").pathname;
     if (path === "/") {
       response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(
         '<iframe width="940" height="650" src="/fleet/"></iframe><output id="result"></output><script>(' +
-        verifyProfiles.toString() + ')(' + JSON.stringify(recorded) + ',' + JSON.stringify(offsetTails) +
+        verifyProfiles.toString() + ')(' + JSON.stringify(recorded) + ',' + JSON.stringify(offsetTails) + ',' + JSON.stringify(above4280) +
         ').then(() => result.textContent="PASS", error => result.textContent=String(error))</script>');
       return;
     }

@@ -5,7 +5,7 @@ vertical scale. Each group of samples forms one column, called an **iceberg
 glyph**. The **fleet** is the set of columns. The **pooled distribution**
 combines all the samples, so groups with more samples contribute more to it.
 
-This manual covers `swi_iceberg` 1.6.0 and the [interactive viewer](#7-iceberg-fleet-viewer).
+This manual covers `swi_iceberg` 1.7.0 and the [interactive viewer](#7-iceberg-fleet-viewer).
 Use **Edit bands** to [change the ranges and colours](#24-setting-band-boundaries-in-the-measurement-unit)
 or keep the default MADN intervals.
 
@@ -21,7 +21,7 @@ The column below shows 5,138 latency samples for one controller, labelled
 C19 in the example data. The dashed line marks the pooled median across
 all 72 controllers at the plant.
 
-![C19’s median latency is 1.15 ms. The widest band contains 2,554 samples and the upper cap represents 1,034 samples.](figures/swi_iceberg_glyph.png)
+![C19’s median latency is 1.15 ms. The widest band contains 2,554 samples and the upper cap represents 1,034 samples.](figures/swi_iceberg_glyph_v14.png)
 
 The solid line marks the group’s median. By default, the library divides the
 values around it into three intervals below and three above. To calculate the
@@ -40,9 +40,11 @@ side of the median. Custom boundaries can be unevenly spaced.
   the highest boundary form the **upper tail**. The lower and upper caps
   show their shares. The viewer calls these regions *seat pad* and *topping*.
 - The chart has separate display limits, called the *roof* and *basement*.
-  When an extreme exceeds a display limit, a strip at that edge, called a
-  *carpet*, repeats the corresponding tail’s share if the tail contains
-  samples. Changing the display limits leaves the counts unchanged.
+  The *roof carpet* shows the share of samples strictly above the roof.
+  The *basement carpet* shows the share strictly below the basement. Values
+  on either limit stay inside. Both shares use all samples in the column.
+  Moving a limit changes which samples the carpet counts. Changing the band
+  boundaries leaves the carpet counts unchanged.
 
 For C19, the lower middle band spans 0.002 to 0.199 ms and contains
 15 of 5,138 samples (0.29%). The adjacent band just below the median
@@ -50,7 +52,7 @@ contains 2,554 samples (49.71%). The lowest interval is empty, so only
 five of the six bands appear.
 
 See the [statistical specification](../specification_swi_iceberg.md) for the
-calculations and the [visual specification](../specification_swi_iceberg_visual.md)
+calculations and the [visual specification](../specification_swi_iceberg_visual_v1.4.md)
 for the drawing rules.
 
 ---
@@ -106,8 +108,16 @@ plt.close(chart.figure)
 
 `chart.savefig` writes a CSV file beside each heat map. Each row gives the
 band or tail, its count, the total sample count, its percentage and the
-available observed limits. Each tail appears once. Use `fleet_table(fleet)`
-for the same records in memory.
+available observed limits. Carpet rows give the comparison and the display
+limit. They overlap the bands and tails. Exclude them when summing counts.
+`fleet_table(fleet)` returns the partition alone.
+
+For a saved v1.4 summary, use `plot_fleet(summary, samples=fleet)` with
+the original measurements in the same units, keyed by device label. This
+also works when the summary shows a subset of a larger pooled fleet.
+With a summary alone, a question mark marks an unavailable share. The
+triangle and extreme remain visible. Regenerate older summaries from
+the observations with `build_fleet` before using them in this release.
 
 - `profile="width"` shows the pooled distribution in the background.
   `profile="colour"` puts it in a separate Pooled column. A custom
@@ -323,7 +333,7 @@ on a larger scale.
 ![Latency samples from all 72 array controllers. The inset expands the count scale for latencies of at least 10 ms.](figures/swi_iceberg_confirmation_times.svg)
 
 To count samples at or above a common threshold, apply the same value to
-every controller. The [fleet figure](figures/swi_iceberg_display_profiles.png)
+every controller. The [fleet figure](figures/swi_iceberg_display_profiles_v14.png)
 uses **11.545 ms**, ten times C19’s median of 1.1545 ms. Its dots mark
 58 samples from 27 controllers. Three belong to C19 and measure 11.754,
 11.781 and 11.986 ms. The code also counts samples at or above ten times
@@ -445,7 +455,7 @@ print(c19.bottoming, c19.population.tolist(), c19.topping)
 
 summary = build_fleet(times_ms, band_offsets=offsets)
 rows = fleet_table(summary, unit="ms")
-chart = plot_fleet(summary, unit="ms", clip_multiple=5)
+chart = plot_fleet(summary, samples=times_ms, unit="ms", clip_multiple=5)
 chart.savefig("bands-in-ms.svg")
 ```
 
@@ -475,20 +485,19 @@ above 2 ms directly. For C19, `np.count_nonzero(times_ms["C19"] > 2)` gives
   to `global_zone_index`.
 
 In **Six array controllers · bands in milliseconds**, set **roof / basement clip**
-to **×5**. Hover over C19’s upper cap or its roof carpet. Both show the
-**1,332 of 5,138 samples (25.92%)** above 3.1545 ms. The
-carpet repeats the cap’s width in **Population by width** and its shade in
-**Population by colour**. The percentage uses all of C19’s latency samples.
+to **×5**. C19’s upper cap counts **1,332 of 5,138 samples (25.92%)**
+above 3.1545 ms. The roof carpet counts **693 (13.49%)** above 4.385 ms.
+The two readings exactly at the roof stay inside.
 
-At **×3** the roof drops from 4.385 ms to 2.631 ms. The cap is now above
-the visible range. The carpet still represents the same 1,332 samples
-because C19’s upper boundary stays at 3.1545 ms.
+At **×3** the roof drops to 2.631 ms. The upper cap is now beyond the
+visible range. The carpet counts **1,628 (31.69%)** above the new roof,
+including some samples from the upper outer band.
 
-Set **Tooltip decimals** to **3** to display the cutoff as **3.155 ms**.
-Choose **4** or **Auto** to see **3.1545 ms**. All three choices count
-samples above 3.1545 ms, so the carpet width and percentage stay the same.
+At **×5**, set **Tooltip decimals** to **3** to display the cap boundary
+as **3.155 ms**. Choose **4** or **Auto** to see **3.1545 ms**. Only the
+printed precision changes.
 
-![C19’s roof carpet shows 1,332 of 5,138 samples above 3.1545 ms with Tooltip decimals set to Auto.](figures/manual_band_offsets.png)
+![C19’s roof carpet shows 693 of 5,138 samples above 4.385 ms.](figures/manual_band_offsets.png)
 
 ---
 
@@ -521,7 +530,7 @@ image = to_raster(glyph, height_px=120, width_px=24, profile="colour")
   (`OFFSET_SPEC_VERSION`). These carry `edge_unit="sample"`, the seven signed
   `edges` including zero, and the seven absolute `band_limits`. The three
   MADN settings `resolution`, `z_min` and `z_max` are `null`. Both schemas
-  use display version 1.3.3 (`DISPLAY_VERSION`). Use a reader that supports
+  use display version 1.4 (`DISPLAY_VERSION`). Use a reader that supports
   the schema in the file. The SVG module accepts `unit` for labelling
   measurements and defaults to milliseconds. The web viewer uses milliseconds.
 - `to_raster(glyph, height_px, width_px)` returns a two-dimensional `uint8`
@@ -560,7 +569,10 @@ import { renderDevices } from "./docs/fleet/devices-svg.mjs";
 
 const fleet = JSON.parse(readFileSync("docs/fleet/devices.json", "utf8"));
 const palette = [[246,230,140], [106,202,136], [15,143,135], [10,75,132], [9,25,66]];
-const svg = renderDevices(fleet, { profile: "colour", palette });
+const plant = JSON.parse(readFileSync("docs/samples/250MW.json", "utf8"));
+const samples = Object.fromEntries(Object.values(plant).map((values, i) =>
+  ["C" + String(i+1).padStart(2, "0"), values]));
+const svg = renderDevices(fleet, { samples, profile: "colour", palette });
 writeFileSync("heat-map.svg", svg);
 ```
 
@@ -661,11 +673,10 @@ The two plants use the same colour scale. Each percentage uses the sample
 count for that controller. The **Pooled** column uses all samples in that fleet.
 
 With the default MADN intervals in the [100 MW heat map](https://swi-iceberg.swi-energy.com/fleet/?data=100MW.json&profile=colour&clip=3),
-hover over the upper cap of controller `.2` or the strip above it at the
-display limit. Both show 94 of 493 samples (19.07%). The highest band
-contains two samples (0.41%). For controller `.15`, the maximum exceeds
-the display limit while staying inside its upper band. The upper tail
-is empty, so the triangle and maximum appear without a strip.
+compare controller `.2`’s upper cap, which contains 94 of 493 samples,
+with its roof carpet, which contains 90. For `.15`, the upper tail is empty
+and the carpet shows the 181 of 494 samples above 560.292 ms. All of those
+samples fall inside the controller’s own bands.
 
 Hover, tap or use Tab to read a band’s observed range or a cap’s cutoff.
 The full range and median refer to all samples in the selected column.
@@ -677,8 +688,8 @@ to edit offsets. Select **Apply** to recount the samples and redraw the chart.
 Choose **MADN** and **Default colours**, then **Apply**, to reset both.
 The viewer saves the choices separately for each dataset in this browser.
 
-The initial chart uses a saved summary. When new boundaries require a recount,
-the browser downloads sorted samples in milliseconds for the
+The chart reads the saved summary and loads sorted samples in milliseconds
+to count values beyond the display limits. For example, see the
 [100 MW section](samples/100MW.json) or [250 MW plant](samples/250MW.json).
 Each file contains controller labels and sorted values without timestamps or
 command order. The viewer reuses the samples while the page stays open.
@@ -712,7 +723,7 @@ each omit a different group of 24 from the full fleet. Each subset keeps the
 controller labels and has its own pooled distribution. The page reports
 the results of its consistency checks in `window.__SWI_VERIFY__`.
 
-To regenerate these summaries, install `swi_iceberg` 1.6.0 or later.
+To regenerate these summaries, install `swi_iceberg` 1.7.0 or later.
 Run the [example script](../examples/array_controllers.py) from the repository root.
 
 ```bash
@@ -745,14 +756,10 @@ use the pooled sample for these six array controllers. All six maxima appear in 
 above the default upper limit of 3 × 0.877 = 2.631 ms.
 
 The cap above C64 is 4 pixels high. Its width represents the 1,773 samples
-above C64’s own upper boundary, or 34.31% of 5,168. The dark red bar at the
-plot edge repeats that share. See the [worked comparison](../specification_swi_iceberg.md#131-six-pv-array-controllers)
-for the counts above a common time limit.
-
-A maximum can exceed the fleet roof and still be within the controller’s own
-upper boundary. In that case the topping is empty. The red triangle and the
-maximum remain visible, and the space for the roof carpet is blank in both
-profiles.
+above C64’s own upper boundary, or 34.31% of 5,168. The roof carpet shows
+the 1,455 samples (28.15%) above 2.631 ms. The two samples exactly at
+2.631 ms count towards the topping alone. See the
+[worked comparison](../specification_swi_iceberg_visual_v1.4.md#93-worked-examples).
 
 ### 7.2 Choosing a display profile and reading tooltips
 
@@ -842,11 +849,11 @@ to **×4** brings the C19 median inside the plot.
 
 Look below the plot at **×3**. All eight minima fall below the fleet basement of
 −0.246 ms. For example, C14’s minimum is −0.856 ms, well above its own lower
-boundary of −1.887 ms. Its seat pad is empty, so you see the downward triangle
-and the minimum without a basement carpet. The same holds for the other seven
-controllers in both profiles.
+boundary of −1.887 ms. All eight seat pads are empty, yet all eight
+controllers have basement carpets. For C19, 1,079 of 5,138 samples fall
+below the basement. The 17 samples exactly at −0.246 ms stay inside.
 
-![C19’s median offset is above the upper display limit.](figures/visual_v11_overshoot.svg)
+![C19’s median offset is above the upper display limit.](figures/visual_v14_overshoot.svg)
 
 ### 7.7 Changes in latency
 

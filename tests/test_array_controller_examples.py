@@ -170,6 +170,13 @@ def test_histograms_and_percentages():
         assert row["array_controller"] == mark.get("label", "Pooled")
         counts = [mark["bottoming"], *mark["population"], mark["topping"]]
         assert sum(counts) == mark["n"] == int(row["n"])
+        roof, above, share = (row.pop(k) for k in ("roof_ms", "above_roof_count", "above_roof_percent"))
+        if "label" in mark:
+            expected = np.count_nonzero(raw[mark["label"]] > 4280)
+            assert float(roof) == 4.28 and int(above) == expected
+            assert float(share) == round(100*expected/mark["n"], 4)
+        else:
+            assert (roof, above, share) == ("", "", "")
         assert [int(v) for k, v in row.items() if k.endswith("_count")] == counts
         assert [float(v) for k, v in row.items() if k.endswith("_percent")] == [
             round(100 * n / mark["n"], 4) for n in counts]

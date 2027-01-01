@@ -34,7 +34,7 @@ SPEC_VERSION = "1.1"
 # Only explicit sample offsets use the extended schema. A 1.1 reader
 # would otherwise multiply these edges by MADN a second time.
 OFFSET_SPEC_VERSION = "1.2"
-DISPLAY_VERSION = "1.3.3"
+DISPLAY_VERSION = "1.4"
 
 DisplayProfile = Literal["width", "colour"]
 _SHADES = np.array([(215, 230, 235), (153, 191, 208), (81, 126, 156),

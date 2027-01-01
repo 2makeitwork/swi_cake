@@ -62,37 +62,44 @@ def test_pointer_reports_distance_from_median_in_the_sample_unit():
     assert "Pointer " in tip and "µs from median" in tip and "z =" not in tip
 
 
-def test_offset_carpet_tooltip_keeps_the_exact_threshold_when_the_cap_is_clipped():
+def controller_samples():
+    path = Path(__file__).parents[1] / "docs/samples/250MW.json"
+    return {f"C{i:02}": v for i, v in enumerate(json.loads(path.read_text()).values(), 1)}
+
+
+def test_offset_carpet_tooltip_follows_the_roof_even_when_the_cap_is_clipped():
     data = json.loads((Path(__file__).parents[1] / "docs/fleet/band-offsets.json").read_text())
-    plot = plot_fleet(data, interactive=True)
-    for clip in (3, 5):
+    plot = plot_fleet(data, samples=controller_samples(), interactive=True)
+    for clip, count, limit in [(3, "1,628 of 5,138 samples (31.69%)", "2.631"),
+                               (5, "693 of 5,138 samples (13.49%)", "4.385")]:
         plot.set_clip_multiple(clip)
         plot.figure.canvas.draw()
         regions = {r.name: r for r in plot.regions if r.label == "C19"}
         assert ("upper tail" in regions) == (clip == 5)
-        carpet = regions["roof continuation of upper tail"]
+        carpet = regions["roof carpet"]
         if clip == 5:
-            assert carpet.artist.get_width() == regions["upper tail"].artist.get_width()
+            assert carpet.artist.get_width() < regions["upper tail"].artist.get_width()
+            assert regions["upper tail"].count == 1332
         mouse(plot, "motion_notify_event", carpet.artist.get_window_extent().get_points().mean(axis=0))
         tip = plot.interaction.tooltip.get_text()
-        assert plot.interaction.tooltip.get_visible() and "1,332 of 5,138 samples (25.92%)" in tip
-        assert "Above 3.1545 ms" in tip and "Median 1.1545 ms" in tip
+        assert plot.interaction.tooltip.get_visible() and count in tip
+        assert f"Above roof {limit} ms" in tip and "Median 1.1545 ms" in tip
 
 
 def test_tooltip_decimals_only_change_the_text_of_the_selected_measurements():
     data = json.loads((Path(__file__).parents[1] / "docs/fleet/band-offsets.json").read_text())
-    plot = plot_fleet(data, interactive=True, tooltip_decimals=3)
+    plot = plot_fleet(data, samples=controller_samples(), interactive=True, tooltip_decimals=3)
     plot.figure.canvas.draw()
     carpet = next(r for r in plot.regions if r.label == "C19" and r.name.startswith("roof"))
     before = carpet.artist.get_window_extent().bounds
     mouse(plot, "motion_notify_event", carpet.artist.get_window_extent().get_points().mean(axis=0))
     assert plot.tooltip_decimals == 3
-    for places, cutoff, median in [(3, "3.155", "1.155"), (0, "3", "1"),
-                                   (6, "3.154500", "1.154500"), (None, "3.1545", "1.1545")]:
+    for places, cutoff, median in [(3, "2.631", "1.155"), (0, "3", "1"),
+                                   (6, "2.631000", "1.154500"), (None, "2.631", "1.1545")]:
         plot.set_tooltip_decimals(places)
         tip = plot.interaction.tooltip.get_text()
-        assert f"Above {cutoff} ms" in tip and f"Median {median} ms" in tip
-        assert "1,332 of 5,138 samples (25.92%)" in tip
+        assert f"Above roof {cutoff} ms" in tip and f"Median {median} ms" in tip
+        assert "1,628 of 5,138 samples (31.69%)" in tip
         assert carpet.record["upper"] == 3.1545
         assert carpet.artist.get_window_extent().bounds == before
         assert plot.data is data
@@ -169,7 +176,7 @@ def test_pointer_can_reach_a_singleton_and_a_carpet_outside_the_axes():
     samples = [0] * 10 + [1] * 40 + [2] * 40 + [100] * 10
     plot = plot_fleet({"A": samples}, profile="colour", interactive=True)
     plot.figure.canvas.draw()
-    for name in ("0 to 1 MADN", "roof continuation of upper tail"):
+    for name in ("0 to 1 MADN", "roof carpet"):
         region = next(r for r in plot.regions if r.label == "A" and r.name == name)
         centre = region.artist.get_window_extent().get_points().mean(axis=0)
         mouse(plot, "motion_notify_event", centre)

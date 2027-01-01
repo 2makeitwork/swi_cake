@@ -168,7 +168,8 @@ def _band_name(record, index, unit=""):
 def fleet_table(payload: Mapping, *, band_offsets=None, unit="") -> list[dict]:
     """Return counts and percentages for static figures (§4.2), low to high.
 
-    Each tail appears once, even when a carpet repeats it. A missing observed
+    Only the partition is included. Display carpets overlap these counts
+    and appear separately in the heat map CSV. A missing observed
     endpoint is None. The payload has no measurement for the inner end of a tail.
     Supply band_offsets only with raw samples. The optional unit labels
     distances from the median without converting them.
