@@ -39,7 +39,7 @@ The dots above the glyphs mark individual samples of at least 11.545 ms. This th
 
 The solid line in each glyph marks that controller’s median latency. The dashed line marks the median of all samples combined. The width view shows the combined distribution in the background. The heat map shows it in the **Pooled** column.
 
-![Latency across 72 PV array controllers. Dots mark 58 samples of at least 11.545 ms. The two rows below show all 371,650 latency samples by band width and by colour.](docs/figures/swi_iceberg_display_profiles_v14.png)
+![Latency across 72 PV array controllers. Dots mark 58 samples of at least 11.545 ms. The two rows below show all 371,650 latency samples by band width and by colour.](docs/figures/swi_iceberg_display_profiles_v14.png?v=1.7.0)
 
 Choose **Population by width** when there is room to see differences in width. Switch to **Population by colour** when columns grow narrow. In the [interactive chart](https://swi-iceberg.swi-energy.com/fleet/?data=array_controllers.json&ultra=1&slot=8&clip=5), hover over a band or focus it with Tab to read its observed range, count and percentage.
 
