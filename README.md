@@ -97,7 +97,11 @@ python examples/plot_fleet.py figures
 
 The [script](examples/plot_fleet.py) reads the published latency summaries for the 250 MW plant and the 100 MW PV section. It draws one enlarged glyph and three views of each fleet, one by width, one by colour and one with curves only. It saves each plot as an SVG and writes a CSV of counts and percentages for each heat map.
 
-The base package requires only NumPy. The default bands use JSON schema 1.1. Summaries with manual boundaries use schema 1.2. Both follow [visual specification 1.3.3](specification_swi_iceberg_visual.md). [User manual and Python examples](docs/swi_iceberg_User_Manual.md) · [Statistical specification](specification_swi_iceberg.md)
+The base package requires only NumPy. The default bands use JSON schema 1.1. Summaries with manual boundaries use schema 1.2. The Python package and web viewer released with `swi_iceberg` 1.6.0 use [visual specification 1.3.3](specification_swi_iceberg_visual.md).
+
+[Visual specification 1.4](specification_swi_iceberg_visual_v1.4.md) defines the roof and basement carpets as the shares of samples above and below the shared display limits. The topping and seat pad still use each object's own band boundaries.
+
+[User manual and Python examples](docs/swi_iceberg_User_Manual.md) · [Statistical specification](specification_swi_iceberg.md)
 
 For a custom heat map, pass a light-to-dark RGB `palette` to Python’s `plot_fleet` or `to_raster`, or to the SVG module’s `renderDevices` with the colour profile. Static plots and rasters default to the blue scale. Use `palette=swi_iceberg.FLEET_PALETTE` to give static Python plots the interactive colours. [Python and JavaScript examples](docs/swi_iceberg_User_Manual.md#31-choosing-heat-map-colours)
 

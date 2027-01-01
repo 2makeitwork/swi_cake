@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="554" viewBox="0 0 820 554" role="img" aria-labelledby="title desc" font-family="DejaVu Sans, sans-serif">
+  <title id="title">C64 · Roof carpet and topping</title>
+  <desc id="desc">The roof carpet shows 1,455 samples above 2.631 ms (28.15%). The wider topping shows 1,773 above the controller’s upper boundary of 2.0296092 ms (34.31%). Both shares use all 5,168 replies.</desc>
+  <rect width="820" height="554" fill="#ffffff"/>
+  <g fill="#162839">
+    <text x="23" y="34" font-size="23" font-weight="bold">C64 · Roof carpet and topping</text>
+    <text x="23" y="61" font-size="15" fill="#435866">Each width shows a share of the same 5,168 replies from controller C64.</text>
+  </g>
+  <g fill="#435866" font-size="14" text-anchor="end">
+    <text x="82" y="102">ms</text>
+    <text x="82" y="131" fill="#b42025">2.631</text>
+    <text x="82" y="213.97">2.030</text>
+    <text x="82" y="373.00">0.877</text>
+    <text x="82" y="406.66">0.633</text>
+    <text x="82" y="494">0</text>
+  </g>
+  <path d="M 95 126 V 489 H 276" fill="none" stroke="#9bafbc"/>
+  <path d="M 95 126 H 276" stroke="#cf2731" stroke-width="1.6"/>
+  <text x="185" y="106" fill="#b42025" font-size="15" text-anchor="middle" font-weight="bold">11.211</text>
+  <path d="M 185 128 L 181 135 H 189 Z" fill="#dc2626"/>
+  <rect x="151.6751" y="118.0000" width="66.6498" height="8.0000" fill="#7f1d1d"/>
+  <rect x="144.3917" y="203.9741" width="81.2166" height="4.0000" fill="#7f1d1d"/>
+  <rect x="184.5000" y="466.3729" width="1.0000" height="22.4892" fill="#15803d"/>
+  <rect x="126.0000" y="401.9407" width="118.0000" height="63.6043" fill="#65a30d"/>
+  <rect x="176.9379" y="337.9225" width="16.1242" height="63.7423" fill="#ca8a04"/>
+  <rect x="179.6405" y="273.3523" width="10.7189" height="63.8803" fill="#ea580c"/>
+  <rect x="179.8238" y="209.0582" width="10.3525" height="62.9145" fill="#dc2626"/>
+  <path d="M 123 401.665 H 247" stroke="#142e42" stroke-width="2"/>
+  <path d="M 95 368.000 H 276" stroke="#142e42" stroke-dasharray="5 4"/>
+  <text x="185" y="514" text-anchor="middle" font-size="16" font-weight="bold" fill="#162839">C64</text>
+  <g fill="none" stroke="#98aebc" stroke-width="1.1">
+    <path d="M 222 121 L 262 95 H 313"/>
+    <path d="M 230 205.97 H 313"/>
+    <path d="M 284 368.00 H 313 M 256 401.66 H 313"/>
+  </g>
+  <g font-size="16" fill="#162839">
+    <text x="327" y="100" font-weight="bold">Roof carpet · 28.15%</text>
+    <text x="327" y="127">1,455 replies took longer than 2.631 ms.</text>
+    <text x="327" y="151">Two replies at exactly 2.631 ms are excluded.</text>
+    <text x="327" y="210.97" font-weight="bold">Topping · 34.31%</text>
+    <text x="327" y="239">1,773 replies exceeded C64’s upper boundary</text>
+    <text x="327" y="263">of 2.0296092 ms, three MADN above its median.</text>
+    <text x="327" y="307" fill="#435866">The roof cuts through the upper tail. The carpet</text>
+    <text x="327" y="331" fill="#435866">counts only the part above the roof.</text>
+    <text x="327" y="373.00">Pooled median of six controllers</text>
+    <text x="327" y="406.66">C64 median</text>
+  </g>
+  <text x="23" y="540" font-size="12" fill="#435866">swi_iceberg · Sven Pauline · CC BY 4.0</text>
+</svg>
