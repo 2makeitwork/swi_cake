@@ -258,10 +258,20 @@ y^{\min}_{i,k} = \min(Z_{i,k}), \qquad y^{\max}_{i,k} = \max(Z_{i,k}),
 \]
 
 carried in the handoff payload as `band_lo[k]` / `band_hi[k]` (`null` for an empty band).
-Because band membership is constrained by the band's boundaries, these extremes
-cannot leave the band. That the drawn **height** equals this occupied range — and that an
-empty band therefore reads as a gap — is the display model's rule,
-[§3 of the visual specification](specification_swi_iceberg_visual.md).
+The observed range lies within the interval. Its endpoints determine the
+height of the band. Empty intervals stay blank.
+
+For adjacent non-empty bands `k` and `k+1`, the distance between their
+observed ranges is `band_lo[k+1] - band_hi[k]`. No sample lies strictly
+between those two values. The counts and shares still describe the
+full intervals. The two endpoints alone cannot reveal gaps within a band.
+
+For example, with offsets of 100, 500 and 1,000 ms on either side of the
+median, [controller `.16`](docs/swi_iceberg_User_Manual.md#25-reading-a-gap-between-bands)
+has `band_hi[4] = 674.432` ms and `band_lo[5] = 729.190` ms. The
+54.758 ms gap crosses the shared boundary at 690.078 ms. Both intervals
+contain samples. Section 3 of the [visual specification](specification_swi_iceberg_visual_v1.4.md)
+describes how to draw these ranges.
 
 ---
 

@@ -6,7 +6,7 @@ Iceberg Fleet is a statistical tool for comparing many distributions in one char
 
 ## What the bands show
 
-Each distribution fits in a single column, called an **iceberg glyph**, so hundreds of groups can share the same vertical scale. Adjacent bands can have a visible gap between them even when both contain samples.
+Each distribution fits in a single column, called an **iceberg glyph**, so hundreds of groups can share the same vertical scale.
 
 Two groups can have the same median and maximum even when high values are rare in one and frequent in the other. Iceberg Fleet shows **what percentage of each group falls within a given range**. Using percentages makes it possible to compare groups with different sample counts.
 
@@ -14,6 +14,14 @@ Three bands cover intervals below the median and three cover intervals above it.
 
 - **Use each group’s spread.** By default, Iceberg Fleet calculates the normalized median absolute deviation (Δ) for each group. It places boundaries at 1Δ, 2Δ and 3Δ on either side of that group’s median.
 - **Set distances in the measurement unit.** Supply three negative and three positive offsets from each median. The intervals can differ in size on either side. For example, offsets of −5, −2, −1, +1, +3 and +10 ms put the outer limits 5 ms below and 10 ms above each median.
+
+### A gap between two populated bands
+
+In this example from the 100 MW PV section, the orange and red intervals meet 500 ms above controller `.16`’s median. Both contain replies. The full bins touch on the left. On the right, the gap between the longest delay in the orange band and the shortest in the red band is visible. Each band keeps the same width in both views.
+
+![Controller .16. Full bins meet at 690.078 ms. Drawing the observed ranges reveals a 54.758 ms gap between the orange and red bands.](docs/figures/visual_v14_band_gap.svg)
+
+[Reproduce the gap in the web viewer or Python](docs/swi_iceberg_User_Manual.md#25-reading-a-gap-between-bands)
 
 ## Why the choice of bands matters
 

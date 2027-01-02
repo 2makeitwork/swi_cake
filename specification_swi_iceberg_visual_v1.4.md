@@ -231,8 +231,15 @@ allows intervals of different sizes in the measurement unit.
   Schema 1.2 supplies `band_limits[k]` and `band_limits[k+1]`. The reference
   implementation records the observed range for every occupied band.
 
-**Reading a gap.** Adjacent bands can leave a gap between their observed
-ranges. A renderer SHALL leave empty intervals blank.
+**Reading a gap.** A renderer SHALL leave empty intervals blank.
+A gap can also separate two populated bands. In the
+[100 MW example](docs/swi_iceberg_User_Manual.md#25-reading-a-gap-between-bands),
+the two intervals at `.16` meet at 690.078 ms. The orange band ends at
+674.432 ms and the red band starts at 729.190 ms. Drawing each band to
+the shared boundary would hide the gap. Both views below use the same
+sample counts and width scale.
+
+![Controller .16. The same 73 and 3 replies drawn over full bins and over observed ranges. The latter reveal a gap of 54.758 ms.](docs/figures/visual_v14_band_gap.svg)
 
 ---
 

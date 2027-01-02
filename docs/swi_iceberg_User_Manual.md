@@ -32,7 +32,9 @@ Multiplying MAD by 1.4826 gives the **normalized median absolute deviation
 side of the median. Custom boundaries can be unevenly spaced.
 
 - Each occupied interval appears as a **band** extending from its smallest
-  to its largest observed value. Empty intervals stay blank.
+  to its largest observed value. Empty intervals stay blank. A
+  [gap between two populated bands](#25-reading-a-gap-between-bands) can
+  also appear when no samples lie near their shared boundary.
 - The **share** of a band is its sample count divided by the group’s total
   sample count. Larger shares make bands wider in the width view or darker
   in the heat map.
@@ -516,6 +518,51 @@ as **3.155 ms**. Choose **4** or **Auto** to see **3.1545 ms**. Only the
 printed precision changes.
 
 ![C19’s roof carpet shows 693 of 5,138 samples above 4.385 ms.](figures/manual_band_offsets.png)
+
+### 2.5 Reading a gap between bands
+
+In the [100 MW PV section](samples/100MW.json), controller `.16` has a
+median delay of 190.078 ms. Two intervals meet at 690.078 ms, exactly
+500 ms above that median. The longest delay in the lower interval was
+674.432 ms. The shortest in the next was 729.190 ms.
+
+![Both intervals contain samples. Their observed ranges leave a 54.758 ms gap around the shared boundary.](figures/visual_v14_band_gap.svg)
+
+The gap shows a range of delay values with no observations. It says
+nothing about when the controller sent its replies. A band shows only
+its two endpoints and sample share, so a gap entirely inside one band
+will not appear.
+
+**In the web viewer**
+
+1. Open the [100 MW chart with a 1,000 ms roof](https://swi-iceberg.swi-energy.com/fleet/?data=100MW.json&profile=width&roof=1000&tooltipDecimals=3).
+2. Select **Edit bands** and **Custom (ms)**. Enter `-1000`, `-500`, `-100`
+   below the median and `100`, `500`, `1000` above it. Select **Apply**.
+3. At `.16`, inspect the **Upper middle** and **Upper outer** bands.
+   With the default colours these are orange and red. Compare the top
+   of the orange band with the bottom of the red band.
+
+**In Python**
+
+Run this example from the repository root with `swi_iceberg[plot]`
+installed. The two counts refer to the entire intervals, including
+samples above the roof.
+
+```python
+import json
+from pathlib import Path
+from matplotlib import pyplot as plt
+from swi_iceberg import build_iceberg, plot_fleet
+
+delays = json.loads(Path("docs/samples/100MW.json").read_text())
+offsets = (-1000, -500, -100, 100, 500, 1000)
+glyph = build_iceberg(delays[".16"], band_offsets=offsets)
+print(glyph.population[4:6].tolist())  # [73, 3]
+print(f"{glyph.band_lo[5] - glyph.band_hi[4]:.3f} ms")  # 54.758 ms
+
+chart = plot_fleet(delays, band_offsets=offsets, profile="width", roof=1000)
+plt.show()
+```
 
 ---
 
