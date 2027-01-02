@@ -97,9 +97,11 @@ python examples/plot_fleet.py figures
 
 The [script](examples/plot_fleet.py) reads the published latency summaries and sorted samples for the 250 MW plant and the 100 MW PV section. It draws one enlarged glyph and three views of each fleet, one by width, one by colour and one with curves only. It saves each plot as an SVG and writes a CSV of counts and percentages for each heat map.
 
-The base package requires only NumPy. The default bands use JSON schema 1.1. Summaries with manual boundaries use schema 1.2. The previous release, `swi_iceberg` 1.6.0, uses [visual specification 1.3.3](specification_swi_iceberg_visual.md).
+The base package requires only NumPy. The default bands use JSON schema 1.1. Summaries with manual boundaries use schema 1.2. `swi_iceberg` 1.6.0 uses [visual specification 1.3.3](specification_swi_iceberg_visual.md).
 
-`swi_iceberg` 1.7.0 and the online demo implement [visual specification 1.4](specification_swi_iceberg_visual_v1.4.md). It defines the roof and basement carpets as the shares of samples above and below the shared display limits. Values exactly on either limit stay inside. The topping and seat pad still use each object's own band boundaries.
+`swi_iceberg` 1.8.0 and the online demo implement [visual specification 1.4](specification_swi_iceberg_visual_v1.4.md). It defines the roof and basement carpets as the shares of samples above and below the shared display limits. Values exactly on either limit stay inside. The topping and seat pad still use each object's own band boundaries.
+
+Drag **Roof** continuously or enter a limit in milliseconds and press Enter. In the [100 MW example with a 1,000 ms roof](https://swi-iceberg.swi-energy.com/fleet/?data=100MW.json&profile=width&roof=1000), the strip above `.15` represents the 49 of 494 samples that exceeded 1 s. Use `plot_fleet(delays, interactive=True, roof=1000)` for the same limit in Python. Moving the measuring line leaves both display limits unchanged.
 
 Pass the original samples to `plot_fleet`. To plot a saved v1.4 summary, use `plot_fleet(summary, samples=observations)` with the observations keyed by device label. A question mark indicates that the exact share is unavailable.
 

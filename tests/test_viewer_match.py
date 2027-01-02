@@ -10,7 +10,7 @@ import pytest
 
 pytest.importorskip("matplotlib").use("Agg")
 from matplotlib import pyplot as plt
-from matplotlib.backend_bases import MouseEvent
+from matplotlib.backend_bases import KeyEvent, MouseEvent
 from matplotlib.colors import to_hex
 
 from swi_iceberg import build_fleet, plot_fleet
@@ -212,3 +212,58 @@ def test_svg_and_matplotlib_regions(name, slot, clip, profile):
         assert plot.ax.bbox.y1 - box.y1 == pytest.approx(float(target.get("y")) - top, abs=1)
         assert box.height == pytest.approx(float(target.get("height")), abs=1)
     assert not targets
+
+
+def test_continuous_slider_and_exact_roof_share_a_limit_but_not_the_measurement():
+    saved = {}
+    samples = json.loads((ROOT / "docs/samples/100MW.json").read_text())
+    opts = dict(interactive=True, settings=saved, view_id="100MW")
+    plot = plot_fleet(samples, **opts)
+    control = plot.interaction.controls
+    plot.interaction.set_measure(351.25)
+    assert control.clip.valstep is None
+    control.clip.set_val(5.25)
+    assert plot.limits == (1.142, 5.25 * 186.764)
+    # Real key events must edit the field. A zero normally resets both axes.
+    plot.ax.set_xlim(12, 160)
+    click(control.roof)
+    canvas = plot.figure.canvas
+    for key in ["end", *(["backspace"] * len(control.roof.text)), *"1000", "enter"]:
+        canvas.callbacks.process("key_press_event", KeyEvent("key_press_event", canvas, key))
+    control.roof.stop_typing()
+    np.testing.assert_allclose(plot.ax.get_xlim(), (12, 160))
+    assert plot.limits == (1.142, 1000)
+    assert control.clip.val == pytest.approx(1000 / 186.764)
+    assert plot.interaction.measure_value == 351.25
+    assert next(r for r in plot.regions if r.label == ".15" and r.name == "roof carpet").count == 49
+    plot.set_profile("colour")
+    assert control.roof.text == "1000"
+    for invalid in ("", "-1", "zero", "nan", "inf", "1"):
+        control.roof.set_val(invalid)
+        assert plot.limits == (1.142, 1000)
+        assert control.roof.text == "1000"
+    restored = plot_fleet(samples, **opts)
+    assert restored.limits == (1.142, 1000)
+    assert restored.interaction.measure_value == 351.25
+    restored.interaction.controls.clip.set_val(4.125)
+    assert plot_fleet(samples, **opts).limits == (1.142, 4.125 * 186.764)
+    assert plot_fleet(samples, roof=500, **opts).limits == (1.142, 500)
+
+
+def test_explicit_roof_preserves_exact_ties_and_cannot_be_combined_with_multiplier():
+    # Dividing by 49 and multiplying back would put the equal samples outside.
+    data = {"A": [-1] * 10 + [1] * 10 + [49] * 80}
+    assert (1 / 49) * 49 < 1
+    plot = plot_fleet(data, roof=1)
+    assert plot.limits == (-1, 1)
+    assert plot._carpets[0] == (0, 80)
+    plot.set_roof(2)
+    assert plot.limits == (-1, 2)
+    plot.set_clip_multiple(3)
+    assert plot.limits == (-1, 49)
+    with pytest.raises(ValueError, match="clip_multiple"):
+        plot_fleet(data, roof=1, clip_multiple=3)
+    for bad in (0, -1, True, float("inf"), float("nan")):
+        with pytest.raises(ValueError, match="roof"):
+            plot.set_roof(bad)
+    assert plot.limits == (-1, 49)

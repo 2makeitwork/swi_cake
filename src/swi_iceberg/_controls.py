@@ -1,6 +1,8 @@
 """Matplotlib widgets for standalone interactive fleet windows."""
 
-from matplotlib.widgets import Button, Slider
+from matplotlib.widgets import Button, Slider, TextBox
+
+from .fleet import _clip_scale
 
 from .plot import CURVES, format_value
 
@@ -51,13 +53,22 @@ class FleetControls:
         self.measure.on_changed(interaction.set_measure)
         self.measure.valtext.set_visible(False)
         self.reading = text(295, 57, "")
-        text(406, 57, "Roof / basement clip")
+        text(404, 57, "Roof")
         clip = plot.clip_multiple
-        self.clip = Slider(axes(547, 46, 158, 22), "", min(3, clip), max(10, clip),
-                           valinit=clip, valstep=1 if float(clip).is_integer() else None,
-                           valfmt="×%g", color="#0284c7")
-        self.clip.on_changed(plot.set_clip_multiple)
+        self.clip = Slider(axes(449, 46, 111, 22), "", min(3, clip), max(10, clip),
+                           valinit=clip, valfmt="×%.5g", color="#0284c7")
+        # Suppress sub-pixel noise from the axes transform at positions such as ×5.
+        self.clip.on_changed(lambda value: plot.set_clip_multiple(float(f"{value:.14g}")))
         self.clip.valtext.set(color="#334155", fontsize=12*self.pt)
+        self.roof = TextBox(axes(635, 44, 91), "", color="#f8fafc", hovercolor="#e0f2fe")
+        self.roof.text_disp.set(color="#0f172a", fontsize=12*self.pt, parse_math=False)
+        self.roof.on_submit(self._submit_roof)
+        text(733, 57, plot.unit)
+        self.roof_notice = text(755, 77, "", ha="right")
+        self.roof_notice.set_fontsize(10*self.pt)
+        if plot.data["global"]["min"] == plot.data["global"]["max"]:
+            self.clip.set_active(False)
+            self.roof.set_active(False)
         button("bands", "Edit bands", 649, 107, self.edit_bands, y=86)
         text(14, 87, "Tooltip decimals")
         self.decimals = Slider(axes(16, 101, 130, 18), "", -1, 6, valstep=1,
@@ -135,6 +146,40 @@ class FleetControls:
         self.reading.set_visible(self.owner.measure_visible)
         self.reading.set_text(f"{format_value(self.owner.measure_value)} {self.plot.unit}")
 
+    def _submit_roof(self, text):
+        if text == self._roof_display:
+            return
+        try:
+            self.plot.set_roof(float(text))
+        except ValueError:
+            self.roof_notice.set_text("Enter a positive limit that leaves a visible range.")
+            self.roof_notice.set_color("#b91c1c")
+            self.roof.text_disp.set_text(self._roof_display)
+        else:
+            self.update_roof()
+        self.figure.canvas.draw_idle()
+
+    def update_roof(self):
+        multiple = self.plot.clip_multiple
+        # A typed limit can extend the slider. Keep its range stable while dragging.
+        if not self.clip.valmin <= multiple <= self.clip.valmax:
+            self.clip.valmin = min(self.clip.valmin, multiple)
+            self.clip.valmax = max(self.clip.valmax, multiple)
+            self.clip.ax.set_xlim(self.clip.valmin, self.clip.valmax)
+        self._sync(self.clip, multiple)
+        pooled = self.plot.data["global"]
+        requested = self.plot._roof
+        limit = requested if requested is not None else multiple * _clip_scale(pooled)
+        self._roof_display = (str(requested).removesuffix(".0") if requested is not None
+                              else f"{limit:.9g}")
+        # Do not submit an automatically formatted reading as a new exact limit.
+        self.roof.text_disp.set_text(self._roof_display)
+        self.roof.cursor_index = min(self.roof.cursor_index, len(self._roof_display))
+        self.roof_notice.set_color("#475569")
+        lo, hi = self.plot.limits
+        self.roof_notice.set_text(f"Limits {lo:.6g} to {hi:.6g} {self.plot.unit}"
+                                  if hi != limit or lo < 0 else "")
+
     def update_decimals(self):
         value = self.plot.tooltip_decimals
         self._sync(self.decimals, -1 if value is None else value)
@@ -149,14 +194,17 @@ class FleetControls:
         self._active("only", self.plot._only)
         self._active("reset", False)
         self._active("bands", self.plot.band_offsets is not None)
-        self._sync(self.clip, self.plot.clip_multiple)
+        self.update_roof()
         self.update_decimals()
         self.summary.set_visible(self.plot.profile == "width")
         self.hint.set_visible(self.plot.data["global"]["min"] >= self.plot.limits[0])
 
     def disconnect(self):
         self.close_editor()
-        for widget in (*self.buttons.values(), self.clip, self.measure, self.decimals):
+        if self.roof.capturekeystrokes:
+            self.roof.eventson = False
+            self.roof.stop_typing()
+        for widget in (*self.buttons.values(), self.clip, self.roof, self.measure, self.decimals):
             widget.disconnect_events()
             widget.ax.remove()
         for text in self.texts:

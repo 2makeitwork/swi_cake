@@ -325,6 +325,31 @@ async function verifyProfiles(recorded, offsetTails, above4280) {
   select("#tgl-clip", "6");
   select("#sel-data", "100MW.json");
   await checkPlant(100, "colour", 3, 100);
+  const before = element("#measure-reading").textContent;
+  const priorMeasure = localStorage.getItem("swi-iceberg-measure:100MW.json");
+  localStorage.removeItem("swi-iceberg-measure:100MW.json");
+  expect(element("#tgl-clip").step === "any", "The roof slider should move continuously");
+  select("#tgl-clip", "5.25");
+  expect(+element("#measure-slider").max === 5.25 * 186.764, "Fractional multiplier lost");
+  expect(priorMeasure && localStorage.getItem("swi-iceberg-measure:100MW.json") === priorMeasure,
+    "An untouched line must keep its old value after changing the roof");
+  select("#roof-ms", "1000");
+  const exactRoof = () => +element("#measure-slider").max === 1000 &&
+    +paperMark(".15", "roof").dataset.share === 49 / 494 &&
+    element("#measure-reading").textContent === before;
+  expect(exactRoof() && frame.contentWindow.location.search.includes("roof=1000"),
+    "The 1 s roof should apply without moving the measuring line");
+  for (const invalid of ["", "0", "-1", "1"]) {
+    select("#roof-ms", invalid);
+    expect(exactRoof() && element("#roof-error").textContent, "Invalid roof changed the chart");
+  }
+  select("#sel-data", "250MW.json");
+  await checkPlant(250, "width", 6, 12);
+  select("#sel-data", "100MW.json");
+  await waitFor(() => element("#sel-data")?.value === "100MW.json" && element("#chart svg"));
+  expect(exactRoof() && element("#roof-ms").value === "1000", "Lost saved 1 s roof");
+  select("#tgl-clip", "3");
+  expect(!frame.contentWindow.location.search.includes("roof="), "Dragging should clear the exact override");
   select("#sel-data", "250MW.json");
   await checkPlant(250, "width", 6, 12);
   // Reopen a bookmark saved before the PV capacity was corrected.

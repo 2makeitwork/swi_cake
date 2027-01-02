@@ -45,7 +45,8 @@ class FleetInteraction:
             if key in saved:
                 low, high = saved[key]
                 left, right = read()
-                if key == "ylim" and saved.get("clip_multiple", plot.clip_multiple) != plot.clip_multiple:
+                if key == "ylim" and (saved.get("clip_multiple", plot.clip_multiple) != plot.clip_multiple
+                                      or saved.get("roof") != plot._roof):
                     continue
                 if left <= low < high <= right:
                     apply(low, high)
@@ -80,6 +81,7 @@ class FleetInteraction:
                 **({"band_offsets": self.plot.band_offsets} if self.plot.can_rebin else {}),
                 "tooltip_decimals": self.plot.tooltip_decimals,
                 "clip_multiple": self.plot.clip_multiple,
+                "roof": self.plot._roof,
                 "curves": self.plot._stats,
                 "curves_only": self.plot._only,
                 "xlim": tuple(map(float, self.ax.get_xlim())),
@@ -356,6 +358,8 @@ class FleetInteraction:
         self.canvas.draw_idle()
 
     def _key(self, event):
+        if self.controls is not None and self.controls.roof.capturekeystrokes:
+            return
         if self.controls is None and event.inaxes is not self.ax and not (
                 event.inaxes is None and len(self.plot.figure.axes) == 1):
             return

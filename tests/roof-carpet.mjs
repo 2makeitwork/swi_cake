@@ -32,7 +32,8 @@ for (const profile of ["width", "colour"]) {
     const raw = read("samples");
     const data = withBandOffsets(read("fleet"), raw, [-1000,-500,-100,100,500,1000]);
     const opts = {samples: raw, profile, clipMultiple: 1000 / data.global.median, interactive: true};
-    const svg = renderDevices(data, opts);
+    const svg = renderDevices(data, {samples: raw, profile, roof: 1000, interactive: true});
+    assert.equal(svg, renderDevices(data, opts));
     assert.equal(data.devices.find(d => d.label === ".15").topping, 0);
     assert.match(svg, /\.15 · Roof carpet\s+49 of 494 samples \(9\.92%\)\s+Above roof 1,000 ms/);
     assert.match(svg, /\.32 · Roof carpet\s+14 of 494 samples \(2\.83%\)/);
@@ -40,3 +41,17 @@ for (const profile of ["width", "colour"]) {
     assert.throws(() => renderDevices(data, {...opts, samples: {".2": [0]}}), /do not match/);
   });
 }
+
+test("an exact roof keeps ties inside and uses both signed limits", async () => {
+  const {fullDomain} = await import("../docs/fleet/devices-svg.mjs");
+  const data = {global: {min: -100, max: 100, median: 49, madn: 1}};
+  assert.ok(1 / 49 * 49 < 1);
+  assert.deepEqual(fullDomain(data, 1 / 49, 1), [-1, 1]);
+  assert.deepEqual(fullDomain(data, 1.25), [-61.25, 61.25]);
+  assert.deepEqual(fullDomain(fleet, 3, 4.385), [fleet.global.min, 4.385]);
+  const svg = renderDevices(fleet, {samples, roof: 4.385, interactive: true});
+  assert.match(svg, /C19 · Roof carpet\s+693 of 5,138 samples/);
+  for (const roof of [-1, 0, NaN, Infinity]) {
+    assert.throws(() => renderDevices(fleet, {roof}), /roof/);
+  }
+});

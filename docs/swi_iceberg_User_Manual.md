@@ -5,7 +5,7 @@ vertical scale. Each group of samples forms one column, called an **iceberg
 glyph**. The **fleet** is the set of columns. The **pooled distribution**
 combines all the samples, so groups with more samples contribute more to it.
 
-This manual covers `swi_iceberg` 1.7.0 and the [interactive viewer](#7-iceberg-fleet-viewer).
+This manual covers `swi_iceberg` 1.8.0 and the [interactive viewer](#7-iceberg-fleet-viewer).
 Use **Edit bands** to [change the ranges and colours](#24-setting-band-boundaries-in-the-measurement-unit)
 or keep the default MADN intervals.
 
@@ -127,6 +127,11 @@ the observations with `build_fleet` before using them in this release.
 - For these distributions with positive medians, `clip_multiple=3` sets the upper
   display limit to three times the pooled median, capped at the observed
   maximum. The 250 MW plant example uses 5 to keep every upper cap visible.
+- To set an exact limit, pass `roof=1000` for samples in milliseconds or use
+  `chart.set_roof(1000)` on an existing chart. Use either `roof` or
+  `clip_multiple`. The roof and basement stop at the smaller of the given
+  magnitude and the observed extreme on each side. For example, the range
+  for the 100 MW data becomes 1.142 to 1,000 ms.
 - `unit` labels the value axis and defaults to `"ms"`. It performs no conversion.
 - `curves` accepts `"median"`, `"max"` and `"min"`. Set `curves_only=True`
   to show the pooled distribution, the curves and labels for values outside
@@ -160,6 +165,14 @@ use `slot_px=12, clip_multiple=5`. The Python library chooses the initial
 spacing from the number of columns. It defaults to a multiplier of 3
 regardless of the input file.
 
+In the web viewer and the standalone Python window, drag the roof slider
+to vary the multiplier continuously. For an exact limit, enter `1000` in
+**Roof** and press Enter. A positive limit must leave a visible range.
+The [100 MW example at 1,000 ms](https://swi-iceberg.swi-energy.com/fleet/?data=100MW.json&profile=width&roof=1000)
+shows 49 of 494 samples above the roof at `.15`. Moving the measuring line
+leaves the roof and the counts unchanged. A web link can specify the
+limit in milliseconds with `roof=1000` or a multiplier with `clip=5.25`.
+
 Hover over a band, cap or carpet, or use Tab and Shift+Tab to move between
 regions. Even a narrow band responds across its column at that height.
 The tooltip reports the observed range for a band and the cutoff for a tail.
@@ -182,7 +195,7 @@ Press T to switch profiles. Press M to show or hide the measuring line.
 Drag the line or press + or − to move it by one percent of the visible range.
 A reading outside the current axis limits remains available above or below
 the view. Reuse the same settings mapping and view ID to restore the profile,
-band colours and offsets, tooltip decimals, curves, clip multiplier, axis limits,
+band colours and offsets, tooltip decimals, curves, roof or clip multiplier, axis limits,
 measurement and visibility.
 To retain settings across restarts, have your application save and reload
 this mapping. Use a separate ID for each view and measurement source.
@@ -484,7 +497,7 @@ above 2 ms directly. For C19, `np.count_nonzero(times_ms["C19"] > 2)` gives
   you call `glyph()`. For a pooled zone lookup, pass the same `band_offsets`
   to `global_zone_index`.
 
-In **Six array controllers · bands in milliseconds**, set **roof / basement clip**
+In **Six array controllers · bands in milliseconds**, set **Roof / basement clip**
 to **×5**. C19’s upper cap counts **1,332 of 5,138 samples (25.92%)**
 above 3.1545 ms. The roof carpet counts **693 (13.49%)** above 4.385 ms.
 The two readings exactly at the roof stay inside.
@@ -788,7 +801,7 @@ Links can select a profile explicitly with `profile=width` or `profile=colour`.
 In the width profile, hover over a column to read the band at the pointer.
 To inspect the pooled upper tail of the [six-controller example](https://swi-iceberg.swi-energy.com/fleet/?data=devices.json&profile=colour&clip=4),
 switch to **Population by colour** and
-set **roof / basement clip** to **×4**. This raises the display limit to
+set **Roof / basement clip** to **×4**. This raises the display limit to
 3.508 ms, so the pooled upper cap at approximately 3.128 ms is visible.
 Hover over that cap to read 7,598 samples, 24.51% of 30,994.
 

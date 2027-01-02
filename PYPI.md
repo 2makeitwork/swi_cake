@@ -57,6 +57,18 @@ Hover over a band to read its range, sample count and percentage. Press
 line. Roll the wheel to zoom around a value. Hold **Shift** and roll to
 zoom across devices. Press **0** to reset zoom.
 
+## Set an exact roof
+
+In `swi_iceberg` 1.8.0 and the [online demo](https://swi-iceberg.swi-energy.com/fleet/?data=100MW.json&profile=width&roof=1000),
+drag the roof slider continuously or enter `1000` in **Roof** and press
+Enter. At this limit, 49 of the 494 samples at `.15` exceed 1 s. The
+measuring line moves independently.
+
+For the same setting in Python, use `plot_fleet(delays, interactive=True, roof=1000)`
+or call `chart.set_roof(1000)` on an existing plot. The limit uses the
+sample units. Use either `roof` or `clip_multiple`. Both set paired limits
+around zero, each capped at the observed extreme.
+
 ## Read the strips at the display limits
 
 Starting with `swi_iceberg` 1.7.0, the **roof carpet** shows the share of a

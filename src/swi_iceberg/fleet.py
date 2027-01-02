@@ -139,21 +139,45 @@ def as_fleet(data: Mapping, *, band_offsets=None) -> Mapping:
     return data
 
 
-def fleet_limits(pooled: Mapping, clip_multiple: float = 3) -> tuple[float, float]:
-    """Return the shared basement and roof from the pooled summary (§7)."""
-    if not _finite(clip_multiple) or clip_multiple <= 0:
+def _clip_scale(pooled):
+    return (abs(pooled["median"]) or pooled["madn"] or
+            max(abs(pooled["min"]), abs(pooled["max"])))
+
+
+def _resolve_clip(pooled, clip_multiple=None, roof=None):
+    """Keep a typed limit exact. (roof / scale) * scale can exclude a tie."""
+    scale = _clip_scale(pooled)
+    if roof is not None:
+        if clip_multiple is not None:
+            raise ValueError("Specify either roof or clip_multiple")
+        if isinstance(roof, bool) or not _finite(roof) or roof <= 0:
+            raise ValueError("roof must be positive and finite")
+        limit = float(roof)
+        multiple = limit / scale if scale else 3
+    else:
+        multiple = 3 if clip_multiple is None else clip_multiple
+        limit = None
+    if not _finite(multiple) or multiple <= 0:
         raise ValueError("clip_multiple must be positive and finite")
+    if limit is None:
+        limit = multiple * scale
     low, high = pooled["min"], pooled["max"]
     if low == high:
         # Use a symmetric non-data viewport around a constant distribution.
         span = max(1.0, abs(low) * 0.05)
-        return low - span, high + span
-    scale = abs(pooled["median"]) or pooled["madn"] or max(abs(low), abs(high))
-    limit = clip_multiple * scale
-    basement, roof = max(low, -limit), min(high, limit)
-    if basement >= roof:
-        raise ValueError("clip_multiple leaves no visible range")
-    return basement, roof
+        return multiple, (low - span, high + span)
+    limits = max(low, -limit), min(high, limit)
+    if limits[0] >= limits[1]:
+        raise ValueError("The roof or clip_multiple leaves no visible range")
+    return multiple, limits
+
+
+def fleet_limits(pooled: Mapping, clip_multiple: float | None = None, *,
+                 roof: float | None = None) -> tuple[float, float]:
+    """Return paired display limits (§7). Pass a multiplier (default 3) or a
+    positive roof in sample units. Each side stops at its observed extreme.
+    """
+    return _resolve_clip(pooled, clip_multiple, roof)[1]
 
 
 def _band_name(record, index, unit=""):

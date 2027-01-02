@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from .core import _checked_offsets
-from .fleet import _band_name, as_fleet, fleet_limits, fleet_table
+from .fleet import _band_name, _resolve_clip, as_fleet, fleet_table
 from .render import _check_profile, _checked_palette, _share_colour
 
 if TYPE_CHECKING:
@@ -114,7 +114,7 @@ def _carpet_counts(d, values, limits):
     return below, above
 
 
-def plot_fleet(data, *, samples=None, profile=None, palette=None, clip_multiple=None, curves=None,
+def plot_fleet(data, *, samples=None, profile=None, palette=None, clip_multiple=None, roof=None, curves=None,
                curves_only=None, slot_px=None, unit="ms", ax=None, decorate=True,
                interactive=False, settings=None, view_id=None, band_offsets=_UNSET,
                tooltip_decimals=None, band_colors=_UNSET):
@@ -138,7 +138,9 @@ def plot_fleet(data, *, samples=None, profile=None, palette=None, clip_multiple=
     measuring line. Standalone figures also have on-screen controls.
     Set tooltip_decimals to 0 through 6 for fixed decimal places on tooltip
     measurements. Omit it to use the saved choice or automatic formatting.
-    The default clip_multiple is 3. Pass a mutable
+    Set roof in sample units (e.g. roof=1000 for 1 s with data in ms) or
+    choose a positive clip_multiple (default 3). Both use paired limits at
+    equal distances from zero, capped at the observed extremes. Pass a mutable
     settings mapping and a unique view_id for each measurement source/view.
     The returned FleetPlot exposes ax, figure, regions, curves, set_bands(),
     set_profile() and savefig(). Saving a colour chart also writes its CSV of sample shares.
@@ -177,8 +179,10 @@ def plot_fleet(data, *, samples=None, profile=None, palette=None, clip_multiple=
     observations = _observations(fleet, samples) if samples is not None else None
     if profile is None:
         profile = saved.get("profile", "width")
-    if clip_multiple is None:
-        clip_multiple = saved.get("clip_multiple", 3)
+    if clip_multiple is None and roof is None:
+        roof = saved.get("roof")
+        if roof is None:
+            clip_multiple = saved.get("clip_multiple", 3)
     if curves is None:
         curves = saved.get("curves", ())
     if curves_only is None:
@@ -188,7 +192,7 @@ def plot_fleet(data, *, samples=None, profile=None, palette=None, clip_multiple=
     tooltip_decimals = _tooltip_decimals(tooltip_decimals)
     _check_profile(profile)
     palette = _checked_palette(palette)
-    limits = fleet_limits(fleet["global"], clip_multiple)
+    clip_multiple, limits = _resolve_clip(fleet["global"], clip_multiple, roof)
     curves = (curves,) if isinstance(curves, str) else tuple(dict.fromkeys(curves))
     if set(curves) - CURVES.keys():
         raise ValueError("Choose curves from 'median', 'max', 'min'")
@@ -222,7 +226,7 @@ def plot_fleet(data, *, samples=None, profile=None, palette=None, clip_multiple=
     plot = FleetPlot(fleet, ax, limits, slot_px, profile, palette, curves,
                      curves_only, unit, decorate, auto_layout, interactive, clip_multiple,
                      tooltip_decimals, colors, samples=data if raw else None,
-                     observations=observations)
+                     observations=observations, roof=roof)
     if interactive:
         plot.interaction = FleetInteraction(plot, settings, view_id)
     ax._swi_iceberg = plot  # Canvas event callbacks are weak references.
@@ -234,7 +238,7 @@ class FleetPlot:
 
     def __init__(self, fleet, ax, limits, slot, profile, palette, curves,
                  curves_only, unit, decorate, auto_layout, interactive=False, clip_multiple=3,
-                 tooltip_decimals=None, band_colors=None, samples=None, observations=None):
+                 tooltip_decimals=None, band_colors=None, samples=None, observations=None, roof=None):
         # Retain the observations behind the initial plot, even if the caller
         # subsequently reuses the input buffers for another measurement.
         self._samples = None if samples is None else {k: np.sort(v) for k, v in samples.items()}
@@ -248,6 +252,7 @@ class FleetPlot:
         self._panel = bool(auto_layout and interactive and decorate)
         self._interactive = interactive
         self.clip_multiple = clip_multiple
+        self._roof = None if roof is None else float(roof)
         self.tooltip_decimals = tooltip_decimals
         self._reserve = max(slot, _PLOT["pooledWidth"])
         self._set_data(fleet)
@@ -309,8 +314,18 @@ class FleetPlot:
 
     def set_clip_multiple(self, multiple):
         """Change the paired display limits and show their full range."""
-        limits = fleet_limits(self._pooled, multiple)
-        if self.clip_multiple != multiple:
+        self._set_clip(multiple=multiple)
+
+    def set_roof(self, roof):
+        """Set a positive roof in sample units. The basement follows §7."""
+        if roof is None:
+            raise ValueError("roof must be positive and finite")
+        self._set_clip(roof=roof)
+
+    def _set_clip(self, *, multiple=None, roof=None):
+        multiple, limits = _resolve_clip(self._pooled, multiple, roof)
+        if self.clip_multiple != multiple or self._roof != roof:
+            self._roof = None if roof is None else float(roof)
             self.clip_multiple, self.limits = multiple, limits
             self._count_carpets()
             self._redraw(reset_y=True)
