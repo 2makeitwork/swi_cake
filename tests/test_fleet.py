@@ -106,3 +106,15 @@ def test_collapsed_population_and_constant_viewport():
         pooled = build_fleet({"A": [constant] * 100})["global"]
         low, high = fleet_limits(pooled)
         assert low < constant < high and (low + high) / 2 == constant
+
+
+def test_v14_input_retains_its_edition_and_warns_once():
+    data = build_fleet({"A": np.arange(100)})
+    for record in [data, data["global"], *data["devices"]]:
+        record["display_version"] = "1.4"
+    with pytest.warns(UserWarning, match="1.4.*1.5") as reports:
+        assert as_fleet(data) is data
+    assert len(reports) == 1 and data["global"]["display_version"] == "1.4"
+    data["devices"][0]["display_version"] = "1.5"
+    with pytest.raises(ValueError, match="display_version"):
+        as_fleet(data)

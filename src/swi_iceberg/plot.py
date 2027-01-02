@@ -1,4 +1,4 @@
-"""Matplotlib fleet plots from the swi_iceberg statistical handoff (visual v1.4)."""
+"""Matplotlib fleet plots from the swi_iceberg statistical handoff (visual v1.5)."""
 
 from __future__ import annotations
 
@@ -551,7 +551,6 @@ class FleetPlot:
                          solid_capstyle="butt", zorder=4)
 
     def _breach(self, d, x, previous, count, upper):
-        from matplotlib.patches import Polygon
         side = int(upper)
         bound = self.limits[side]
         value = d["max" if upper else "min"]
@@ -560,22 +559,24 @@ class FleetPlot:
             return
         key = "topping" if upper else "bottoming"
         tr = self._fixed_y(side, at_edge=True)
+        # A carpet or printed extreme already signals a crossed limit.
+        # Only use a tick when neither can be shown. Keep it outside
+        # the data area so it cannot cover a sample next to the limit.
+        show_value = self._decorate and (
+            not self._panel or self.slot_px >= 12 or
+            int(x // self.slot_px) % math.ceil(12 / self.slot_px) == 0)
         if not self._only and count is None:
-            self.ax.text(x, 4 if upper else -6, "?", transform=tr, va="center", ha="center",
+            y = (4 if upper else -6) if show_value else 13*sign
+            self.ax.text(x, y, "?", transform=tr, va="center", ha="center",
                          color=INK, fontsize=9*self._pt, zorder=8)
         elif not self._only and count:
             # The SVG leaves two pixels between the basement and its carpet.
             self._region(d, x, key, 0 if upper else -10, 8, transform=tr, carpet_count=count)
-        if self.slot_px >= 8:
-            points = [(x, -2*sign), (x-4, -9*sign), (x+4, -9*sign)]
-            marker = Polygon(points, facecolor=CURVES["max"], edgecolor="white",
-                             lw=.8*self._pt, transform=tr, zorder=7)
-            self.ax.add_patch(marker)
-        else:
-            self.ax.plot([x, x], [0, -6*sign], lw=2*self._pt, color=CURVES["max"],
-                         transform=tr, zorder=7)
-        if self._decorate and (not self._panel or self.slot_px >= 12 or
-                               int(x // self.slot_px) % math.ceil(12 / self.slot_px) == 0):
+        if not show_value and (self._only or count is None):
+            self.ax.plot([x, x], [2*sign, 7*sign], lw=self._pt, color=CURVES["max"],
+                         transform=tr, clip_on=False, solid_capstyle="butt", zorder=7,
+                         label="_limit_tick")
+        if show_value:
             # Leave the true median vertex and step clear on overshoot.
             offset = 0
             if "median" in self._stats:

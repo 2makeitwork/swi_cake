@@ -1,0 +1,105 @@
+<svg width="568" height="586" viewBox="0 0 568 586" xmlns="http://www.w3.org/2000/svg" font-family="ui-sans-serif, system-ui, sans-serif">
+<desc>Each sample is the latency minus the median across all 72 array controllers (0.856 ms). The display limits use the eight selected controllers. 41238 samples.</desc>
+<rect width="100%" height="100%" fill="white"/>
+<rect x="95.91999999999999" y="231.4390243902439" width="412.16" height="252.5609756097561" fill="#65a30d" opacity="0.13" pointer-events="none"><title>Pooled · -1 to 0 MADN · 20527 samples (49.78% of 41238)</title></rect>
+<rect x="259.9848589662396" y="104" width="84.03028206752084" height="126.66666666666663" fill="#ca8a04" opacity="0.13" pointer-events="none"><title>Pooled · 0 to 1 MADN · 4185 samples (10.15% of 41238)</title></rect>
+<line x1="78" y1="104" x2="526" y2="104" stroke="#94a3b8" stroke-width="1" />
+<text x="70" y="108" text-anchor="end" font-size="14" fill="#334155">0.25</text>
+<line x1="78" y1="484" x2="526" y2="484" stroke="#94a3b8" stroke-width="1" />
+<text x="70" y="488" text-anchor="end" font-size="14" fill="#334155">-0.25</text>
+<text x="70" y="234.66666666666663" text-anchor="end" font-size="14" fill="#475569">0.08</text>
+<line x1="78" y1="104" x2="526" y2="104" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 3" />
+<line x1="78" y1="484" x2="526" y2="484" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 3" />
+<text x="70" y="92" text-anchor="end" font-size="14" fill="#334155">ms</text>
+<line x1="78" y1="104" x2="78" y2="484" stroke="#94a3b8" stroke-width="1" />
+<rect x="78" y="104" width="448" height="380" fill="none" stroke="#94a3b8" stroke-width="1" />
+<line x1="78" y1="104" x2="526" y2="104" stroke="#dc2626" stroke-width="2.5" />
+<line x1="78" y1="484" x2="526" y2="484" stroke="#dc2626" stroke-width="2.5" />
+<defs><clipPath id="curve-clip"><rect x="78" y="-10000" width="448" height="10544" /></clipPath></defs>
+<rect x="83.52875888604159" y="96" width="44.942482227916834" height="8" fill="#7f1d1d"><title>C14 · roof carpet · 2362 samples (45.61% of 5179) · Above roof 0.246 ms</title></rect>
+<rect x="83.49070428635665" y="486" width="45.01859142728672" height="8" fill="#14532d"><title>C14 · basement carpet · 2366 samples (45.68% of 5179) · Below basement -0.246 ms</title></rect>
+<text x="106" y="539" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">C14</text>
+<text x="106" y="561" text-anchor="middle" font-size="13" fill="#475569">-0.04</text>
+<rect x="81.44526955329098" y="323.349593495935" width="49.10946089341802" height="160.65040650406502" fill="#65a30d" stroke="#fff" stroke-width="0.5"><title>C14 · -1 to 0 MADN · 2581 samples (49.84% of 5179)</title></rect>
+<rect x="101.83302133449882" y="104" width="8.33395733100236" height="218.5772357723577" fill="#ca8a04" stroke="#fff" stroke-width="0.5"><title>C14 · 0 to 1 MADN · 438 samples (8.457% of 5179)</title></rect>
+<line x1="80" y1="322.5772357723577" x2="132" y2="322.5772357723577" stroke="#0f172a" stroke-width="1.4" />
+<rect x="78" y="104" width="56" height="380" fill="transparent" data-obj="0" />
+<rect x="138.9273581986899" y="96" width="46.14528360262024" height="8" fill="#7f1d1d"><title>C15 · roof carpet · 2421 samples (46.83% of 5170) · Above roof 0.246 ms</title></rect>
+<rect x="140.43313160001455" y="486" width="43.13373679997092" height="8" fill="#14532d"><title>C15 · basement carpet · 2263 samples (43.77% of 5170) · Below basement -0.246 ms</title></rect>
+<text x="162" y="539" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">C15</text>
+<text x="162" y="561" text-anchor="middle" font-size="13" fill="#475569">0.03</text>
+<rect x="137.47876606576995" y="276.2357723577236" width="49.04246786846008" height="207.7642276422764" fill="#65a30d" stroke="#fff" stroke-width="0.5"><title>C15 · -1 to 0 MADN · 2573 samples (49.77% of 5170)</title></rect>
+<rect x="157.65422360124023" y="104" width="8.691552797519549" height="168.3739837398374" fill="#ca8a04" stroke="#fff" stroke-width="0.5"><title>C15 · 0 to 1 MADN · 456 samples (8.82% of 5170)</title></rect>
+<line x1="136" y1="272.3739837398374" x2="188" y2="272.3739837398374" stroke="#0f172a" stroke-width="1.4" />
+<rect x="134" y="104" width="56" height="380" fill="transparent" data-obj="1" />
+<rect x="194.3100894733703" y="96" width="47.37982105325939" height="8" fill="#7f1d1d"><title>C16 · roof carpet · 2480 samples (48.08% of 5158) · Above roof 0.246 ms</title></rect>
+<rect x="197.43371880490577" y="486" width="41.1325623901885" height="8" fill="#14532d"><title>C16 · basement carpet · 2153 samples (41.74% of 5158) · Below basement -0.246 ms</title></rect>
+<text x="218" y="539" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">C16</text>
+<text x="218" y="561" text-anchor="middle" font-size="13" fill="#475569">0.12</text>
+<rect x="193.5076892781135" y="201.3170731707317" width="48.984621443773015" height="282.6829268292683" fill="#65a30d" stroke="#fff" stroke-width="0.5"><title>C16 · -1 to 0 MADN · 2564 samples (49.71% of 5158)</title></rect>
+<rect x="212.80350349738444" y="104" width="10.392993005231093" height="96.54471544715443" fill="#ca8a04" stroke="#fff" stroke-width="0.5"><title>C16 · 0 to 1 MADN · 544 samples (10.55% of 5158)</title></rect>
+<line x1="192" y1="200.9308943089431" x2="244" y2="200.9308943089431" stroke="#0f172a" stroke-width="1.4" />
+<rect x="190" y="104" width="56" height="380" fill="transparent" data-obj="2" />
+<rect x="249.8438818565401" y="96" width="48.312236286919834" height="8" fill="#7f1d1d"><title>C17 · roof carpet · 2519 samples (49.03% of 5138) · Above roof 0.246 ms</title></rect>
+<rect x="254.7825086306099" y="486" width="38.43498273878021" height="8" fill="#14532d"><title>C17 · basement carpet · 2004 samples (39% of 5138) · Below basement -0.246 ms</title></rect>
+<text x="274" y="539" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">C17</text>
+<text x="274" y="561" text-anchor="middle" font-size="13" fill="#475569">0.19</text>
+<rect x="249.46029919447642" y="151.1138211382114" width="49.07940161104719" height="332.8861788617886" fill="#65a30d" stroke="#fff" stroke-width="0.5"><title>C17 · -1 to 0 MADN · 2559 samples (49.81% of 5138)</title></rect>
+<rect x="268.26543920214806" y="104" width="11.469121595703873" height="45.569105691056905" fill="#ca8a04" stroke="#fff" stroke-width="0.5"><title>C17 · 0 to 1 MADN · 598 samples (11.64% of 5138)</title></rect>
+<line x1="248" y1="150.34146341463412" x2="300" y2="150.34146341463412" stroke="#0f172a" stroke-width="1.4" />
+<rect x="246" y="104" width="56" height="380" fill="transparent" data-obj="3" />
+<rect x="305.5606458944768" y="96" width="48.87870821104634" height="8" fill="#7f1d1d"><title>C18 · roof carpet · 2553 samples (49.6% of 5147) · Above roof 0.246 ms</title></rect>
+<rect x="313.3624765235412" y="486" width="33.27504695291756" height="8" fill="#14532d"><title>C18 · basement carpet · 1738 samples (33.77% of 5147) · Below basement -0.246 ms</title></rect>
+<text x="330" y="539" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">C18</text>
+<text x="330" y="561" text-anchor="middle" font-size="13" fill="#475569">0.22</text>
+<rect x="305.46491791129813" y="126.39837398373982" width="49.07016417740374" height="357.6016260162602" fill="#65a30d" stroke="#fff" stroke-width="0.5"><title>C18 · -1 to 0 MADN · 2563 samples (49.8% of 5147)</title></rect>
+<rect x="324.4669225722709" y="104" width="11.0661548554582" height="18.536585365853682" fill="#ca8a04" stroke="#fff" stroke-width="0.5"><title>C18 · 0 to 1 MADN · 578 samples (11.23% of 5147)</title></rect>
+<line x1="304" y1="122.53658536585368" x2="356" y2="122.53658536585368" stroke="#0f172a" stroke-width="1.4" />
+<rect x="302" y="104" width="56" height="380" fill="transparent" data-obj="4" />
+<rect x="361" y="96" width="50" height="8" fill="#7f1d1d"><title>C19 · roof carpet · 2607 samples (50.74% of 5138) · Above roof 0.246 ms</title></rect>
+<rect x="375.6528576908324" y="486" width="20.694284618335253" height="8" fill="#14532d"><title>C19 · basement carpet · 1079 samples (21% of 5138) · Below basement -0.246 ms</title></rect>
+<text x="386" y="539" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">C19</text>
+<text x="386" y="561" text-anchor="middle" font-size="13" fill="#475569">0.30</text>
+<rect x="361.50824702723435" y="104" width="48.98350594553126" height="380" fill="#65a30d" stroke="#fff" stroke-width="0.5"><title>C19 · -1 to 0 MADN · 2554 samples (49.71% of 5138)</title></rect>
+<line x1="360" y1="104" x2="412" y2="104" stroke="#0f172a" stroke-width="1.4" />
+<rect x="358" y="104" width="56" height="380" fill="transparent" data-obj="5" />
+<rect x="419.4137870632005" y="96" width="45.17242587359892" height="8" fill="#7f1d1d"><title>C20 · roof carpet · 2364 samples (45.84% of 5157) · Above roof 0.246 ms</title></rect>
+<rect x="419.4615582411549" y="486" width="45.07688351769029" height="8" fill="#14532d"><title>C20 · basement carpet · 2359 samples (45.74% of 5157) · Below basement -0.246 ms</title></rect>
+<text x="442" y="539" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">C20</text>
+<text x="442" y="561" text-anchor="middle" font-size="13" fill="#475569">-0.07</text>
+<rect x="417.5316026518006" y="345.7479674796748" width="48.93679469639883" height="138.2520325203252" fill="#65a30d" stroke="#fff" stroke-width="0.5"><title>C20 · -1 to 0 MADN · 2561 samples (49.66% of 5157)</title></rect>
+<rect x="438.3693904754722" y="104" width="7.261219049055663" height="240.97560975609758" fill="#ca8a04" stroke="#fff" stroke-width="0.5"><title>C20 · 0 to 1 MADN · 380 samples (7.369% of 5157)</title></rect>
+<line x1="416" y1="344.9756097560976" x2="468" y2="344.9756097560976" stroke="#0f172a" stroke-width="1.4" />
+<rect x="414" y="104" width="56" height="380" fill="transparent" data-obj="6" />
+<rect x="475.99966147024236" y="96" width="44.00067705951534" height="8" fill="#7f1d1d"><title>C21 · roof carpet · 2300 samples (44.65% of 5151) · Above roof 0.246 ms</title></rect>
+<rect x="474.91877527291075" y="486" width="46.16244945417848" height="8" fill="#14532d"><title>C21 · basement carpet · 2413 samples (46.85% of 5151) · Below basement -0.246 ms</title></rect>
+<text x="498" y="539" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">C21</text>
+<text x="498" y="561" text-anchor="middle" font-size="13" fill="#475569">-0.12</text>
+<rect x="473.4361437632966" y="384.3658536585366" width="49.12771247340669" height="99.6341463414634" fill="#65a30d" stroke="#fff" stroke-width="0.5"><title>C21 · -1 to 0 MADN · 2568 samples (49.85% of 5151)</title></rect>
+<rect x="494.3938575540354" y="104" width="7.2122848919292535" height="278.8211382113821" fill="#ca8a04" stroke="#fff" stroke-width="0.5"><title>C21 · 0 to 1 MADN · 377 samples (7.319% of 5151)</title></rect>
+<line x1="472" y1="382.8211382113821" x2="524" y2="382.8211382113821" stroke="#0f172a" stroke-width="1.4" />
+<rect x="470" y="104" width="56" height="380" fill="transparent" data-obj="7" />
+<text x="70" y="561" text-anchor="end" font-size="13" fill="#475569">Median</text>
+<g pointer-events="none">
+<line x1="78" y1="230.66666666666663" x2="526" y2="230.66666666666663" stroke="#0f172a" stroke-width="1" stroke-dasharray="6 4" opacity="0.55" />
+<g clip-path="url(#curve-clip)"><path d="M 106 322.5772357723577 L 162 322.5772357723577 L 162 272.3739837398374 L 218 272.3739837398374 L 218 200.9308943089431 L 274 200.9308943089431 L 274 150.34146341463412 L 330 150.34146341463412 L 330 122.53658536585368 L 386 122.53658536585368 L 386 63.45121951219511 L 442 63.45121951219511 L 442 344.9756097560976 L 498 344.9756097560976 L 498 382.8211382113821" fill="none" stroke="#0284c7" stroke-width="1.6" opacity="0.8" /><circle cx="386" cy="63.45121951219511" r="3" fill="#0284c7" /><text x="386" y="55.45121951219511" text-anchor="middle" font-size="14" fill="#0284c7">0.30</text></g>
+<text aria-label="C14 maximum 11.08 &gt; display limit 0.25" x="106" y="90" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">11.08</text>
+<text aria-label="C14 minimum -0.86 &lt; display limit -0.25" x="106" y="511" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">-0.86</text>
+<text aria-label="C15 maximum 10.64 &gt; display limit 0.25" x="162" y="90" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">10.64</text>
+<text aria-label="C15 minimum -0.86 &lt; display limit -0.25" x="162" y="511" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">-0.86</text>
+<text aria-label="C16 maximum 10.32 &gt; display limit 0.25" x="218" y="90" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">10.32</text>
+<text aria-label="C16 minimum -0.85 &lt; display limit -0.25" x="218" y="511" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">-0.85</text>
+<text aria-label="C17 maximum 10.47 &gt; display limit 0.25" x="274" y="90" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">10.47</text>
+<text aria-label="C17 minimum -0.86 &lt; display limit -0.25" x="274" y="511" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">-0.86</text>
+<text aria-label="C18 maximum 11.41 &gt; display limit 0.25" x="330" y="90" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">11.41</text>
+<text aria-label="C18 minimum -0.86 &lt; display limit -0.25" x="330" y="511" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">-0.86</text>
+<text aria-label="C19 maximum 11.13 &gt; display limit 0.25" x="386" y="90" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">11.13</text>
+<text aria-label="C19 minimum -0.85 &lt; display limit -0.25" x="386" y="511" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">-0.85</text>
+<text aria-label="C20 maximum 10.90 &gt; display limit 0.25" x="442" y="90" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">10.90</text>
+<text aria-label="C20 minimum -0.85 &lt; display limit -0.25" x="442" y="511" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">-0.85</text>
+<text aria-label="C21 maximum 10.57 &gt; display limit 0.25" x="498" y="90" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">10.57</text>
+<text aria-label="C21 minimum -0.85 &lt; display limit -0.25" x="498" y="511" text-anchor="middle"  font-size="14" stroke="white" stroke-width="3" paint-order="stroke" fill="#c21c24">-0.85</text>
+</g>
+<text x="78" y="16" font-size="14" fill="#94a3b8">swi_iceberg · © 2026 Sven Pauline</text>
+<text x="78" y="35" font-size="14" fill="#94a3b8">CC BY 4.0 (spec) / Apache-2.0 (code)</text>
+</svg>

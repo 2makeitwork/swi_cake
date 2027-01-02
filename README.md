@@ -33,7 +33,7 @@ In this example from the 100 MW PV section, the orange and red intervals meet 50
 
 This glyph shows **5,138 latency samples** from one PV array controller, labelled C19.
 
-![Controller C19’s latency distribution. The black line marks the median at 1.15 ms. The narrow lower mid band holds 15 samples and the upper cap holds 1,034.](docs/figures/swi_iceberg_glyph_v14.png)
+![Controller C19’s latency distribution. The black line marks the median at 1.15 ms. The narrow lower mid band holds 15 samples and the upper cap holds 1,034.](docs/figures/swi_iceberg_glyph_v15.png)
 
 1. **Median.** The black line marks the median of the samples, shown here as 1.15 ms.
 2. **Boundaries.** Find each sample’s absolute distance from the median. Multiply the median of those distances by 1.4826 to get the default step Δ, about 0.86 ms here. For custom bands, add the six signed offsets directly to the median.
@@ -49,7 +49,7 @@ The dots above the glyphs mark individual samples of at least 11.545 ms. This th
 
 The solid line in each glyph marks that controller’s median latency. The dashed line marks the median of all samples combined. The width view shows the combined distribution in the background. The heat map shows it in the **Pooled** column.
 
-![Latency across 72 PV array controllers. Dots mark 58 samples of at least 11.545 ms. The two rows below show all 371,650 latency samples by band width and by colour.](docs/figures/swi_iceberg_display_profiles_v14.png?v=1.7.0)
+![Latency across 72 PV array controllers. Dots mark 58 samples of at least 11.545 ms. The two rows below show all 371,650 latency samples by band width and by colour.](docs/figures/swi_iceberg_display_profiles_v15.png)
 
 Choose **Population by width** when there is room to see differences in width. Switch to **Population by colour** when columns grow narrow. In the [interactive chart](https://swi-iceberg.swi-energy.com/fleet/?data=array_controllers.json&ultra=1&slot=8&clip=5), hover over a band or focus it with Tab to read its observed range, count and percentage.
 
@@ -97,7 +97,7 @@ plot = plot_fleet(
 plot.savefig("custom-bands.svg")
 ```
 
-When upgrading to 1.9.0, remove the `interactive` keyword from `plot_fleet` calls. Omit `profile` for Population by width. Call `matplotlib.pyplot.show()` to open the controls. Every fleet plot supports inspection, zoom and the measuring line. Use `chart.savefig("fleet.pdf")` to export the chart without the controls. Hover or press Tab to inspect a region. Press T to switch profiles and M to toggle the measuring line. Roll the wheel to zoom the value axis or hold Shift and roll to zoom across devices. Press 0 to reset zoom.
+For versions 1.9.0 and later, remove the `interactive` keyword from `plot_fleet` calls. Omit `profile` for Population by width. Call `matplotlib.pyplot.show()` to open the controls. Every fleet plot supports inspection, zoom and the measuring line. Use `chart.savefig("fleet.pdf")` to export the chart without the controls. Hover or press Tab to inspect a region. Press T to switch profiles and M to toggle the measuring line. Roll the wheel to zoom the value axis or hold Shift and roll to zoom across devices. Press 0 to reset zoom.
 
 To reproduce the plots from both plants, [download the example scripts and data](https://github.com/2makeitwork/swi_cake/archive/refs/heads/main.zip) and unzip the archive. With the `plot` extra installed, run this command from the extracted folder.
 
@@ -109,11 +109,13 @@ The [script](examples/plot_fleet.py) reads the published latency summaries and s
 
 The base package requires only NumPy. The default bands use JSON schema 1.1. Summaries with manual boundaries use schema 1.2. `swi_iceberg` 1.6.0 uses [visual specification 1.3.3](specification_swi_iceberg_visual.md).
 
-`swi_iceberg` 1.9.0 and the online demo implement [visual specification 1.4](specification_swi_iceberg_visual_v1.4.md). It defines the roof and basement carpets as the shares of samples above and below the shared display limits. Values exactly on either limit stay inside. The topping and seat pad still use each object's own band boundaries.
+`swi_iceberg` 1.10.0 and the online demo implement [visual specification 1.5](specification_swi_iceberg_visual_v1.5.md). It defines the roof and basement carpets as the shares of samples above and below the shared display limits. Values exactly on either limit stay inside. The topping and seat pad still use each object's own band boundaries.
+
+The red numbers give the maxima above the roof and minima below the basement. Removing the triangles keeps nearby observations visible. In a compact view, a short tick outside the plot marks a crossed limit only when both the number and the carpet are hidden. The [v1.4 specification](specification_swi_iceberg_visual_v1.4.md) documents the earlier drawing rules.
 
 Drag **Roof** continuously or enter a limit in milliseconds and press Enter. In the [100 MW example with a 1,000 ms roof](https://swi-iceberg.swi-energy.com/fleet/?data=100MW.json&profile=width&roof=1000), the strip above `.15` represents the 49 of 494 samples that exceeded 1 s. Use `plot_fleet(delays, roof=1000)` for the same limit in Python. Moving the measuring line leaves both display limits unchanged.
 
-Pass the original samples to `plot_fleet`. To plot a saved v1.4 summary, use `plot_fleet(summary, samples=observations)` with the observations keyed by device label. A question mark indicates that the exact share is unavailable.
+Pass the original samples to `plot_fleet`. To plot a saved v1.5 summary, use `plot_fleet(summary, samples=observations)` with the observations keyed by device label. A question mark indicates that the exact share is unavailable.
 
 [User manual and Python examples](docs/swi_iceberg_User_Manual.md) · [Statistical specification](specification_swi_iceberg.md)
 

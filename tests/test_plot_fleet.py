@@ -280,3 +280,36 @@ def test_recount_from_original_samples_is_atomic_and_scoped_to_each_view():
     with pytest.raises(ValueError, match="raw samples"):
         fixed.set_bands(band_offsets=offsets)
     assert fixed.data == baseline
+
+
+@pytest.mark.parametrize("profile", ["width", "colour"])
+def test_no_triangle_covers_the_937_ms_sample(profile):
+    from matplotlib.patches import Polygon
+    plot = plot_fleet(observations("100MW"), roof=1000, profile=profile,
+                      band_offsets=(-1000, -500, -100, 100, 500, 1000))
+    marks = regions(plot, ".2")
+    assert marks["roof carpet"].count == 88
+    singleton = next(r for r in marks.values() if r.index == 5)
+    assert singleton.count == 1
+    assert singleton.artist.get_window_extent().y0 + .5 == pytest.approx(
+        plot.ax.transData.transform((0, 937.383))[1])
+    assert not any(isinstance(p, Polygon) for p in plot.ax.patches)
+    assert not any(l.get_label() == "_limit_tick" for l in plot.ax.lines)
+
+
+@pytest.mark.parametrize("only,available", [(True, True), (False, False), (False, True)])
+@pytest.mark.parametrize("slot", [4, 24])
+def test_limit_ticks_are_a_fallback_outside_the_plot(only, available, slot):
+    from matplotlib.patches import Polygon
+    signed = {"S" + str(i): [-8]*10 + [1]*80 + [8]*10 for i in range(6)}
+    from swi_iceberg import build_fleet
+    plot = plot_fleet(signed if available else build_fleet(signed), curves_only=only,
+                      curves="median", slot_px=slot, roof=3)
+    assert not any(isinstance(p, Polygon) for p in plot.ax.patches)
+    ticks = [l for l in plot.ax.lines if l.get_label() == "_limit_tick"]
+    assert len(ticks) == (8 if slot == 4 and (only or not available) else 0)
+    for tick in ticks:
+        box = tick.get_window_extent()
+        assert box.ymin > plot.ax.bbox.ymax or box.ymax < plot.ax.bbox.ymin
+        assert not tick.get_clip_on()
+    assert readings(plot).count("?") == (12 if not only and not available else 0)

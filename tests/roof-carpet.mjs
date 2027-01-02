@@ -10,7 +10,7 @@ const samples = Object.fromEntries(Object.values(plant).map((v, i) => ["C" + Str
 
 for (const profile of ["width", "colour"]) {
   test(profile + ": roof excludes ties and keeps cap independent", () => {
-    assert.equal(DISPLAY_VERSION, "1.4");
+    assert.equal(DISPLAY_VERSION, "1.5");
     assert.equal(DISPLAY_VERSION, fleet.display_version);
     assert.equal(samples.C64.filter(v => v === 2.631).length, 2);
     for (const curvesOnly of [false, true]) {
@@ -34,6 +34,8 @@ for (const profile of ["width", "colour"]) {
     const opts = {samples: raw, profile, clipMultiple: 1000 / data.global.median, interactive: true};
     const svg = renderDevices(data, {samples: raw, profile, roof: 1000, interactive: true});
     assert.equal(svg, renderDevices(data, opts));
+    assert.match(svg, /Band 937\.383–937\.383 ms/);
+    assert.doesNotMatch(svg, /l -4 -?7 l 8 0 z|data-limit-tick/);
     assert.equal(data.devices.find(d => d.label === ".15").topping, 0);
     assert.match(svg, /\.15 · Roof carpet\s+49 of 494 samples \(9\.92%\)\s+Above roof 1,000 ms/);
     assert.match(svg, /\.32 · Roof carpet\s+14 of 494 samples \(2\.83%\)/);

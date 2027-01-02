@@ -5,7 +5,7 @@ vertical scale. Each group of samples forms one column, called an **iceberg
 glyph**. The **fleet** is the set of columns. The **pooled distribution**
 combines all the samples, so groups with more samples contribute more to it.
 
-This manual covers `swi_iceberg` 1.9.0 and the [interactive viewer](#7-iceberg-fleet-viewer).
+This manual covers `swi_iceberg` 1.10.0 and the [interactive viewer](#7-iceberg-fleet-viewer).
 Use **Edit bands** to [change the ranges and colours](#24-setting-band-boundaries-in-the-measurement-unit)
 or keep the default MADN intervals.
 
@@ -21,7 +21,7 @@ The column below shows 5,138 latency samples for one controller, labelled
 C19 in the example data. The dashed line marks the pooled median across
 all 72 controllers at the plant.
 
-![C19’s median latency is 1.15 ms. The widest band contains 2,554 samples and the upper cap represents 1,034 samples.](figures/swi_iceberg_glyph_v14.png)
+![C19’s median latency is 1.15 ms. The widest band contains 2,554 samples and the upper cap represents 1,034 samples.](figures/swi_iceberg_glyph_v15.png)
 
 The solid line marks the group’s median. By default, the library divides the
 values around it into three intervals below and three above. To calculate the
@@ -54,7 +54,7 @@ contains 2,554 samples (49.71%). The lowest interval is empty, so only
 five of the six bands appear.
 
 See the [statistical specification](../specification_swi_iceberg.md) for the
-calculations and the [visual specification](../specification_swi_iceberg_visual_v1.4.md)
+calculations and the [visual specification](../specification_swi_iceberg_visual_v1.5.md)
 for the drawing rules.
 
 ---
@@ -114,12 +114,20 @@ available observed limits. Carpet rows give the comparison and the display
 limit. They overlap the bands and tails. Exclude them when summing counts.
 `fleet_table(fleet)` returns the partition alone.
 
-For a saved v1.4 summary, use `plot_fleet(summary, samples=fleet)` with
+For a saved v1.5 summary, use `plot_fleet(summary, samples=fleet)` with
 the original measurements in the same units, keyed by device label. This
 also works when the summary shows a subset of a larger pooled fleet.
-With a summary alone, a question mark marks an unavailable share. The
-triangle and extreme remain visible. Regenerate older summaries from
-the observations with `build_fleet` before using them in this release.
+A question mark indicates that the summary alone cannot establish
+the share. Saved v1.4 summaries load with a warning about the new
+drawing rules. For earlier editions, rebuild from the original
+observations with `build_fleet`.
+
+The red numbers give the maximum above the roof and the minimum below
+the basement. Both remain available in curves-only mode, which omits
+the carpets. If a column is too narrow for a number and has no carpet
+at that limit, a short tick outside the plot marks the crossing.
+Version 1.5 of the visual specification removes the triangles so that
+samples close to the limits remain visible.
 
 - `profile="width"` shows the pooled distribution in the background.
   `profile="colour"` puts it in a separate Pooled column. A custom
@@ -353,7 +361,7 @@ on a larger scale.
 ![Latency samples from all 72 array controllers. The inset expands the count scale for latencies of at least 10 ms.](figures/swi_iceberg_confirmation_times.svg)
 
 To count samples at or above a common threshold, apply the same value to
-every controller. The [fleet figure](figures/swi_iceberg_display_profiles_v14.png)
+every controller. The [fleet figure](figures/swi_iceberg_display_profiles_v15.png)
 uses **11.545 ms**, ten times C19’s median of 1.1545 ms. Its dots mark
 58 samples from 27 controllers. Three belong to C19 and measure 11.754,
 11.781 and 11.986 ms. The code also counts samples at or above ten times
@@ -595,7 +603,7 @@ image = to_raster(glyph, height_px=120, width_px=24, profile="colour")
   (`OFFSET_SPEC_VERSION`). These carry `edge_unit="sample"`, the seven signed
   `edges` including zero, and the seven absolute `band_limits`. The three
   MADN settings `resolution`, `z_min` and `z_max` are `null`. Both schemas
-  use display version 1.4 (`DISPLAY_VERSION`). Use a reader that supports
+  use display version 1.5 (`DISPLAY_VERSION`). Use a reader that supports
   the schema in the file. The SVG module accepts `unit` for labelling
   measurements and defaults to milliseconds. The web viewer uses milliseconds.
 - `to_raster(glyph, height_px, width_px)` returns a two-dimensional `uint8`
@@ -823,7 +831,7 @@ The cap above C64 is 4 pixels high. Its width represents the 1,773 samples
 above C64’s own upper boundary, or 34.31% of 5,168. The roof carpet shows
 the 1,455 samples (28.15%) above 2.631 ms. The two samples exactly at
 2.631 ms count towards the topping alone. See the
-[worked comparison](../specification_swi_iceberg_visual_v1.4.md#93-worked-examples).
+[worked comparison](../specification_swi_iceberg_visual_v1.5.md#93-worked-examples).
 
 ### 7.2 Choosing a display profile and reading tooltips
 
@@ -917,7 +925,7 @@ boundary of −1.887 ms. All eight seat pads are empty, yet all eight
 controllers have basement carpets. For C19, 1,079 of 5,138 samples fall
 below the basement. The 17 samples exactly at −0.246 ms stay inside.
 
-![C19’s median offset is above the upper display limit.](figures/visual_v14_overshoot.svg)
+![C19’s median offset is above the upper display limit.](figures/visual_v15_overshoot.svg)
 
 ### 7.7 Changes in latency
 

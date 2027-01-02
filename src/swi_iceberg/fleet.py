@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import warnings
 from collections.abc import Mapping, Sequence
 from numbers import Real
 
@@ -49,8 +50,8 @@ def build_fleet(data: Mapping, *, band_offsets: Sequence[float] | np.ndarray | N
     return fleet
 
 
-def _check_versions(record, label, spec, *, optional=False):
-    for key, expected in (("spec_version", spec), ("display_version", DISPLAY_VERSION)):
+def _check_versions(record, label, spec, display, *, optional=False):
+    for key, expected in (("spec_version", spec), ("display_version", display)):
         if optional and key not in record:
             continue
         if record.get(key) != expected:
@@ -67,9 +68,9 @@ def _finite(value):
     return isinstance(value, Real) and math.isfinite(value)
 
 
-def _check_summary(record, label, spec):
+def _check_summary(record, label, spec, display):
     """Reject incompatible or incomplete summaries before drawing any marks."""
-    _check_versions(record, label, spec)
+    _check_versions(record, label, spec, display)
     for key in ("min", "max", "median", "madn", "lower", "upper"):
         if not _finite(record.get(key)):
             raise ValueError(f"{label}: missing or non-finite {key}")
@@ -125,17 +126,25 @@ def as_fleet(data: Mapping, *, band_offsets=None) -> Mapping:
     if band_offsets is not None:
         raise ValueError("band_offsets requires raw samples, not a saved fleet summary")
     spec = OFFSET_SPEC_VERSION if data.get("spec_version") == OFFSET_SPEC_VERSION else SPEC_VERSION
-    _check_versions(data, "fleet", spec, optional=spec == SPEC_VERSION)
-    _check_summary(data["global"], "Pooled", spec)
+    # Version 1.4 has the same summary fields and carpet counts as 1.5.
+    # Preserve the input edition and reject mixed or unknown versions.
+    display = data["global"].get("display_version")
+    if display not in ("1.4", DISPLAY_VERSION):
+        raise ValueError(f"Pooled: unsupported display_version {display!r}")
+    _check_versions(data, "fleet", spec, display, optional=spec == SPEC_VERSION)
+    _check_summary(data["global"], "Pooled", spec, display)
     devices = data.get("devices")
     if not isinstance(devices, (list, tuple)) or not devices:
         raise ValueError("Expected at least one device")
     for record in devices:
         if not isinstance(record, Mapping) or "label" not in record:
             raise ValueError("Each device needs a label")
-        _check_summary(record, record["label"], spec)
+        _check_summary(record, record["label"], spec, display)
         if spec == OFFSET_SPEC_VERSION and record["edges"] != data["global"]["edges"]:
             raise ValueError(f"{record['label']}: offsets must match the pooled offsets")
+    if display != DISPLAY_VERSION:
+        warnings.warn(f"Saved display version {display} uses triangles. This renderer uses "
+                      f"version {DISPLAY_VERSION} without triangles.", UserWarning, stacklevel=2)
     return data
 
 

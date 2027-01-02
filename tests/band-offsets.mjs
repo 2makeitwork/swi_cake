@@ -5,7 +5,7 @@ import test from "node:test";
 import { fullDomain, layoutOf, renderDevices } from "../docs/fleet/devices-svg.mjs";
 
 const schema = {
-  spec_version: "1.2", display_version: "1.4", edge_unit: "sample",
+  spec_version: "1.2", display_version: "1.5", edge_unit: "sample",
   resolution: null, z_min: null, z_max: null,
 };
 

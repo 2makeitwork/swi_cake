@@ -24,7 +24,7 @@ __all__ = ["to_ascii", "to_json", "to_raster", "SPEC_VERSION", "OFFSET_SPEC_VERS
 #                     field is added/changed/removed, i.e. when reading the payload
 #                     itself would differ. A renderer pins this and refuses a payload
 #                     whose schema it does not understand.
-#   DISPLAY_VERSION — the display-model edition (specification_swi_iceberg_visual.md).
+#   DISPLAY_VERSION — the display-model edition (specification_swi_iceberg_visual_v1.5.md).
 #                     Bumps when a *rendering* rule changes (curve annotation, roof
 #                     marking, overshoot, colour, geometry). A renderer pins the display
 #                     edition it actually implements and refuses/warns on a payload tagged
@@ -34,7 +34,7 @@ SPEC_VERSION = "1.1"
 # Only explicit sample offsets use the extended schema. A 1.1 reader
 # would otherwise multiply these edges by MADN a second time.
 OFFSET_SPEC_VERSION = "1.2"
-DISPLAY_VERSION = "1.4"
+DISPLAY_VERSION = "1.5"
 
 DisplayProfile = Literal["width", "colour"]
 _SHADES = np.array([(215, 230, 235), (153, 191, 208), (81, 126, 156),

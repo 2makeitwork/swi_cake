@@ -10,7 +10,7 @@
 **License:** Creative Commons Attribution 4.0 International (CC BY 4.0)
 **Status:** Canonical **statistical** specification (language-agnostic, publishable)
 **Companion documents:**
-- [Visual specification](specification_swi_iceberg_visual.md) — rules for drawing the glyphs and interacting with the chart.
+- [Visual specification](specification_swi_iceberg_visual_v1.5.md) — rules for drawing the glyphs and interacting with the chart.
 - [User manual](docs/swi_iceberg_User_Manual.md) — Python examples and viewer controls.
 
 This specification defines the statistics for each group and for all samples
@@ -229,7 +229,7 @@ all six intervals in place. Each interior boundary belongs to the higher
 band, including the median. Both outer boundaries belong to the body.
 Only observations strictly outside those boundaries enter the tails.
 Observed ranges, denominators and population conservation are unchanged.
-The [visual specification, §2.1](specification_swi_iceberg_visual.md#21-optional-boundaries-in-measurement-units)
+The [visual specification, §2.1](specification_swi_iceberg_visual_v1.5.md#21-optional-boundaries-in-measurement-units)
 describes how schema 1.2 records these limits.
 
 ---
@@ -244,7 +244,7 @@ p_{i,k} = \frac{n_{i,k}}{N_i} \in [0,1], \qquad P_{i,k} = 100\,p_{i,k}\,\%,
 
 and the proportions sum to unity, \(\sum_k p_{i,k} = 1\). Both display profiles
 use this proportion. A value of 0.15 means 15% of the category's samples,
-including all tail samples in the denominator. [Visual specification, §§3–4](specification_swi_iceberg_visual.md)
+including all tail samples in the denominator. [Visual specification, §§3–4](specification_swi_iceberg_visual_v1.5.md)
 
 ---
 
@@ -270,7 +270,7 @@ For example, with offsets of 100, 500 and 1,000 ms on either side of the
 median, [controller `.16`](docs/swi_iceberg_User_Manual.md#25-reading-a-gap-between-bands)
 has `band_hi[4] = 674.432` ms and `band_lo[5] = 729.190` ms. The
 54.758 ms gap crosses the shared boundary at 690.078 ms. Both intervals
-contain samples. Section 3 of the [visual specification](specification_swi_iceberg_visual_v1.4.md)
+contain samples. Section 3 of the [visual specification](specification_swi_iceberg_visual_v1.5.md)
 describes how to draw these ranges.
 
 ---
@@ -284,7 +284,7 @@ the smallest and largest offsets set the limits. Display clipping preserves
 the original observations and their counts (§12).
 
 The upper and lower tail counts use the same denominator as each body band. The
-selected profile determines how their shares are drawn. [Visual specification, §6](specification_swi_iceberg_visual.md)
+selected profile determines how their shares are drawn. [Visual specification, §6](specification_swi_iceberg_visual_v1.5.md)
 
 ---
 
@@ -293,7 +293,7 @@ selected profile determines how their shares are drawn. [Visual specification, �
 The two location statistics are the **object median** \(m_i\) (§3.2) and the **global
 (pooled) median** \(M\) (§10). Both are centers, not bands, and carry no population width.
 Their rendering — solid for the object, dashed spanning the plot for the global — is in the
-display model, [§5 of the visual specification](specification_swi_iceberg_visual.md).
+display model, [§5 of the visual specification](specification_swi_iceberg_visual_v1.5.md).
 
 ---
 
@@ -301,7 +301,7 @@ display model, [§5 of the visual specification](specification_swi_iceberg_visua
 
 In **Population by width**, band colour identifies the interval relative to the median.
 In **Population by colour**, shade indicates the percentage of the object's samples
-in the region. [Visual specification, §4](specification_swi_iceberg_visual.md)
+in the region. [Visual specification, §4](specification_swi_iceberg_visual_v1.5.md)
 
 ---
 
@@ -328,7 +328,7 @@ The full calculation is in §7 of the visual specification.
 
 The width profile draws the pooled distribution as a faint background. The colour
 profile draws it in a separate column whose percentages use \(N_G\) as the denominator.
-[Visual specification, §§7 and 10](specification_swi_iceberg_visual.md)
+[Visual specification, §§7 and 10](specification_swi_iceberg_visual_v1.5.md)
 
 ---
 
@@ -337,7 +337,7 @@ profile draws it in a separate column whose percentages use \(N_G\) as the denom
 The full visual-encoding table — every channel (position, height, width, colour, medians,
 background, and the v1.1 roof/overshoot/placeholder markers) mapped to its statistical
 meaning — now lives in the display model,
-[§14 of the visual specification](specification_swi_iceberg_visual.md). This document states
+[§14 of the visual specification](specification_swi_iceberg_visual_v1.5.md). This document states
 only the quantities those channels encode.
 
 ---
@@ -423,7 +423,7 @@ its own default boundary. The 10 ms threshold is illustrative.
 ## 14. Statistical invariants
 
 These are the invariants of the **statistical model**; the invariants a conforming
-*renderer* must satisfy are in the display model, [§15 of the visual specification](specification_swi_iceberg_visual.md).
+*renderer* must satisfy are in the display model, [§15 of the visual specification](specification_swi_iceberg_visual_v1.5.md).
 
 1. The median is always the center of a swi_iceberg.
 2. MADN is \(1.4826 \times \operatorname{median}(|x - \operatorname{median}(x)|)\).
@@ -631,6 +631,6 @@ The result separates **location**, **occupied range**, **population**, **robust
 deviation**, and **global context** into distinct but coordinated channels. The channels
 themselves — how each is drawn, and the v1.1 roof-breach, overshoot, and placeholder
 markers — are specified in the display model,
-[specification_swi_iceberg_visual.md](specification_swi_iceberg_visual.md).
+[specification_swi_iceberg_visual_v1.5.md](specification_swi_iceberg_visual_v1.5.md).
 
 **End of statistical specification v1.1**
