@@ -1,12 +1,12 @@
 # swi_iceberg — Iceberg Fleet
 
-Iceberg Fleet is a statistical tool for comparing many distributions in one chart. Each distribution fits in a single column, called an **iceberg glyph**, so hundreds of groups can share the same vertical scale. In the default view, each column resembles a sideways histogram. The background shows the distribution of all samples pooled across groups for comparison.
-
-A conventional histogram draws each bar from one bin boundary to the next. Iceberg Fleet draws each band from the smallest to the largest observed value within that bin. This can leave a visible gap between adjacent bands even when both contain samples.
+Iceberg Fleet is a statistical tool for comparing many distributions in one chart. In the default view, each column resembles a sideways histogram with the pooled distribution in the background. A conventional histogram draws each bar from one bin boundary to the next. Iceberg Fleet draws each band from the smallest to the largest observed value within that bin. Engineers can set band boundaries relative to each device's median to reflect the application's tolerances.
 
 [Open the interactive chart](https://swi-iceberg.swi-energy.com/fleet/) · [Compare histograms and iceberg glyphs](docs/figures/swi_iceberg_vs_distribution.svg) · [Python user manual](docs/swi_iceberg_User_Manual.md)
 
 ## What the bands show
+
+Each distribution fits in a single column, called an **iceberg glyph**, so hundreds of groups can share the same vertical scale. Adjacent bands can have a visible gap between them even when both contain samples.
 
 Two groups can have the same median and maximum even when high values are rare in one and frequent in the other. Iceberg Fleet shows **what percentage of each group falls within a given range**. Using percentages makes it possible to compare groups with different sample counts.
 
