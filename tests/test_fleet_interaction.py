@@ -19,7 +19,7 @@ def close_figures():
 
 
 def chart(**kwargs):
-    plot = plot_fleet({"A": np.arange(100), "B": np.arange(120)}, interactive=True, **kwargs)
+    plot = plot_fleet({"A": np.arange(100), "B": np.arange(120)}, **kwargs)
     plot.figure.canvas.draw()
     return plot
 
@@ -69,7 +69,7 @@ def controller_samples():
 
 def test_offset_carpet_tooltip_follows_the_roof_even_when_the_cap_is_clipped():
     data = json.loads((Path(__file__).parents[1] / "docs/fleet/band-offsets.json").read_text())
-    plot = plot_fleet(data, samples=controller_samples(), interactive=True)
+    plot = plot_fleet(data, samples=controller_samples())
     for clip, count, limit in [(3, "1,628 of 5,138 samples (31.69%)", "2.631"),
                                (5, "693 of 5,138 samples (13.49%)", "4.385")]:
         plot.set_clip_multiple(clip)
@@ -88,7 +88,7 @@ def test_offset_carpet_tooltip_follows_the_roof_even_when_the_cap_is_clipped():
 
 def test_tooltip_decimals_only_change_the_text_of_the_selected_measurements():
     data = json.loads((Path(__file__).parents[1] / "docs/fleet/band-offsets.json").read_text())
-    plot = plot_fleet(data, samples=controller_samples(), interactive=True, tooltip_decimals=3)
+    plot = plot_fleet(data, samples=controller_samples(), tooltip_decimals=3)
     plot.figure.canvas.draw()
     carpet = next(r for r in plot.regions if r.label == "C19" and r.name.startswith("roof"))
     before = carpet.artist.get_window_extent().bounds
@@ -174,7 +174,7 @@ def test_callbacks_do_not_accumulate_on_redraw_or_leak_to_other_axes():
 
 def test_pointer_can_reach_a_singleton_and_a_carpet_outside_the_axes():
     samples = [0] * 10 + [1] * 40 + [2] * 40 + [100] * 10
-    plot = plot_fleet({"A": samples}, profile="colour", interactive=True)
+    plot = plot_fleet({"A": samples}, profile="colour")
     plot.figure.canvas.draw()
     for name in ("0 to 1 MADN", "roof carpet"):
         region = next(r for r in plot.regions if r.label == "A" and r.name == name)
@@ -210,3 +210,25 @@ def test_band_editor_applies_and_resets_six_intervals():
     assert plot.data == original and plot.band_colors[4] == "#ea580c"
     plot.interaction.disconnect()
     assert not plt.fignum_exists(dialog.number)
+
+
+def test_plot_fleet_always_attaches_interaction_and_exports_only_chart(tmp_path):
+    from inspect import signature
+    from io import BytesIO
+    assert "interactive" not in signature(plot_fleet).parameters
+    plot = plot_fleet({"A": np.arange(120)}, roof=100)
+    ctl = plot.interaction.controls
+    assert ctl is not None and plot.interaction.line.get_visible()
+    plot.interaction.set_measure(12.25)
+    plot.ax.set_ylim(10, 80)
+    plot.savefig(tmp_path / "plain.svg")
+    svg = (tmp_path / "plain.svg").read_text()
+    assert all(s not in svg for s in ("Edit bands", "Reset zoom", "Measuring line", "12.25"))
+    assert plot.interaction.line.get_visible() and ctl.roof.ax.get_visible()
+    assert plot.ax.get_ylim() == (10, 80)
+    plot.set_profile("colour")
+    stream = BytesIO()
+    plot.savefig(stream, format="svg")
+    assert b"Share of each device" in stream.getvalue() and b"Edit bands" not in stream.getvalue()
+    assert not ctl.summary.get_visible()
+    assert plot.interaction.measure_value == 12.25

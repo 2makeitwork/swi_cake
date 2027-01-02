@@ -42,7 +42,7 @@ def click(widget, fraction=.5):
 def test_controls_update_one_view_without_recomputing_or_losing_zoom():
     saved = {}
     data = fleet()
-    plot = plot_fleet(data, interactive=True, settings=saved, view_id="test")
+    plot = plot_fleet(data, settings=saved, view_id="test")
     panel = plot.interaction.controls
     plot.figure.canvas.draw()
     assert plot.slot_px == 16
@@ -71,7 +71,7 @@ def test_controls_update_one_view_without_recomputing_or_losing_zoom():
     assert plot.clip_multiple == 5
     assert plot.ax.get_ylim() == plot.limits
     assert plot.interaction.measure_value == pytest.approx(value)
-    restored = plot_fleet(data, interactive=True, settings=json.loads(json.dumps(saved)), view_id="test")
+    restored = plot_fleet(data, settings=json.loads(json.dumps(saved)), view_id="test")
     assert list(restored.curves) == ["max"] and all(r.pooled for r in restored.regions)
     assert restored.profile == "colour" and restored.clip_multiple == 5
     assert not restored.interaction.measure_visible
@@ -84,7 +84,7 @@ def test_controls_update_one_view_without_recomputing_or_losing_zoom():
 
 
 def test_hover_uses_slot_width_and_preserves_gaps_and_reading():
-    plot = plot_fleet(fleet(), interactive=True)
+    plot = plot_fleet(fleet())
     plot.figure.canvas.draw()
     inspect = plot.interaction
     cap = next(r for r in plot.regions if r.label == ".2" and r.name == "upper tail")
@@ -112,7 +112,7 @@ def test_hover_uses_slot_width_and_preserves_gaps_and_reading():
 
 def test_tooltip_slider_saves_zero_and_restores_automatic_precision_per_view():
     data, settings = fleet(), {}
-    plot = plot_fleet(data, interactive=True, settings=settings, view_id="a")
+    plot = plot_fleet(data, settings=settings, view_id="a")
     plot.figure.canvas.draw()
     slider = plot.interaction.controls.decimals
     assert slider.valtext.get_text() == "Auto"
@@ -127,9 +127,9 @@ def test_tooltip_slider_saves_zero_and_restores_automatic_precision_per_view():
     click(slider, 1/7)
     plot.set_profile("colour")
     assert slider.valtext.get_text() == "0"
-    other = plot_fleet(data, interactive=True, settings=settings, view_id="b")
+    other = plot_fleet(data, settings=settings, view_id="b")
     assert other.tooltip_decimals is None
-    restored = plot_fleet(data, interactive=True, settings=settings, view_id="a")
+    restored = plot_fleet(data, settings=settings, view_id="a")
     assert restored.tooltip_decimals == 0
     restored.set_tooltip_decimals(None)
     assert restored.interaction.controls.decimals.valtext.get_text() == "Auto"
@@ -138,7 +138,7 @@ def test_tooltip_slider_saves_zero_and_restores_automatic_precision_per_view():
 
 def test_supplied_palette_and_axes_take_precedence():
     fig, ax = plt.subplots()
-    plot = plot_fleet(fleet(), ax=ax, interactive=True, profile="colour",
+    plot = plot_fleet(fleet(), ax=ax, profile="colour",
                       palette=[(10, 20, 30)]*2, slot_px=23, clip_multiple=4)
     assert plot.interaction.controls is None and fig.axes == [ax]
     assert plot.slot_px == 23 and plot.clip_multiple == 4
@@ -159,15 +159,15 @@ def test_svg_and_matplotlib_regions(name, slot, clip, profile):
     else:
         data = fleet(name)
         samples = json.loads((DATA.parent / "samples" / f"{name}.json").read_text())
-    plot = plot_fleet(data, samples=samples, interactive=True, profile=profile, clip_multiple=clip)
+    plot = plot_fleet(data, samples=samples, profile=profile, clip_multiple=clip)
     plot.figure.canvas.draw()
     code = """
       import {renderDevices, M_TOP} from './docs/fleet/devices-svg.mjs';
       import {readFileSync} from 'node:fs';
       const [data, opts] = JSON.parse(readFileSync(0, 'utf8'));
-      console.log(JSON.stringify([M_TOP,renderDevices(data, opts)]));
+      console.log(JSON.stringify([M_TOP,renderDevices(data, {...opts, interactive: true})]));
     """
-    opts = dict(samples=samples, ultraCompact=True, ultraSlot=slot, clipMultiple=clip, interactive=True,
+    opts = dict(samples=samples, ultraCompact=True, ultraSlot=slot, clipMultiple=clip,
                 profile=profile, compactLabels=True, externalLegend=True,
                 measureValue=plot.interaction.measure_value)
     top, svg = json.loads(subprocess.check_output(
@@ -217,7 +217,7 @@ def test_svg_and_matplotlib_regions(name, slot, clip, profile):
 def test_continuous_slider_and_exact_roof_share_a_limit_but_not_the_measurement():
     saved = {}
     samples = json.loads((ROOT / "docs/samples/100MW.json").read_text())
-    opts = dict(interactive=True, settings=saved, view_id="100MW")
+    opts = dict(settings=saved, view_id="100MW")
     plot = plot_fleet(samples, **opts)
     control = plot.interaction.controls
     plot.interaction.set_measure(351.25)

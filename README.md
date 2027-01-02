@@ -87,7 +87,7 @@ plot = plot_fleet(
 plot.savefig("custom-bands.svg")
 ```
 
-Omit `profile` for Population by width. For an interactive figure, pass `interactive=True` and call `matplotlib.pyplot.show()`. The interactive figure and the web viewer use the same heat map colours and measuring line. Hover or press Tab to inspect a region. Press T to switch profiles and M to toggle the measuring line. Roll the wheel to zoom the value axis or hold Shift and roll to zoom across devices. Press 0 to reset zoom.
+When upgrading to 1.9.0, remove the `interactive` keyword from `plot_fleet` calls. Omit `profile` for Population by width. Call `matplotlib.pyplot.show()` to open the controls. Every fleet plot supports inspection, zoom and the measuring line. Use `chart.savefig("fleet.pdf")` to export the chart without the controls. Hover or press Tab to inspect a region. Press T to switch profiles and M to toggle the measuring line. Roll the wheel to zoom the value axis or hold Shift and roll to zoom across devices. Press 0 to reset zoom.
 
 To reproduce the plots from both plants, [download the example scripts and data](https://github.com/2makeitwork/swi_cake/archive/refs/heads/main.zip) and unzip the archive. With the `plot` extra installed, run this command from the extracted folder.
 
@@ -99,14 +99,14 @@ The [script](examples/plot_fleet.py) reads the published latency summaries and s
 
 The base package requires only NumPy. The default bands use JSON schema 1.1. Summaries with manual boundaries use schema 1.2. `swi_iceberg` 1.6.0 uses [visual specification 1.3.3](specification_swi_iceberg_visual.md).
 
-`swi_iceberg` 1.8.0 and the online demo implement [visual specification 1.4](specification_swi_iceberg_visual_v1.4.md). It defines the roof and basement carpets as the shares of samples above and below the shared display limits. Values exactly on either limit stay inside. The topping and seat pad still use each object's own band boundaries.
+`swi_iceberg` 1.9.0 and the online demo implement [visual specification 1.4](specification_swi_iceberg_visual_v1.4.md). It defines the roof and basement carpets as the shares of samples above and below the shared display limits. Values exactly on either limit stay inside. The topping and seat pad still use each object's own band boundaries.
 
-Drag **Roof** continuously or enter a limit in milliseconds and press Enter. In the [100 MW example with a 1,000 ms roof](https://swi-iceberg.swi-energy.com/fleet/?data=100MW.json&profile=width&roof=1000), the strip above `.15` represents the 49 of 494 samples that exceeded 1 s. Use `plot_fleet(delays, interactive=True, roof=1000)` for the same limit in Python. Moving the measuring line leaves both display limits unchanged.
+Drag **Roof** continuously or enter a limit in milliseconds and press Enter. In the [100 MW example with a 1,000 ms roof](https://swi-iceberg.swi-energy.com/fleet/?data=100MW.json&profile=width&roof=1000), the strip above `.15` represents the 49 of 494 samples that exceeded 1 s. Use `plot_fleet(delays, roof=1000)` for the same limit in Python. Moving the measuring line leaves both display limits unchanged.
 
 Pass the original samples to `plot_fleet`. To plot a saved v1.4 summary, use `plot_fleet(summary, samples=observations)` with the observations keyed by device label. A question mark indicates that the exact share is unavailable.
 
 [User manual and Python examples](docs/swi_iceberg_User_Manual.md) · [Statistical specification](specification_swi_iceberg.md)
 
-For a custom heat map, pass a light-to-dark RGB `palette` to Python’s `plot_fleet` or `to_raster`, or to the SVG module’s `renderDevices` with the colour profile. Static plots and rasters default to the blue scale. Use `palette=swi_iceberg.FLEET_PALETTE` to give static Python plots the interactive colours. [Python and JavaScript examples](docs/swi_iceberg_User_Manual.md#31-choosing-heat-map-colours)
+For a custom heat map, pass a light-to-dark RGB `palette` to Python’s `plot_fleet` or `to_raster`, or to the SVG module’s `renderDevices` with the colour profile. Python fleet plots and the web viewer share a palette. Single-glyph rasters default to blue. [Python and JavaScript examples](docs/swi_iceberg_User_Manual.md#31-choosing-heat-map-colours)
 
 © 2026 Sven Pauline, associated with Sheer Will Industry (SWI). [Citation](CITATION.cff) · [Specification and figures (CC BY 4.0)](LICENSE-SPEC) · [Code (Apache-2.0)](LICENSE-CODE)

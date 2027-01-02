@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from math import isfinite
 
 from matplotlib.backend_bases import MouseButton
@@ -106,6 +107,31 @@ class FleetInteraction:
         self.plot._tick_labels()
         if self.plot.interaction is self:
             self.plot.interaction = None
+
+    @contextmanager
+    def export_view(self):
+        """Hide transient UI for one save without changing the user's view."""
+        artists = [self.line, self.reading, self.tooltip, self.outline]
+        if self.controls:
+            artists.extend(self.controls.artists())
+        visible = [a for a in artists if a.get_visible()]
+        legend = None
+        try:
+            for artist in visible:
+                artist.set_visible(False)
+            if self.plot._decorate:
+                self.plot._tick_labels()
+            if self.controls and self.plot.curves:
+                legend = self.ax.legend(loc="lower left", bbox_to_anchor=(0, 1.22),
+                                        ncols=len(self.plot.curves), frameon=False, fontsize=9)
+            yield
+        finally:
+            if legend is not None:
+                legend.remove()
+            for artist in visible:
+                artist.set_visible(True)
+            if self.plot._decorate:
+                self.plot._tick_labels(self.measure_value if self.line.get_visible() else None)
 
     def _detach_artists(self):
         if self._limits is not None:

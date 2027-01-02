@@ -13,7 +13,7 @@ from pathlib import Path
 
 from matplotlib import pyplot as plt
 
-from swi_iceberg import FLEET_PALETTE, plot_fleet
+from swi_iceberg import plot_fleet
 
 
 DATA = Path(__file__).resolve().parents[1] / "docs" / "fleet"
@@ -46,7 +46,7 @@ def main():
         common = dict(samples=samples, clip_multiple=clip, slot_px=slot)
         width = plot_fleet(fleet, **common)
         save(width, output / f"figure-{figure}a-width.svg")
-        heat = plot_fleet(fleet, profile="colour", palette=FLEET_PALETTE, **common)
+        heat = plot_fleet(fleet, profile="colour", **common)
         save(heat, output / f"figure-{figure}b-heat-map.svg")
         curves = plot_fleet(fleet, curves=("median", "max"), curves_only=True, **common)
         save(curves, output / f"figure-{figure}c-curves.svg")

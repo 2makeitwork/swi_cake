@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+from contextlib import nullcontext
 import json
 import math
 from collections.abc import Mapping
@@ -116,7 +117,7 @@ def _carpet_counts(d, values, limits):
 
 def plot_fleet(data, *, samples=None, profile=None, palette=None, clip_multiple=None, roof=None, curves=None,
                curves_only=None, slot_px=None, unit="ms", ax=None, decorate=True,
-               interactive=False, settings=None, view_id=None, band_offsets=_UNSET,
+               settings=None, view_id=None, band_offsets=_UNSET,
                tooltip_decimals=None, band_colors=_UNSET):
     """Plot ordered samples or a fleet JSON payload on one shared value axis.
 
@@ -134,8 +135,9 @@ def plot_fleet(data, *, samples=None, profile=None, palette=None, clip_multiple=
     the nominal width per object. Pass a dedicated Matplotlib Axes to embed
     the plot, and decorate=False if supplying labels and legends externally.
 
-    Set interactive=True for the web viewer's colours, wheel zoom and
-    measuring line. Standalone figures also have on-screen controls.
+    Every plot supports inspection, wheel zoom and a measuring line.
+    Standalone figures also have on-screen controls. Call plt.show() with
+    an interactive Matplotlib backend. Use chart.savefig() for a clean export.
     Set tooltip_decimals to 0 through 6 for fixed decimal places on tooltip
     measurements. Omit it to use the saved choice or automatic formatting.
     Set roof in sample units (e.g. roof=1000 for 1 s with data in ms) or
@@ -150,14 +152,12 @@ def plot_fleet(data, *, samples=None, profile=None, palette=None, clip_multiple=
     except ImportError as exc:
         raise ImportError("Install plotting support with pip install 'swi_iceberg[plot]'") from exc
 
-    saved = {}
-    if interactive:
-        from ._interaction import FleetInteraction, saved_view
-        if settings is not None and not view_id:
-            raise ValueError("Set a distinct view_id when supplying settings")
-        saved = saved_view(settings, view_id)
-        if palette is None:
-            palette = FLEET_PALETTE
+    from ._interaction import FleetInteraction, saved_view
+    if settings is not None and not view_id:
+        raise ValueError("Set a distinct view_id when supplying settings")
+    saved = saved_view(settings, view_id)
+    if palette is None:
+        palette = FLEET_PALETTE
     raw = isinstance(data, Mapping) and not isinstance(data.get("global"), Mapping)
     if band_colors is _UNSET:
         try:
@@ -200,7 +200,7 @@ def plot_fleet(data, *, samples=None, profile=None, palette=None, clip_multiple=
         curves = tuple(CURVES)
     count = len(fleet["devices"])
     if slot_px is None:
-        slot_px = min(70, max(12, 800 // count)) if interactive else min(70, max(16, 950 // count))
+        slot_px = min(70, max(12, 800 // count))
     if not math.isfinite(slot_px) or slot_px <= 0:
         raise ValueError("slot_px must be positive and finite")
     auto_layout = ax is None
@@ -209,7 +209,7 @@ def plot_fleet(data, *, samples=None, profile=None, palette=None, clip_multiple=
         # profiles reuses the same figure, data, and device order.
         width = count * slot_px + max(slot_px, _PLOT["pooledWidth"])
         dpi = plt.rcParams["figure.dpi"]
-        if interactive and decorate:
+        if decorate:
             width = max(650, width)
             left, right, top, bottom = _PLOT["left"], _PLOT["right"], 182, 94
         else:
@@ -224,11 +224,10 @@ def plot_fleet(data, *, samples=None, profile=None, palette=None, clip_multiple=
             previous.interaction.disconnect()
         ax.clear()
     plot = FleetPlot(fleet, ax, limits, slot_px, profile, palette, curves,
-                     curves_only, unit, decorate, auto_layout, interactive, clip_multiple,
+                     curves_only, unit, decorate, auto_layout, clip_multiple,
                      tooltip_decimals, colors, samples=data if raw else None,
                      observations=observations, roof=roof)
-    if interactive:
-        plot.interaction = FleetInteraction(plot, settings, view_id)
+    plot.interaction = FleetInteraction(plot, settings, view_id)
     ax._swi_iceberg = plot  # Canvas event callbacks are weak references.
     return plot
 
@@ -237,7 +236,7 @@ class FleetPlot:
     """A fleet and its Matplotlib artists, including display counts for the current limits."""
 
     def __init__(self, fleet, ax, limits, slot, profile, palette, curves,
-                 curves_only, unit, decorate, auto_layout, interactive=False, clip_multiple=3,
+                 curves_only, unit, decorate, auto_layout, clip_multiple=3,
                  tooltip_decimals=None, band_colors=None, samples=None, observations=None, roof=None):
         # Retain the observations behind the initial plot, even if the caller
         # subsequently reuses the input buffers for another measurement.
@@ -249,8 +248,7 @@ class FleetPlot:
         self.unit, self.profile, self.palette = unit, profile, palette
         self._stats, self._only, self._decorate = curves, curves_only, decorate
         self._layout = ax.get_position().frozen() if auto_layout else None
-        self._panel = bool(auto_layout and interactive and decorate)
-        self._interactive = interactive
+        self._panel = bool(auto_layout and decorate)
         self.clip_multiple = clip_multiple
         self._roof = None if roof is None else float(roof)
         self.tooltip_decimals = tooltip_decimals
@@ -352,10 +350,16 @@ class FleetPlot:
         self.figure.canvas.draw_idle()
 
     def savefig(self, path, **kwargs):
-        """Save with Figure.savefig and include equivalent text for a heat map."""
-        path = Path(path)
-        self.figure.savefig(path, **kwargs)
-        if self.profile == "colour":
+        """Save the chart without widgets, inspection marks or the measuring line.
+
+        A heat map saved to a file path also writes its table as CSV.
+        """
+        with self.interaction.export_view() if self.interaction else nullcontext():
+            if self._panel:
+                kwargs.setdefault("bbox_inches", "tight")
+            self.figure.savefig(path, **kwargs)
+        if self.profile == "colour" and not hasattr(path, "write"):
+            path = Path(path)
             rows = fleet_table(self.data, unit=self.unit)
             # Display counts overlap the partition. Keep the comparison and
             # unrounded limit separate from observed band endpoints.
@@ -434,7 +438,7 @@ class FleetPlot:
                 ax.axhline(t, color=GRID, lw=self._pt, zorder=1)
         ax.axhline(m, color=INK, lw=self._pt, linestyle=(0, (6, 4)), alpha=.55, zorder=5)
         self._tick_labels()
-        if self._interactive:
+        if self._panel:
             ax.tick_params(axis="y", labelsize=14*self._pt, colors="#475569",
                            length=0, pad=8*self._pt)
         else:
@@ -447,7 +451,7 @@ class FleetPlot:
         lo, hi = sorted(ax.get_ylim())
         scale = ax.bbox.height / (hi-lo)
         ticks = self._ticks
-        if self._interactive:
+        if self._panel:
             ticks = [lo, hi, *[t for t in ticks[2:] if lo < t < hi]]
         for t in ticks:
             crowded = measurement is not None and abs(t-measurement)*scale < 19
@@ -570,7 +574,7 @@ class FleetPlot:
         else:
             self.ax.plot([x, x], [0, -6*sign], lw=2*self._pt, color=CURVES["max"],
                          transform=tr, zorder=7)
-        if self._decorate and (not self._interactive or self.slot_px >= 12 or
+        if self._decorate and (not self._panel or self.slot_px >= 12 or
                                int(x // self.slot_px) % math.ceil(12 / self.slot_px) == 0):
             # Leave the true median vertex and step clear on overshoot.
             offset = 0
@@ -581,12 +585,12 @@ class FleetPlot:
                 elif previous is not None and (previous-bound)*sign > 0:
                     offset = -shift
             text = format_value(value)
-            if self._interactive:
+            if self._panel:
                 text = text.replace(",", "")
-            self.ax.text(x-offset, sign*(13 if self._interactive else 12), text,
-                         rotation=90*sign if self._interactive else 90, ha="center",
-                         va="bottom" if upper else "top", fontsize=11*self._pt if self._interactive else 8,
-                         transform=tr, color="#c21c24" if self._interactive else CURVES["max"], zorder=8)
+            self.ax.text(x-offset, sign*(13 if self._panel else 12), text,
+                         rotation=90*sign if self._panel else 90, ha="center",
+                         va="bottom" if upper else "top", fontsize=11*self._pt if self._panel else 8,
+                         transform=tr, color="#c21c24" if self._panel else CURVES["max"], zorder=8)
 
     def _draw_curves(self):
         from matplotlib.transforms import Bbox, TransformedBbox, blended_transform_factory
@@ -624,13 +628,13 @@ class FleetPlot:
         if self._colour:
             labels.append("Pooled")
             xs.append(self.pooled_x)
-        if self._interactive and self.slot_px < 12:
+        if self._panel and self.slot_px < 12:
             step = math.ceil(12/self.slot_px)
             labels = [s if i % step == 0 or i == len(self._devices) else ""
                       for i, s in enumerate(labels)]
         ax.set_xticks(xs, labels, rotation=90 if self.slot_px < 56 else 0)
         below = self._pooled["min"] < self.limits[0]
-        if self._interactive:
+        if self._panel:
             ax.tick_params(axis="x", length=0, pad=(76 if below else 14)*self._pt,
                            labelsize=min(12, max(10, self.slot_px - 1))*self._pt, colors="#334155")
             if self._colour:

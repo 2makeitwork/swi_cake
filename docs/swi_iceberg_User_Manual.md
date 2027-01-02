@@ -5,7 +5,7 @@ vertical scale. Each group of samples forms one column, called an **iceberg
 glyph**. The **fleet** is the set of columns. The **pooled distribution**
 combines all the samples, so groups with more samples contribute more to it.
 
-This manual covers `swi_iceberg` 1.8.0 and the [interactive viewer](#7-iceberg-fleet-viewer).
+This manual covers `swi_iceberg` 1.9.0 and the [interactive viewer](#7-iceberg-fleet-viewer).
 Use **Edit bands** to [change the ranges and colours](#24-setting-band-boundaries-in-the-measurement-unit)
 or keep the default MADN intervals.
 
@@ -150,10 +150,15 @@ the exported view.
 
 ```python
 settings = {}
-chart = plot_fleet(fleet, interactive=True, settings=settings,
+chart = plot_fleet(fleet, settings=settings,
                    view_id="100MW/confirmation-time")
 plt.show()
 ```
+
+Starting with 1.9.0, omit the former `interactive` keyword. The controls
+are always available in a standalone Matplotlib window with a GUI backend.
+Use `chart.savefig("fleet.pdf")` to save the chart without the controls,
+tooltip or measuring line. The open window keeps its current settings.
 
 In a standalone window, select **Edit bands** to change the intervals or colours.
 You can also adjust the profile, curves, measuring line and display limits. If you supply your own axes, the keyboard and pointer
@@ -182,7 +187,7 @@ by the group’s MADN. With `band_offsets`, the tooltip gives that difference
 in the measurement unit. Press Escape to dismiss the tooltip.
 
 Use **Tooltip decimals** in the standalone window or pass
-`tooltip_decimals=3` to `plot_fleet(..., interactive=True)` to display
+`tooltip_decimals=3` to `plot_fleet(...)` to display
 measurements with three decimal places. Choose any integer from 0 to 6.
 To change an open plot, call `chart.set_tooltip_decimals(4)`.
 Use `chart.set_tooltip_decimals(None)` to return to **Auto**.
@@ -426,7 +431,7 @@ from swi_iceberg import plot_fleet
 url = "https://raw.githubusercontent.com/2makeitwork/swi_cake/main/docs/samples/100MW.json"
 with urlopen(url, timeout=30) as source:
     delays = json.load(source)
-chart = plot_fleet(delays, interactive=True)
+chart = plot_fleet(delays)
 chart.set_bands(
     band_offsets=(-150, -100, -50, 50, 100, 150),
     band_colors=("#234d71", "#377eb8", "#9ecae1", "#fee08b", "#f46d43", "#a50026"),
@@ -555,10 +560,9 @@ image = to_raster(glyph, height_px=120, width_px=24, profile="colour")
 
 ### 3.1 Choosing heat map colours
 
-Interactive Python plots and the web viewer share the same yellow, teal and
-navy scale. Static plots and rasters default to blue. To use the interactive
-colours in a static plot, import `FLEET_PALETTE` from `swi_iceberg` and pass
-`palette=FLEET_PALETTE`.
+Python fleet plots, their exports and the web viewer share a yellow, teal
+and navy scale. Single-glyph rasters default to blue. To use the fleet
+colours for a raster, pass `palette=FLEET_PALETTE` to `to_raster`.
 
 Pass `palette` with `profile="colour"` to set the colours for one drawing.
 Supply at least two RGB triples with integer channels from 0 to 255.

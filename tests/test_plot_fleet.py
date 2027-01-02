@@ -186,7 +186,7 @@ def test_sample_offsets_survive_profile_switch_and_csv_export(tmp_path):
     with (tmp_path / "offsets.csv").open(encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream))
     assert rows[6]["region"] == "3 to 10 µs above median" and rows[6]["count"] == "30"
-    restored = plot_fleet(saved, unit="µs", interactive=True)
+    restored = plot_fleet(saved, unit="µs")
     assert restored.data is saved
     assert regions(restored, "A")["3 to 10 µs above median"].count == 30
     with pytest.raises(ValueError, match="raw samples"):
@@ -195,7 +195,7 @@ def test_sample_offsets_survive_profile_switch_and_csv_export(tmp_path):
 
 def test_rendered_offset_carpets_scale_with_their_observed_shares():
     samples = {f"C{i:02}": v for i, v in enumerate(observations("250MW").values(), 1)}
-    plot = plot_fleet(fleet("band-offsets"), samples=samples, interactive=True)
+    plot = plot_fleet(fleet("band-offsets"), samples=samples)
     plot.figure.canvas.draw()
     pixels = np.asarray(plot.figure.canvas.buffer_rgba())
     widths = []
@@ -257,7 +257,7 @@ def test_band_colors_highlight_intervals_without_changing_the_heat_map(tmp_path)
 def test_recount_from_original_samples_is_atomic_and_scoped_to_each_view():
     values = {"X": np.arange(201)}
     settings = {}
-    plot = plot_fleet(values, interactive=True, settings=settings, view_id="one")
+    plot = plot_fleet(values, settings=settings, view_id="one")
     baseline = plot.data
     plot.ax.set_ylim(25, 150)
     offsets = (-60, -40, -20, 5, 10, 60)
@@ -269,10 +269,10 @@ def test_recount_from_original_samples_is_atomic_and_scoped_to_each_view():
         plot.set_bands(band_offsets=[-10] * 6, band_colors=None)
     with pytest.raises(ValueError, match="band_colors"):
         plot.set_bands(band_offsets=None, band_colors=["red"] * 5 + ["invalid"])
-    restored = plot_fleet(values, interactive=True, settings=json.loads(json.dumps(settings)), view_id="one")
+    restored = plot_fleet(values, settings=json.loads(json.dumps(settings)), view_id="one")
     assert restored.band_offsets == offsets and restored.band_colors == BAND_COLORS
     assert restored.data == plot.data
-    assert plot_fleet(values, interactive=True, settings=settings, view_id="two").data == baseline
+    assert plot_fleet(values, settings=settings, view_id="two").data == baseline
     plot.set_bands(band_offsets=None)
     assert plot.data == baseline and plot.band_colors == BAND_COLORS
     fixed = plot_fleet(baseline)

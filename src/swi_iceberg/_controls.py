@@ -199,12 +199,20 @@ class FleetControls:
         self.summary.set_visible(self.plot.profile == "width")
         self.hint.set_visible(self.plot.data["global"]["min"] >= self.plot.limits[0])
 
+    def _widgets(self):
+        return (*self.buttons.values(), self.clip, self.roof, self.measure, self.decimals)
+
+    def artists(self):
+        yield from self.texts
+        for widget in self._widgets():
+            yield widget.ax
+
     def disconnect(self):
         self.close_editor()
         if self.roof.capturekeystrokes:
             self.roof.eventson = False
             self.roof.stop_typing()
-        for widget in (*self.buttons.values(), self.clip, self.roof, self.measure, self.decimals):
+        for widget in self._widgets():
             widget.disconnect_events()
             widget.ax.remove()
         for text in self.texts:

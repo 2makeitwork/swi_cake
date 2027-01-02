@@ -47,9 +47,13 @@ url = "https://raw.githubusercontent.com/2makeitwork/swi_cake/main/docs/samples/
 with urlopen(url, timeout=30) as source:
     delays = json.load(source)
 
-chart = plot_fleet(delays, interactive=True)
+chart = plot_fleet(delays)
 plt.show()
 ```
+
+Version 1.9.0 enables the controls automatically. Remove the `interactive`
+keyword from earlier calls to `plot_fleet`. Use `chart.savefig("fleet.pdf")`
+to save the chart without controls or the measuring line.
 
 Compare the [same controllers in the web viewer](https://swi-iceberg.swi-energy.com/fleet/?data=100MW.json&profile=width&ultra=1&slot=16&clip=3).
 Hover over a band to read its range, sample count and percentage. Press
@@ -59,12 +63,12 @@ zoom across devices. Press **0** to reset zoom.
 
 ## Set an exact roof
 
-In `swi_iceberg` 1.8.0 and the [online demo](https://swi-iceberg.swi-energy.com/fleet/?data=100MW.json&profile=width&roof=1000),
+In `swi_iceberg` 1.9.0 and the [online demo](https://swi-iceberg.swi-energy.com/fleet/?data=100MW.json&profile=width&roof=1000),
 drag the roof slider continuously or enter `1000` in **Roof** and press
 Enter. At this limit, 49 of the 494 samples at `.15` exceed 1 s. The
 measuring line moves independently.
 
-For the same setting in Python, use `plot_fleet(delays, interactive=True, roof=1000)`
+For the same setting in Python, use `plot_fleet(delays, roof=1000)`
 or call `chart.set_roof(1000)` on an existing plot. The limit uses the
 sample units. Use either `roof` or `clip_multiple`. Both set paired limits
 around zero, each capped at the observed extreme.
@@ -99,7 +103,7 @@ above its median.
 
 ```python
 chart = plot_fleet(
-    delays, interactive=True,
+    delays,
     band_offsets=(-150, -100, -50, 50, 100, 150),
     band_colors=("#234d71", "#377eb8", "#9ecae1", "#fee08b", "#f46d43", "#a50026"),
 )
